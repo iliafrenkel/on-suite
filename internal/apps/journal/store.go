@@ -55,10 +55,8 @@ func (st *Store) SetClock(now func() time.Time) { st.now = now }
 // never call time.Now themselves.
 func (st *Store) Now() time.Time { return st.now() }
 
-//lint:ignore U1000 first called by the entry writes (J1, Task 3)
 func formatTime(t time.Time) string { return db.FormatTime(t) }
 
-//lint:ignore U1000 first called by the entry reads (J1, Task 3)
 func parseTime(s string) (time.Time, error) { return db.ParseTime(s) }
 
 // Ops is the store's write API bound to a single transaction, as ON Notes'
@@ -89,4 +87,144 @@ func (st *Store) Do(ctx context.Context, fn func(*Ops) error) error {
 		return fmt.Errorf("journal: commit: %w", err)
 	}
 	return nil
+}
+
+// Entry is one journal entry with its tags. Mood and place arrive with J3
+// and J2.
+type Entry struct {
+	ID, UserID  int64
+	Title, Body string
+	At          time.Time // UTC
+	Date        string    // the local day of At, YYYY-MM-DD
+	Words       int
+	Tags        []string
+	DeletedAt   *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+// querier is what *sql.DB and *sql.Tx share.
+type querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+const entryColumns = `id, user_id, title, body, entry_at, entry_date, word_count, deleted_at, created_at, updated_at`
+
+// loadEntry reads one of userID's live entries and its tags.
+func loadEntry(ctx context.Context, q querier, userID, id int64) (Entry, error) {
+	var (
+		e                    Entry
+		at, created, updated string
+		deleted              sql.NullString
+	)
+	err := q.QueryRowContext(ctx,
+		`SELECT `+entryColumns+` FROM journal_entries WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
+		id, userID).Scan(&e.ID, &e.UserID, &e.Title, &e.Body, &at, &e.Date, &e.Words, &deleted, &created, &updated)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Entry{}, ErrNotFound
+	}
+	if err != nil {
+		return Entry{}, fmt.Errorf("journal: read entry: %w", err)
+	}
+	if e.At, err = parseTime(at); err != nil {
+		return Entry{}, fmt.Errorf("journal: entry_at: %w", err)
+	}
+	if e.CreatedAt, err = parseTime(created); err != nil {
+		return Entry{}, fmt.Errorf("journal: created_at: %w", err)
+	}
+	if e.UpdatedAt, err = parseTime(updated); err != nil {
+		return Entry{}, fmt.Errorf("journal: updated_at: %w", err)
+	}
+	if deleted.Valid {
+		d, err := parseTime(deleted.String)
+		if err != nil {
+			return Entry{}, fmt.Errorf("journal: deleted_at: %w", err)
+		}
+		e.DeletedAt = &d
+	}
+
+	rows, err := q.QueryContext(ctx,
+		`SELECT t.name FROM journal_entry_tags et JOIN journal_tags t ON t.id = et.tag_id
+		  WHERE et.entry_id = ? ORDER BY t.name`, e.ID)
+	if err != nil {
+		return Entry{}, fmt.Errorf("journal: read entry tags: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return Entry{}, fmt.Errorf("journal: scan entry tag: %w", err)
+		}
+		e.Tags = append(e.Tags, name)
+	}
+	if err := rows.Err(); err != nil {
+		return Entry{}, fmt.Errorf("journal: read entry tags: %w", err)
+	}
+	return e, nil
+}
+
+// Entry returns one of userID's live entries; trashed, missing and other
+// people's entries are ErrNotFound.
+func (st *Store) Entry(ctx context.Context, userID, id int64) (Entry, error) {
+	return loadEntry(ctx, st.db, userID, id)
+}
+
+// Create saves a new entry and its tags as one write.
+func (o *Ops) Create(ctx context.Context, userID int64, f EntryFields) (Entry, error) {
+	now := formatTime(o.now())
+	res, err := o.tx.ExecContext(ctx,
+		`INSERT INTO journal_entries (user_id, title, body, word_count, entry_at, entry_date, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		userID, f.Title, f.Body, f.Words, formatTime(f.At), entryDate(f.At, time.Local), now, now)
+	if err != nil {
+		return Entry{}, fmt.Errorf("journal: create entry: %w", err)
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return Entry{}, fmt.Errorf("journal: create entry: %w", err)
+	}
+	if err := o.setTags(ctx, userID, id, f.Tags); err != nil {
+		return Entry{}, err
+	}
+	return loadEntry(ctx, o.tx, userID, id)
+}
+
+// Update rewrites one of userID's live entries and its tags. Missing,
+// trashed and other people's entries are ErrNotFound.
+func (o *Ops) Update(ctx context.Context, userID, id int64, f EntryFields) (Entry, error) {
+	res, err := o.tx.ExecContext(ctx,
+		`UPDATE journal_entries
+		    SET title = ?, body = ?, word_count = ?, entry_at = ?, entry_date = ?, updated_at = ?
+		  WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
+		f.Title, f.Body, f.Words, formatTime(f.At), entryDate(f.At, time.Local), formatTime(o.now()), id, userID)
+	if err != nil {
+		return Entry{}, fmt.Errorf("journal: update entry: %w", err)
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return Entry{}, fmt.Errorf("journal: update entry: %w", err)
+	} else if n == 0 {
+		return Entry{}, ErrNotFound
+	}
+	if err := o.setTags(ctx, userID, id, f.Tags); err != nil {
+		return Entry{}, err
+	}
+	if err := o.pruneTags(ctx, userID); err != nil {
+		return Entry{}, err
+	}
+	return loadEntry(ctx, o.tx, userID, id)
+}
+
+// Create is Ops.Create in its own transaction.
+func (st *Store) Create(ctx context.Context, userID int64, f EntryFields) (Entry, error) {
+	var e Entry
+	err := st.Do(ctx, func(o *Ops) (err error) { e, err = o.Create(ctx, userID, f); return })
+	return e, err
+}
+
+// Update is Ops.Update in its own transaction.
+func (st *Store) Update(ctx context.Context, userID, id int64, f EntryFields) (Entry, error) {
+	var e Entry
+	err := st.Do(ctx, func(o *Ops) (err error) { e, err = o.Update(ctx, userID, id, f); return })
+	return e, err
 }
