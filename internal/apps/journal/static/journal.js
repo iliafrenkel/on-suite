@@ -596,7 +596,14 @@
 			out.hidden = !file;
 		}
 		document.addEventListener("change", function (evt) {
-			if (evt.target.closest && evt.target.closest("#journal-quick") && evt.target.type === "file") show();
+			if (!(evt.target.closest && evt.target.closest("#journal-quick") && evt.target.type === "file")) return;
+			var big = evt.target.files && evt.target.files[0] && evt.target.files[0].size > 20 * 1024 * 1024;
+			if (big) {
+				evt.target.value = "";
+				var n = window.OnSuite && window.OnSuite.notices;
+				if (n) n.show(evt.target.closest("form"), ERR_ID, "Photos can be up to 20 MB.");
+			}
+			show();
 		});
 		document.addEventListener("click", function (evt) {
 			var x = evt.target.closest && evt.target.closest("#journal-quick .journal-quick-file button");

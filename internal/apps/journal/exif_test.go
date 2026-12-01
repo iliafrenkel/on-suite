@@ -56,6 +56,24 @@ func TestReadExifGPS(t *testing.T) {
 	}
 }
 
+func TestReadExifGPSOutOfRange(t *testing.T) {
+	base := quadrantJPEG(t, 16, 16)
+	got := journal.ReadExif(withExif(t, base, exifSpec{
+		Lat: [3][2]uint32{{95, 1}, {0, 1}, {0, 1}}, Lng: [3][2]uint32{{2, 1}, {21, 1}, {0, 1}},
+		LatRef: "N", LngRef: "E",
+	}), time.UTC)
+	if got.Lat != nil || got.Lng == nil {
+		t.Errorf("95N: got %+v", got)
+	}
+	got = journal.ReadExif(withExif(t, base, exifSpec{
+		Lat: [3][2]uint32{{0, 1}, {0, 1}, {0, 1}}, Lng: [3][2]uint32{{181, 1}, {0, 1}, {0, 1}},
+		LatRef: "N", LngRef: "W",
+	}), time.UTC)
+	if got.Lat == nil || *got.Lat != 0 || got.Lng != nil {
+		t.Errorf("181W: got %+v", got)
+	}
+}
+
 func TestReadExifMalformed(t *testing.T) {
 	base := quadrantJPEG(t, 16, 16)
 	good := withExif(t, base, exifSpec{Orientation: 6, Taken: "2026:11:30 18:40:05"})

@@ -272,6 +272,9 @@ func TestReadingViewOnePhoto(t *testing.T) {
 			t.Errorf("img lacks %s", a)
 		}
 	}
+	if v, ok := htmlassert.Attr(img, "alt"); !ok || v != "" {
+		t.Errorf("captioned hero alt = %q, want empty (the figcaption says it)", v)
+	}
 	if got := htmlassert.Text(doc.MustHave(`figure.journal-hero figcaption`)); got != "Low tide" {
 		t.Errorf("caption = %q", got)
 	}

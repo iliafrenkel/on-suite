@@ -63,8 +63,8 @@ func ReadExif(data []byte, loc *time.Location) Exif {
 	if e, ok := ifd0[0x8825]; ok {
 		if off, ok := r.long(e); ok {
 			gps := r.entries(off)
-			out.Lat = r.coordinate(gps[0x0001], gps[0x0002], "S")
-			out.Lng = r.coordinate(gps[0x0003], gps[0x0004], "W")
+			out.Lat = r.coordinate(gps[0x0001], gps[0x0002], "S", 90)
+			out.Lng = r.coordinate(gps[0x0003], gps[0x0004], "W", 180)
 		}
 	}
 	return out
@@ -191,8 +191,9 @@ func (r exifReader) ascii(e exifEntry) (string, bool) {
 
 // coordinate turns a reference ("N"/"S"/"E"/"W") and three RATIONALs
 // (degrees, minutes, seconds) into signed decimal degrees; neg is the
-// reference letter that makes the result negative.
-func (r exifReader) coordinate(ref, val exifEntry, neg string) *float64 {
+// reference letter that makes the result negative. A value beyond limit
+// degrees (90 for latitude, 180 for longitude) is dropped.
+func (r exifReader) coordinate(ref, val exifEntry, neg string, limit float64) *float64 {
 	if ref.field == nil || val.field == nil {
 		return nil
 	}
@@ -219,6 +220,9 @@ func (r exifReader) coordinate(ref, val exifEntry, neg string) *float64 {
 	v := parts[0] + parts[1]/60 + parts[2]/3600
 	if s == neg {
 		v = -v
+	}
+	if v < -limit || v > limit {
+		return nil
 	}
 	return &v
 }
