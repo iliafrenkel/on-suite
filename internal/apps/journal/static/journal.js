@@ -1,1 +1,252 @@
-// ON Journal's script: nothing yet; later tasks add the composer's helpers.
+// ON Journal's script: the composer's enhancements and the error notices.
+// Every behaviour is its own function and a no-op when its markup is absent.
+(function () {
+	"use strict";
+
+	var FS_KEY = "journal:fullscreen";
+
+	function $(sel, root) { return (root || document).querySelector(sel); }
+
+	function store(fn) {
+		try { return fn(); } catch (e) { return null; }
+	}
+
+	// ---- auto-grow ----------------------------------------------------------
+	function autoGrow() {
+		var ta = $("#journal-body");
+		if (!ta) return;
+		function grow() {
+			ta.style.height = "auto";
+			ta.style.height = ta.scrollHeight + "px";
+		}
+		ta.addEventListener("input", grow);
+		grow();
+	}
+
+	// ---- formatting bar -----------------------------------------------------
+	function wrap(ta, mark) {
+		var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
+		var sel = v.slice(a, b);
+		ta.value = v.slice(0, a) + mark + sel + mark + v.slice(b);
+		ta.setSelectionRange(a + mark.length, b + mark.length);
+	}
+
+	function prefixLines(ta, how) {
+		var v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
+		var start = v.lastIndexOf("\n", a - 1) + 1;
+		var end = v.indexOf("\n", b);
+		if (end === -1) end = v.length;
+		var lines = v.slice(start, end).split("\n");
+		for (var i = 0; i < lines.length; i++) {
+			lines[i] = (typeof how === "function" ? how(i) : how) + lines[i];
+		}
+		var out = lines.join("\n");
+		ta.value = v.slice(0, start) + out + v.slice(end);
+		ta.setSelectionRange(start, start + out.length);
+	}
+
+	function link(ta) {
+		var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
+		var text = v.slice(a, b) || "text";
+		var ins = "[" + text + "](https://)";
+		ta.value = v.slice(0, a) + ins + v.slice(b);
+		var s = a + text.length + 3;
+		ta.setSelectionRange(s, s + 8);
+	}
+
+	function applyMarkdown(ta, kind) {
+		if (kind === "bold") wrap(ta, "**");
+		else if (kind === "italic") wrap(ta, "*");
+		else if (kind === "heading") prefixLines(ta, "## ");
+		else if (kind === "quote") prefixLines(ta, "> ");
+		else if (kind === "list") prefixLines(ta, "- ");
+		else if (kind === "olist") prefixLines(ta, function (i) { return (i + 1) + ". "; });
+		else if (kind === "link") link(ta);
+		else return;
+		ta.focus();
+		ta.dispatchEvent(new Event("input", { bubbles: true }));
+	}
+
+	function formattingBar() {
+		var bar = $(".journal-fbar"), ta = $("#journal-body");
+		if (!bar || !ta) return;
+		bar.hidden = false;
+		bar.addEventListener("mousedown", function (e) { e.preventDefault(); });
+		bar.addEventListener("click", function (e) {
+			var btn = e.target.closest ? e.target.closest("button[data-md]") : null;
+			if (btn) applyMarkdown(ta, btn.getAttribute("data-md"));
+		});
+		ta.addEventListener("keydown", function (e) {
+			if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+			var kind = { b: "bold", i: "italic", k: "link" }[e.key.toLowerCase()];
+			if (!kind) return;
+			e.preventDefault();
+			applyMarkdown(ta, kind);
+		});
+	}
+
+	// ---- full screen --------------------------------------------------------
+	function fullScreen() {
+		var fs = $("#journal-fs");
+		if (!fs) return;
+		var saved = store(function () { return localStorage.getItem(FS_KEY); });
+		if (saved === "1") fs.checked = true;
+		fs.addEventListener("change", function () {
+			store(function () { localStorage.setItem(FS_KEY, fs.checked ? "1" : "0"); });
+		});
+		document.addEventListener("keydown", function (e) {
+			if (e.key !== "Escape" || !fs.checked) return;
+			if ($("dialog[open]")) return;
+			fs.checked = false;
+			fs.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+	}
+
+	// ---- drafts -------------------------------------------------------------
+	function fields(form) {
+		return {
+			title: form.elements.title, body: form.elements.body, date: form.elements.date,
+			time: form.elements.time, tags: form.elements.tags
+		};
+	}
+
+	function snapshot(f) {
+		return {
+			title: f.title ? f.title.value : "", body: f.body ? f.body.value : "",
+			date: f.date ? f.date.value : "", time: f.time ? f.time.value : "",
+			tags: f.tags ? f.tags.value : ""
+		};
+	}
+
+	function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+	function words(text) {
+		var m = text.trim().match(/\S+/g);
+		return m ? m.length : 0;
+	}
+
+	function drafts() {
+		var form = $("form.journal-compose");
+		if (!form || !form.dataset.draftKey) return;
+		var key = form.dataset.draftKey, f = fields(form);
+		var notice = $(".journal-draft", form), count = $(".journal-wordcount", form);
+		var timer = null, savedAt = "";
+
+		function remove() { store(function () { localStorage.removeItem(key); }); }
+		function updateCount() {
+			if (!count || !f.body) return;
+			count.textContent = words(f.body.value) + " words" + (savedAt ? " · draft saved " + savedAt : "");
+		}
+		function save() {
+			var d = snapshot(f), now = new Date();
+			d.savedAt = now.toISOString();
+			savedAt = pad(now.getHours()) + ":" + pad(now.getMinutes());
+			store(function () { localStorage.setItem(key, JSON.stringify(d)); });
+			updateCount();
+		}
+
+		var raw = store(function () { return localStorage.getItem(key); }), d = null;
+		if (raw) { try { d = JSON.parse(raw); } catch (e) { d = null; } }
+		if (d) {
+			var cur = snapshot(f), differs = false;
+			["title", "body", "date", "time", "tags"].forEach(function (k) {
+				if (typeof d[k] === "string" && d[k] !== cur[k]) differs = true;
+			});
+			if (differs) {
+				["title", "body", "date", "time", "tags"].forEach(function (k) {
+					if (f[k] && typeof d[k] === "string") f[k].value = d[k];
+				});
+				if (notice) notice.hidden = false;
+				if (f.body) f.body.dispatchEvent(new Event("input", { bubbles: true }));
+			}
+		}
+		updateCount();
+
+		form.addEventListener("input", function () {
+			clearTimeout(timer);
+			updateCount();
+			timer = setTimeout(save, 500);
+		});
+		form.addEventListener("submit", function () { clearTimeout(timer); remove(); });
+		var discard = $("[data-draft-discard]", form);
+		if (discard) {
+			discard.addEventListener("click", function () {
+				clearTimeout(timer);
+				remove();
+				window.location.reload();
+			});
+		}
+	}
+
+	// ---- details summary ----------------------------------------------------
+	function detailsSummary() {
+		var det = $("details.journal-details");
+		if (!det) return;
+		var label = $("summary span", det) || $("summary", det);
+		var tags = $("#journal-tags");
+		function update() {
+			var n = tags ? tags.value.split(/[\s,]+/).filter(function (t) { return t.replace(/^#/, ""); }).length : 0;
+			if (det.open) label.textContent = "Details ▾";
+			else label.textContent = n ? n + (n === 1 ? " tag" : " tags") + " ▸" : "Details ▸";
+		}
+		det.addEventListener("toggle", update);
+		if (tags) tags.addEventListener("input", update);
+		update();
+	}
+
+	// ---- preview ------------------------------------------------------------
+	function preview() {
+		var btn = $(".journal-preview-btn"), pane = $("#journal-preview"), ta = $("#journal-body");
+		if (!btn || !pane || !ta) return;
+		btn.hidden = false;
+		btn.setAttribute("aria-pressed", "false");
+		btn.addEventListener("click", function () {
+			var on = btn.getAttribute("aria-pressed") !== "true";
+			btn.setAttribute("aria-pressed", on ? "true" : "false");
+			pane.hidden = !on;
+			ta.hidden = on;
+		});
+	}
+
+	// ---- notices ------------------------------------------------------------
+	var ERR_ID = "journal-error";
+
+	function noticeAnchor(elt) {
+		return elt && elt.closest ? (elt.closest("form") || elt) : null;
+	}
+
+	function isOurs(evt) {
+		var elt = evt.detail && evt.detail.elt;
+		return !!(elt && elt.closest && (elt.closest("#journal-quick") || elt.closest(".journal-preview-btn")));
+	}
+
+	function notices() {
+		var n = window.OnSuite && window.OnSuite.notices;
+		if (!n) return;
+		function fail(evt, message) {
+			if (!isOurs(evt)) return;
+			n.show(noticeAnchor(evt.detail.elt), ERR_ID, message);
+		}
+		document.body.addEventListener("htmx:responseError", function (evt) {
+			var status = evt.detail && evt.detail.xhr && evt.detail.xhr.status;
+			fail(evt, status >= 500 ? "Something went wrong. Try again." : "Couldn't save that. Check it and try again.");
+		});
+		document.body.addEventListener("htmx:sendError", function (evt) {
+			fail(evt, "You're offline: that couldn't be saved. Try again once you're back online.");
+		});
+		document.body.addEventListener("htmx:afterSwap", function () { n.clear(ERR_ID); });
+	}
+
+	function init() {
+		autoGrow();
+		formattingBar();
+		fullScreen();
+		drafts();
+		detailsSummary();
+		preview();
+		notices();
+	}
+
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+	else init();
+})();

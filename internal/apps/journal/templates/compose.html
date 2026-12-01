@@ -3,7 +3,7 @@
 {{define "content"}}
 {{with .Data}}
 <div class="journal-page journal-composer">
-	<input type="checkbox" id="journal-fs" class="visually-hidden">
+	<input type="checkbox" id="journal-fs" class="visually-hidden" aria-label="Full screen">
 	<h1 class="visually-hidden">{{if .ID}}Edit entry{{else}}New entry{{end}}</h1>
 	<form class="journal-compose" method="post" action="{{if .ID}}/journal/edit/{{.ID}}{{else}}/journal/new{{end}}" data-draft-key="{{.DraftKey}}">
 		<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
@@ -33,7 +33,7 @@
 					<label for="journal-date">When</label>
 					<div>
 						<input type="date" id="journal-date" name="date" value="{{.In.Date}}" required>
-						<input type="time" id="journal-time" name="time" value="{{.In.Time}}" required>
+						<input type="time" id="journal-time" name="time" aria-label="Time" value="{{.In.Time}}" required>
 						{{with .Errors.date}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
 						{{with .Errors.time}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
 					</div>
@@ -54,6 +54,7 @@
 			<button type="button" class="journal-icon-btn journal-preview-btn" aria-label="Preview" title="Preview"
 			        hx-post="/journal/preview" hx-target="#journal-preview" hx-include="closest form" hidden>{{ticon "eye"}}</button>
 			<span class="journal-foot-sp"></span>
+			<span class="journal-wordcount" aria-live="off"></span>
 			<a class="journal-cancel" href="{{.CancelURL}}">Cancel</a>
 			<button type="submit" class="primary">Save entry</button>
 		</div>
