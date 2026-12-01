@@ -29,10 +29,53 @@ it, and to add a place and photos:
   an earlier day.
 - **Tags** — short labels separated by commas, such as `family, walks`.
   Tags you have used before are suggested as you type.
+- **Mood** — see [Mood](#mood) below.
 - **Place** — see [Place](#place) below.
 - **Photos** — see [Photos](#photos) below.
 
+- **Template** — see [Templates](#templates) below.
+
 When Details is closed, it shows how many tags the entry has.
+
+### Mood
+
+Under **Details → Mood**, pick how the day felt: **Great**, **Good**,
+**Steady**, **Low** or **Rough**. A mood is optional. To take it off again,
+click the chosen mood a second time. The quick capture box has the same
+choices, so you can note a mood with a quick moment.
+
+An entry with a mood shows it as a small pill on its card and in the reading
+view. Click the pill to see only the entries with that mood; a **Mood:
+Good** chip appears at the top, and **Clear mood filter** brings the whole
+timeline back. Search and tags work inside the mood you picked.
+
+### Prompts
+
+A new entry starts with a quiet prompt above the page, a question or a nudge
+if you don't know where to begin. Click **Use this prompt** to put it at the top of
+your entry as a quote, **Another prompt** for a different one, or **Dismiss
+prompt** to hide it. Dismissing hides prompts for the rest of the day in this
+browser. The prompt doesn't show when you start from a template, or if a restored draft already has text.
+
+### Templates
+
+A template is a starting point for an entry. ON Journal comes with four:
+**Evening Check-in**, **Morning Pages**, **Three Good Things** and **Weekly
+Reflection**. Open the **Templates** tab at the top of ON Journal to see them, and
+any you have made.
+
+- **Write with this** opens a new entry filled from the template.
+- **Copy** (on a built-in) opens the **New template** form with a copy you
+  can change. Nothing is saved until you click **Save template**.
+- **New template** makes one of your own: a **Name**, the **Text**, and
+  **Tags added**, which are the tags an entry gets when you write with it.
+  Your own templates also have **Edit** and **Delete**; deleting a template
+  doesn't change entries already written with it.
+
+In the composer, **Details → Template** lets you pick one. If you have
+already written something, ON Journal asks before replacing it, and picking
+a template adds its tags to the ones you have typed. Choose **None** to
+leave the text as it is.
 
 ### Photos
 
