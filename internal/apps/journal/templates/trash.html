@@ -1,0 +1,37 @@
+{{define "content"}}
+<div class="journal-page stack">
+	{{template "journal-head" (dict)}}
+	{{with .Data}}
+	<div class="journal-trash">
+		<div class="journal-trash-note">
+			<p>Entries in the trash are deleted forever after 20 days.</p>
+			{{if .Rows}}
+			<form method="post" action="/journal/empty-trash" data-confirm="Delete everything in the trash forever? This can't be undone.">
+				<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
+				<button type="submit" class="quiet">Empty trash</button>
+			</form>
+			{{end}}
+		</div>
+		{{range .Rows}}
+		<div class="journal-trash-row">
+			<span class="journal-trash-date">{{.Date}}</span>
+			<span class="journal-trash-text"><b dir="auto">{{if .Title}}{{.Title}}{{else}}Untitled{{end}}</b><span dir="auto">{{.Excerpt}}</span></span>
+			<span class="journal-trash-left">{{.Left}}</span>
+			<span class="journal-trash-actions">
+				<form method="post" action="/journal/restore/{{.ID}}">
+					<input type="hidden" name="{{csrfField}}" value="{{$.Data.Shell.CSRFToken}}">
+					<button type="submit" class="quiet">Restore</button>
+				</form>
+				<form method="post" action="/journal/delete/{{.ID}}" data-confirm="Delete this entry forever? This can't be undone.">
+					<input type="hidden" name="{{csrfField}}" value="{{$.Data.Shell.CSRFToken}}">
+					<button type="submit" class="quiet journal-danger">Delete forever</button>
+				</form>
+			</span>
+		</div>
+		{{else}}
+		<p class="journal-empty">The trash is empty.</p>
+		{{end}}
+	</div>
+	{{end}}
+</div>
+{{end}}

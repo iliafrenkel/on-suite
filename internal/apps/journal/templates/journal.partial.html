@@ -1,9 +1,11 @@
 {{/* ON Journal's shared blocks. */}}
 {{/* journal-head takes a dict: Filters, the timeline's view (nil on pages
-     without the search and tag filter). */}}
+     without the search and tag filter), and Plain, true on a page whose own
+     h1 is the entry (the header then is not a heading). */}}
 {{define "journal-head"}}
 <div class="journal-head">
-	<h1><span class="journal-badge {{appColor "journal"}}">{{icon "journal"}}</span>Journal</h1>
+	{{if .Plain}}<p class="journal-head-title"><span class="journal-badge {{appColor "journal"}}">{{icon "journal"}}</span>Journal</p>
+	{{else}}<h1><span class="journal-badge {{appColor "journal"}}">{{icon "journal"}}</span>Journal</h1>{{end}}
 	<a class="button primary" href="/journal/new">New entry</a>
 </div>
 <nav class="journal-subnav" aria-label="Journal">
@@ -92,7 +94,7 @@
      excerpt. */}}
 {{define "journal-card"}}
 <article class="journal-card{{if .Short}} journal-card-short{{end}}">
-	<div class="journal-meta"><span>{{.Time}}</span></div>
+	<div class="journal-meta"><a href="/journal/e/{{.ID}}">{{.Time}}</a></div>
 	{{if .Short}}
 	<div class="journal-prose">{{.Body}}</div>
 	{{else}}

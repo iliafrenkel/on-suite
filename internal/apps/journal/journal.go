@@ -56,6 +56,12 @@ func (a *App) Mount(r *app.Router, deps app.Deps) {
 	}
 	r.HandleFunc("GET /{$}", a.index)
 	r.HandleFunc("POST /quick", a.quick)
+	r.HandleFunc("GET /e/{id}", a.read)
+	r.HandleFunc("POST /trash/{id}", a.trashEntry)
+	r.HandleFunc("POST /restore/{id}", a.restore)
+	r.HandleFunc("GET /trash", a.trash)
+	r.HandleFunc("POST /delete/{id}", a.deleteForever)
+	r.HandleFunc("POST /empty-trash", a.emptyTrash)
 	r.HandleFunc("GET /journal.js", a.script("journal.js"))
 }
 

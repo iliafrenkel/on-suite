@@ -74,11 +74,16 @@ func TestTimelineShowsEntries(t *testing.T) {
 	if strings.Contains(doc.Text(), "Bob's secret.") {
 		t.Error("another user's entry shown")
 	}
-	n := doc.MustHave(fmt.Sprintf(`a[href="/journal/e/%d"]`, long.ID))
-	if got := htmlassert.Text(n); got != "Read entry →" {
-		t.Errorf("long entry link = %q", got)
+	n := doc.MustHave(".journal-read")
+	if href, _ := htmlassert.Attr(n, "href"); href != fmt.Sprintf("/journal/e/%d", long.ID) || htmlassert.Text(n) != "Read entry →" {
+		t.Errorf("long entry link = %q %q", href, htmlassert.Text(n))
 	}
-	doc.MustNotHave(fmt.Sprintf(`a[href="/journal/e/%d"]`, short.ID))
+	// The time on every card, short or long, opens the entry.
+	tl := doc.MustHave(fmt.Sprintf(`.journal-meta a[href="/journal/e/%d"]`, short.ID))
+	if got := htmlassert.Text(tl); got != "07:42" {
+		t.Errorf("short card time link = %q, want 07:42", got)
+	}
+	doc.MustHave(fmt.Sprintf(`.journal-meta a[href="/journal/e/%d"]`, long.ID))
 }
 
 func TestQuickCaptureNoJS(t *testing.T) {

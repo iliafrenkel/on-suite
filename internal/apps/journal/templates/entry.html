@@ -1,0 +1,22 @@
+{{define "content"}}
+<div class="journal-page stack">
+	{{template "journal-head" (dict "Plain" true)}}
+	{{with .Data}}
+	<article class="journal-read-view">
+		<div class="journal-kicker journal-read-kicker"><span>{{.Day}}</span><span>{{.Time}}</span></div>
+		{{if .Heading}}<h1 class="journal-read-title" dir="auto">{{.Heading}}</h1>{{end}}
+		<div class="journal-prose">{{.Body}}</div>
+		<div class="journal-foot">
+			{{range .Tags}}<a class="journal-tag" href="/journal/?tag={{urlquery .}}">{{.}}</a>{{end}}
+			<span>· {{.Words}}</span>
+			<span class="journal-foot-sp"></span>
+			<a class="journal-icon-btn" href="/journal/edit/{{.ID}}" aria-label="Edit" title="Edit">{{ticon "edit"}}</a>
+			<form method="post" action="/journal/trash/{{.ID}}">
+				<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
+				<button type="submit" class="journal-icon-btn" aria-label="Move to trash" title="Move to trash">{{ticon "trash"}}</button>
+			</form>
+		</div>
+	</article>
+	{{end}}
+</div>
+{{end}}

@@ -1,0 +1,154 @@
+package journal
+
+import (
+	"html/template"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/iliafrenkel/on-suite/internal/platform/markdown"
+	"github.com/iliafrenkel/on-suite/internal/platform/render"
+)
+
+// entryView is the reading view's data.
+type entryView struct {
+	Title, Day, Time string
+	ID               int64
+	Heading          string
+	Body             template.HTML
+	Tags             []string
+	Words            string
+	Shell            render.Shell
+}
+
+// read is the reading view of one live entry (spec §3.3).
+func (a *App) read(w http.ResponseWriter, r *http.Request) {
+	userID, ok := a.userID(w, r)
+	if !ok {
+		return
+	}
+	id, ok := a.pathID(w, r)
+	if !ok {
+		return
+	}
+	e, err := a.store.Entry(r.Context(), userID, id)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	at := e.At.In(time.Local)
+	page := a.deps.Page(r, "ON Journal")
+	if e.Title != "" {
+		page.Title = e.Title + " · ON Journal"
+	}
+	page.Data = entryView{
+		ID: e.ID, Heading: e.Title, Day: at.Format("Monday 2 Jan 2006"), Time: at.Format("15:04"),
+		Body: markdown.RenderSimple(e.Body), Tags: e.Tags, Words: wordsLabel(e.Words),
+	}
+	if err := a.deps.Render.Page(w, http.StatusOK, "journal/entry", page); err != nil {
+		a.deps.Errors.Internal(w, r, err)
+	}
+}
+
+func wordsLabel(n int) string {
+	if n == 1 {
+		return "1 word"
+	}
+	return itoa(int64(n)) + " words"
+}
+
+// trashEntry moves an entry to the trash; the timeline offers Undo.
+func (a *App) trashEntry(w http.ResponseWriter, r *http.Request) {
+	a.act(w, r, func(userID, id int64) (string, error) {
+		return "/journal/?trashed=" + itoa(id), a.store.Trash(r.Context(), userID, id)
+	})
+}
+
+// restore takes an entry out of the trash and opens it.
+func (a *App) restore(w http.ResponseWriter, r *http.Request) {
+	a.act(w, r, func(userID, id int64) (string, error) {
+		return "/journal/e/" + itoa(id), a.store.Restore(r.Context(), userID, id)
+	})
+}
+
+// deleteForever removes a trashed entry for good.
+func (a *App) deleteForever(w http.ResponseWriter, r *http.Request) {
+	a.act(w, r, func(userID, id int64) (string, error) {
+		return "/journal/trash", a.store.DeleteForever(r.Context(), userID, id)
+	})
+}
+
+// act runs one write on the {id} entry and redirects to where it says.
+func (a *App) act(w http.ResponseWriter, r *http.Request, do func(userID, id int64) (string, error)) {
+	userID, ok := a.userID(w, r)
+	if !ok {
+		return
+	}
+	id, ok := a.pathID(w, r)
+	if !ok {
+		return
+	}
+	to, err := do(userID, id)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, to, http.StatusSeeOther)
+}
+
+// emptyTrash deletes everything in the signed-in user's trash.
+func (a *App) emptyTrash(w http.ResponseWriter, r *http.Request) {
+	userID, ok := a.userID(w, r)
+	if !ok {
+		return
+	}
+	if _, err := a.store.EmptyTrash(r.Context(), userID); err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/journal/trash", http.StatusSeeOther)
+}
+
+// trashRow is one line of the trash page.
+type trashRow struct {
+	ID      int64
+	Date    string
+	Title   string
+	Excerpt string
+	Left    string
+}
+
+type trashView struct {
+	Rows  []trashRow
+	Shell render.Shell
+}
+
+// trash lists the signed-in user's trashed entries (spec §3.3).
+func (a *App) trash(w http.ResponseWriter, r *http.Request) {
+	userID, ok := a.userID(w, r)
+	if !ok {
+		return
+	}
+	list, err := a.store.ListTrash(r.Context(), userID)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	v := trashView{}
+	for _, e := range list {
+		left := "Deleted forever in " + itoa(int64(e.DaysLeft)) + " days"
+		if e.DaysLeft == 1 {
+			left = "Deleted forever in 1 day"
+		}
+		v.Rows = append(v.Rows, trashRow{
+			ID: e.ID, Date: strings.ToUpper(e.At.In(time.Local).Format("2 Jan 2006")),
+			Title: e.Title, Excerpt: markdown.Excerpt(e.Body, 120), Left: left,
+		})
+	}
+	page := a.deps.Page(r, "Trash · ON Journal")
+	v.Shell = page.Shell
+	page.Data = v
+	if err := a.deps.Render.Page(w, http.StatusOK, "journal/trash", page); err != nil {
+		a.deps.Errors.Internal(w, r, err)
+	}
+}

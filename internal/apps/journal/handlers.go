@@ -22,8 +22,6 @@ func (a *App) userID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 
 // pathID parses the {id} path segment; anything but a positive integer is a
 // 404, the same as an entry that isn't there.
-//
-//lint:ignore U1000 first called by the entry routes (J1, Task 3)
 func (a *App) pathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {

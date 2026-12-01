@@ -5170,7 +5170,8 @@ main:has(.books-home) { max-width: none; padding: 0; }
 	justify-content: space-between;
 	gap: var(--s-3);
 }
-.journal-head h1 {
+.journal-head h1,
+.journal-head-title {
 	display: flex;
 	align-items: center;
 	gap: var(--s-2);
@@ -5193,7 +5194,7 @@ main:has(.books-home) { max-width: none; padding: 0; }
 	border-bottom: 1px solid var(--c-border);
 }
 .journal-subnav [aria-current="page"] { font-weight: 600; }
-.journal-menu { margin-left: auto; }
+.journal-menu { margin-left: auto; position: relative; }
 .journal-menu summary { cursor: pointer; list-style: none; }
 .journal-menu-panel {
 	position: absolute;
@@ -5284,6 +5285,9 @@ main:has(.books-home) { max-width: none; padding: 0; }
 	border-bottom: 1px solid var(--c-border);
 }
 .journal-card:last-child { border-bottom: 0; margin-bottom: 0; }
+.journal-meta a { color: inherit; text-decoration: none; }
+.journal-meta a:hover,
+.journal-meta a:focus-visible { color: var(--c-text); text-decoration: underline; }
 .journal-meta {
 	margin-bottom: 4px;
 	font: 0.6875rem/1.4 var(--font-mono);
@@ -5320,7 +5324,111 @@ main:has(.books-home) { max-width: none; padding: 0; }
 }
 .journal-older-wrap { text-align: center; padding-top: var(--s-2); }
 
+/* Reading view: one column at the reading measure. The footer's icons stay
+ * faint until hovered or focused. */
+.journal-read-view {
+	max-width: var(--measure);
+	margin: 0 auto;
+	padding: var(--s-4) 0;
+}
+.journal-read-kicker {
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+	gap: var(--s-3);
+}
+.journal-read-kicker::after { content: none; }
+.journal-read-title {
+	margin: var(--s-2) 0 var(--s-4);
+	font: 500 2.125rem/1.15 var(--font-display);
+	letter-spacing: -0.01em;
+	overflow-wrap: anywhere;
+}
+.journal-read-view .journal-prose { font-size: 1.125rem; }
+.journal-prose blockquote {
+	margin: 1em 0;
+	padding: 0 0 0 var(--s-3);
+	border-left: 2px solid var(--swatch-line);
+	font-style: italic;
+	color: var(--c-text-dim);
+}
+.journal-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-2);
+	margin-top: var(--s-4);
+	padding-top: var(--s-3);
+	border-top: 1px solid var(--c-border);
+	font: 0.75rem/1.4 var(--font-mono);
+	color: var(--c-text-faint);
+}
+.journal-foot form { margin: 0; }
+.journal-foot-sp { flex: 1; }
+.journal-icon-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--c-text-faint);
+	cursor: pointer;
+}
+.journal-icon-btn:hover,
+.journal-icon-btn:focus-visible {
+	color: var(--c-text);
+	background: var(--c-bg-inset);
+}
+
+/* Trash page. */
+.journal-trash { max-width: 44rem; }
+.journal-trash-note {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-3);
+	color: var(--c-text-dim);
+}
+.journal-trash-note p { margin: 0; }
+.journal-trash-note form,
+.journal-trash-actions form { margin: 0; }
+.journal-trash-row {
+	display: grid;
+	grid-template-columns: 6.5rem minmax(0, 1fr) auto auto;
+	align-items: center;
+	gap: var(--s-3);
+	padding: var(--s-3) 0;
+	border-bottom: 1px solid var(--c-border);
+}
+.journal-trash-date,
+.journal-trash-left {
+	font: 0.6875rem/1.4 var(--font-mono);
+	color: var(--c-text-faint);
+}
+.journal-trash-text { display: flex; flex-direction: column; min-width: 0; }
+.journal-trash-text span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--c-text-dim);
+}
+.journal-trash-actions { display: flex; gap: var(--s-2); }
+.journal-danger { color: var(--c-danger); }
+
+/* A touch screen has no hover to reveal the faint icons: keep them readable.
+ * After the journal base rules, since an earlier hover: none block would lose. */
+@media (hover: none) {
+	.journal-icon-btn { color: var(--c-text-dim); }
+}
+
 /* After the base rules it narrows: an earlier 640px block would lose. */
 @media (max-width: 640px) {
 	.journal-day { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; }
+	.journal-trash-row { grid-template-columns: minmax(0, 1fr) auto; }
+	.journal-trash-date,
+	.journal-trash-left { grid-column: 1; }
+	.journal-trash-actions { grid-column: 1 / -1; }
+	.journal-read-title { font-size: 1.75rem; }
 }
