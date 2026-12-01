@@ -29,7 +29,6 @@ it, and to add a place and photos:
   an earlier day.
 - **Tags** — short labels separated by commas, such as `family, walks`.
   Tags you have used before are suggested as you type.
-
 - **Place** — see [Place](#place) below.
 - **Photos** — see [Photos](#photos) below.
 
@@ -67,8 +66,9 @@ Under **Details → Place**, type a name, up to 120 characters, such as
 The pin button (**Use current location**) asks your browser for your
 position. Your browser has to give permission, and only allows it on an
 `https` address or on `localhost`. The coordinates then show next to the
-name; **Clear coordinates** removes them. Coordinates are kept for a
-future map, and nothing is sent anywhere.
+name; **Clear coordinates** removes them. Coordinates are saved with the entry,
+ready for a map in a later version; ON Journal doesn't send them to any other
+service.
 
 ### Formatting
 
