@@ -2,6 +2,7 @@ package journal_test
 
 import (
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -19,7 +20,7 @@ func TestJournalScriptIsServed(t *testing.T) {
 		t.Errorf("Content-Type = %q", ct)
 	}
 	body := rec.Body.String()
-	for _, fn := range []string{"autoGrow", "formattingBar", "fullScreen", "drafts", "metaLine", "detailsSummary", "preview", "notices"} {
+	for _, fn := range []string{"autoGrow", "formattingBar", "fullScreen", "drafts", "savedDraft", "metaLine", "detailsSummary", "preview", "notices"} {
 		if !strings.Contains(body, "function "+fn) {
 			t.Errorf("journal.js lacks function %s", fn)
 		}
@@ -28,7 +29,9 @@ func TestJournalScriptIsServed(t *testing.T) {
 
 func TestPagesLoadTheScript(t *testing.T) {
 	s := newServer(t)
-	for _, p := range []string{"/journal/", "/journal/new"} {
+	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "", "Pillow fort.")
+	// The reading view needs it too: that is where a saved draft is dropped.
+	for _, p := range []string{"/journal/", "/journal/new", "/journal/e/" + strconv.FormatInt(e.ID, 10)} {
 		s.Get(t, s.Alice, p).MustHave(`script[src="/journal/journal.js"]`)
 	}
 }

@@ -126,6 +126,8 @@
 		return m ? m.length : 0;
 	}
 
+	var PENDING = "journal:draft:pending";
+
 	function drafts() {
 		var form = $("form.journal-compose");
 		if (!form || !form.dataset.draftKey) return;
@@ -146,6 +148,9 @@
 			store(function () { localStorage.setItem(key, JSON.stringify(d)); });
 			updateCount();
 		}
+
+		// Back on the form means the last save did not land.
+		store(function () { sessionStorage.removeItem(PENDING); });
 
 		var raw = store(function () { return localStorage.getItem(key); }), d = null;
 		if (raw) { try { d = JSON.parse(raw); } catch (e) { d = null; } }
@@ -169,7 +174,13 @@
 			updateCount();
 			timer = setTimeout(save, 500);
 		});
-		form.addEventListener("submit", function () { clearTimeout(timer); remove(); });
+		// Keep the draft until the saved entry opens (savedDraft): a save that
+		// fails (dropped connection, expired sign-in) must not lose the words.
+		form.addEventListener("submit", function () {
+			clearTimeout(timer);
+			save();
+			store(function () { sessionStorage.setItem(PENDING, key); });
+		});
 		var discard = $("[data-draft-discard]", form);
 		if (discard) {
 			discard.addEventListener("click", function () {
@@ -178,6 +189,16 @@
 				window.location.reload();
 			});
 		}
+	}
+
+	// The reading view is where a save lands: drop the draft it came from.
+	function savedDraft() {
+		if (!$(".journal-read-view")) return;
+		store(function () {
+			var key = sessionStorage.getItem(PENDING);
+			if (key) localStorage.removeItem(key);
+			sessionStorage.removeItem(PENDING);
+		});
 	}
 
 	// ---- meta line ----------------------------------------------------------
@@ -291,6 +312,7 @@
 		formattingBar();
 		fullScreen();
 		drafts();
+		savedDraft();
 		metaLine();
 		detailsSummary();
 		preview();

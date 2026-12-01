@@ -5563,7 +5563,10 @@ main:has(.books-home) { max-width: none; padding: 0; }
  * moves nothing. [hidden] still removes it, for a page without JS. */
 .journal-fbar { display: flex; align-items: center; gap: 2px; padding: 0 0 var(--s-2); margin-bottom: var(--s-3); border-bottom: 1px solid var(--c-border); visibility: hidden; opacity: 0; transition: opacity 150ms ease-out, visibility 150ms; }
 .journal-fbar[hidden] { display: none; }
-.journal-compose:focus-within .journal-fbar { visibility: visible; opacity: 1; }
+/* Only while the words have focus (or the bar itself, for keyboard users):
+ * the title and Details fields leave it hidden. */
+.journal-compose:has(#journal-body:focus) .journal-fbar,
+.journal-fbar:focus-within { visibility: visible; opacity: 1; }
 .journal-fbar button {
 	border: 0;
 	background: none;
