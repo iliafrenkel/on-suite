@@ -412,7 +412,7 @@
 			body.value = opt.getAttribute("data-body") || "";
 			body.dispatchEvent(new Event("input", { bubbles: true }));
 			var add = (opt.getAttribute("data-tags") || "").split(",");
-			if (tags && add.length) {
+			if (tags && opt.getAttribute("data-tags")) {
 				var have = {};
 				var list = tags.value.split(",").map(function (t) { return t.trim(); }).filter(Boolean);
 				list.forEach(function (t) { have[t.replace(/^#+/, "").trim().toLowerCase()] = true; });

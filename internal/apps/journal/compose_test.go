@@ -688,3 +688,23 @@ func TestNewFromTemplate(t *testing.T) {
 		}
 	}
 }
+
+func TestPickerOnEditAndReRender(t *testing.T) {
+	s := newServer(t)
+	mkTemplate(t, s, s.Alice.User.ID, "Gratitude", "Thanks", "calm")
+	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "", "Pillow fort.")
+	check := func(name string, doc *htmlassert.Doc) {
+		if n := len(doc.QueryAll(`optgroup[label="Built-in"] option`)); n != 4 {
+			t.Errorf("%s: %d built-in options, want 4", name, n)
+		}
+		if n := len(doc.QueryAll(`optgroup[label="Yours"] option`)); n != 1 {
+			t.Errorf("%s: %d own options, want 1", name, n)
+		}
+	}
+	check("edit", s.Get(t, s.Alice, "/journal/edit/"+idStr(e.ID)))
+	rec := s.Post(t, s.Alice, "/journal/new", url.Values{"body": {"  "}, "date": {"2026-11-28"}, "time": {"16:05"}})
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	check("refused save", parse(t, rec))
+}

@@ -125,13 +125,17 @@ func (a *App) composeView(r *http.Request, userID, id int64, in EntryInput, errs
 	for i, p := range attachable {
 		tiles[i] = newPhotoTile(p, captions[p.ID])
 	}
-	return composeView{
+	v := composeView{
 		ID: id, In: in, Errors: errs, TagOptions: tags,
 		DetailsOpen: errs["date"] != "" || errs["time"] != "" || errs["place"] != "" || errs["coords"] != "" || errs["photos"] != "" || errs["mood"] != "",
 		MetaLine:    metaLine(in, a.store.Now()),
 		Photos:      tiles,
 		Coords:      coordsText(in.Lat, in.Lng),
-	}, nil
+	}
+	if err := a.fillPicker(r, userID, &v); err != nil {
+		return composeView{}, err
+	}
+	return v, nil
 }
 
 // coordsText is "lat, lng" to four places, or "" when either is blank or
@@ -182,10 +186,6 @@ func (a *App) composeNew(w http.ResponseWriter, r *http.Request) {
 	}
 	if key == "" {
 		v.Prompt = a.newPrompt(nil)
-	}
-	if err := a.fillPicker(r, userID, &v); err != nil {
-		a.fail(w, r, err)
-		return
 	}
 	a.renderCompose(w, r, http.StatusOK, v)
 }
