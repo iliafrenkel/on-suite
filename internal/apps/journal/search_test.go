@@ -154,3 +154,17 @@ func TestListIsOwnerScoped(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchFindsPlace(t *testing.T) {
+	st, alice, _ := newStore(t)
+	pin(st, at(2026, 12, 1, 0))
+	hit, err := st.Create(context.Background(), alice, journal.EntryFields{Body: "a quiet day", At: at(2026, 11, 30, 1), Place: "Kyoto"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mk(t, st, alice, "nothing here", at(2026, 11, 30, 2))
+	got, _, err := st.List(context.Background(), alice, journal.ListFilter{Q: "kyoto"})
+	if err != nil || fmt.Sprint(ids(got)) != fmt.Sprint([]int64{hit.ID}) {
+		t.Errorf("search kyoto = %v, %v; want [%d]", ids(got), err, hit.ID)
+	}
+}

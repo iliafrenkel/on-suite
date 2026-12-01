@@ -263,3 +263,32 @@ func TestTagsAreIndexed(t *testing.T) {
 		}
 	}
 }
+
+func TestEntryKeepsPlace(t *testing.T) {
+	st, alice, _ := newStore(t)
+	ctx := context.Background()
+	lat, lng := -37.8136, 144.9631
+	made, err := st.Create(ctx, alice, journal.EntryFields{
+		Body: "x", At: at(2026, 12, 1, 3), Place: "Melbourne", Lat: &lat, Lng: &lng,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.Entry(ctx, alice, made.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Place != "Melbourne" || got.Lat == nil || got.Lng == nil || *got.Lat != lat || *got.Lng != lng {
+		t.Errorf("round trip = %q %v %v", got.Place, got.Lat, got.Lng)
+	}
+	if _, err := st.Update(ctx, alice, made.ID, journal.EntryFields{Body: "x", At: at(2026, 12, 1, 3)}); err != nil {
+		t.Fatal(err)
+	}
+	got, err = st.Entry(ctx, alice, made.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Place != "" || got.Lat != nil || got.Lng != nil {
+		t.Errorf("after clearing = %q %v %v", got.Place, got.Lat, got.Lng)
+	}
+}

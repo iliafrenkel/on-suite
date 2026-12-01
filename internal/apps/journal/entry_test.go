@@ -126,3 +126,40 @@ func TestIsShort(t *testing.T) {
 		t.Error("400 Hebrew runes should be short")
 	}
 }
+
+func TestParsePlace(t *testing.T) {
+	loc := melbourne(t)
+	in := func(place, lat, lng string) EntryInput {
+		return EntryInput{Body: "x", Date: "2026-12-01", Time: "10:00", Place: place, Lat: lat, Lng: lng}
+	}
+	if _, err := in(strings.Repeat("é", 121), "", "").Parse(loc); !hasField(err, "place") {
+		t.Errorf("121-rune place: err = %v, want a place error", err)
+	}
+	if _, err := in(strings.Repeat("é", 120), "", "").Parse(loc); err != nil {
+		t.Errorf("120-rune place: %v", err)
+	}
+	got, err := in("  Home  ", "", "").Parse(loc)
+	if err != nil || got.Place != "Home" || got.Lat != nil || got.Lng != nil {
+		t.Errorf("Home = %+v, %v", got, err)
+	}
+	got, err = in("", "-37.8136", "144.9631").Parse(loc)
+	if err != nil || got.Lat == nil || got.Lng == nil || *got.Lat != -37.8136 || *got.Lng != 144.9631 {
+		t.Errorf("Melbourne = %+v, %v", got, err)
+	}
+	got, err = in("", "0", "0").Parse(loc)
+	if err != nil || got.Lat == nil || got.Lng == nil || *got.Lat != 0 || *got.Lng != 0 {
+		t.Errorf("zero = %+v, %v", got, err)
+	}
+	for _, c := range [][2]string{{"48.8", ""}, {"abc", "2"}, {"91", "0"}, {"0", "-181"}, {"NaN", "0"}, {"48,85", "2"}} {
+		_, err := in("", c[0], c[1]).Parse(loc)
+		var verr *ValidationError
+		if !errors.As(err, &verr) || verr.Fields["coords"] != "Those coordinates don't look right." {
+			t.Errorf("coords %q: err = %v", c, err)
+		}
+	}
+}
+
+func hasField(err error, field string) bool {
+	var verr *ValidationError
+	return errors.As(err, &verr) && verr.Fields[field] != ""
+}

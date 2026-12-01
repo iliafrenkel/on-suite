@@ -164,7 +164,7 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 // firstMessage is the message of the first field that has one, in the order
 // a person reads the form.
 func firstMessage(errs FieldErrors) string {
-	for _, k := range []string{"body", "title", "date", "time"} {
+	for _, k := range []string{"body", "title", "date", "time", "place", "coords"} {
 		if m := errs[k]; m != "" {
 			return m
 		}

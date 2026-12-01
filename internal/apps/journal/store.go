@@ -90,8 +90,7 @@ func (st *Store) Do(ctx context.Context, fn func(*Ops) error) error {
 	return nil
 }
 
-// Entry is one journal entry with its tags. Mood and place arrive with J3
-// and J2.
+// Entry is one journal entry with its tags and place. Mood arrives with J3.
 type Entry struct {
 	ID, UserID  int64
 	Title, Body string
@@ -99,6 +98,8 @@ type Entry struct {
 	Date        string    // the local day of At, YYYY-MM-DD
 	Words       int
 	Tags        []string
+	Place       string
+	Lat, Lng    *float64
 	DeletedAt   *time.Time
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
@@ -110,7 +111,7 @@ type querier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-const entryColumns = `id, user_id, title, body, entry_at, entry_date, word_count, deleted_at, created_at, updated_at`
+const entryColumns = `id, user_id, title, body, entry_at, entry_date, word_count, location_name, latitude, longitude, deleted_at, created_at, updated_at`
 
 // scanEntry reads one entryColumns row through scan, tags left empty.
 // sql.ErrNoRows passes through unwrapped.
@@ -119,8 +120,9 @@ func scanEntry(scan func(...any) error) (Entry, error) {
 		e                    Entry
 		at, created, updated string
 		deleted              sql.NullString
+		lat, lng             sql.NullFloat64
 	)
-	err := scan(&e.ID, &e.UserID, &e.Title, &e.Body, &at, &e.Date, &e.Words, &deleted, &created, &updated)
+	err := scan(&e.ID, &e.UserID, &e.Title, &e.Body, &at, &e.Date, &e.Words, &e.Place, &lat, &lng, &deleted, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Entry{}, err
 	}
@@ -135,6 +137,9 @@ func scanEntry(scan func(...any) error) (Entry, error) {
 	}
 	if e.UpdatedAt, err = parseTime(updated); err != nil {
 		return Entry{}, fmt.Errorf("journal: updated_at: %w", err)
+	}
+	if lat.Valid && lng.Valid {
+		e.Lat, e.Lng = &lat.Float64, &lng.Float64
 	}
 	if deleted.Valid {
 		d, err := parseTime(deleted.String)
@@ -188,9 +193,9 @@ func (st *Store) Entry(ctx context.Context, userID, id int64) (Entry, error) {
 func (o *Ops) Create(ctx context.Context, userID int64, f EntryFields) (Entry, error) {
 	now := formatTime(o.now())
 	res, err := o.tx.ExecContext(ctx,
-		`INSERT INTO journal_entries (user_id, title, body, word_count, entry_at, entry_date, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		userID, f.Title, f.Body, f.Words, formatTime(f.At), entryDate(f.At, time.Local), now, now)
+		`INSERT INTO journal_entries (user_id, title, body, word_count, entry_at, entry_date, location_name, latitude, longitude, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		userID, f.Title, f.Body, f.Words, formatTime(f.At), entryDate(f.At, time.Local), f.Place, f.Lat, f.Lng, now, now)
 	if err != nil {
 		return Entry{}, fmt.Errorf("journal: create entry: %w", err)
 	}
@@ -209,9 +214,10 @@ func (o *Ops) Create(ctx context.Context, userID int64, f EntryFields) (Entry, e
 func (o *Ops) Update(ctx context.Context, userID, id int64, f EntryFields) (Entry, error) {
 	res, err := o.tx.ExecContext(ctx,
 		`UPDATE journal_entries
-		    SET title = ?, body = ?, word_count = ?, entry_at = ?, entry_date = ?, updated_at = ?
+		    SET title = ?, body = ?, word_count = ?, entry_at = ?, entry_date = ?,
+		        location_name = ?, latitude = ?, longitude = ?, updated_at = ?
 		  WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
-		f.Title, f.Body, f.Words, formatTime(f.At), entryDate(f.At, time.Local), formatTime(o.now()), id, userID)
+		f.Title, f.Body, f.Words, formatTime(f.At), entryDate(f.At, time.Local), f.Place, f.Lat, f.Lng, formatTime(o.now()), id, userID)
 	if err != nil {
 		return Entry{}, fmt.Errorf("journal: update entry: %w", err)
 	}

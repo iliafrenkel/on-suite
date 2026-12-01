@@ -2,6 +2,8 @@ package journal
 
 import (
 	"fmt"
+	"math"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -11,13 +13,15 @@ const (
 	maxTitleRunes = 200
 	maxBodyRunes  = 100000
 	shortRunes    = 400
+	maxPlaceRunes = 120
 )
 
 // EntryInput is an entry as typed in a form: raw strings. Date is
-// YYYY-MM-DD, Time is HH:MM and Tags is comma-separated.
-type EntryInput struct{ Title, Body, Date, Time, Tags string }
+// YYYY-MM-DD, Time is HH:MM and Tags is comma-separated. Lat and Lng are
+// decimal degrees, both blank or both set.
+type EntryInput struct{ Title, Body, Date, Time, Tags, Place, Lat, Lng string }
 
-// FieldErrors maps a form field name (title, body, date, time) to the
+// FieldErrors maps a form field name (title, body, date, time, place, coords) to the
 // message shown next to it.
 type FieldErrors map[string]string
 
@@ -37,12 +41,16 @@ type EntryFields struct {
 	Date        string    // the local day of At, YYYY-MM-DD
 	Tags        []string
 	Words       int
+	Place       string
+	Lat, Lng    *float64 // both or neither; 0 is a real coordinate
 }
 
-// Normalize trims the title and body and turns \r\n into \n. The body
+// Normalize trims the title, place, coordinates and body and turns \r\n into \n. The body
 // keeps its inner newlines.
 func (in EntryInput) Normalize() EntryInput {
 	in.Title = strings.TrimSpace(in.Title)
+	in.Place = strings.TrimSpace(in.Place)
+	in.Lat, in.Lng = strings.TrimSpace(in.Lat), strings.TrimSpace(in.Lng)
 	in.Body = strings.TrimSpace(strings.ReplaceAll(in.Body, "\r\n", "\n"))
 	return in
 }
@@ -68,6 +76,13 @@ func (in EntryInput) Parse(loc *time.Location) (EntryFields, error) {
 	if _, err := time.ParseInLocation("15:04", in.Time, loc); err != nil {
 		errs["time"] = "Pick a valid time."
 	}
+	if utf8.RuneCountInString(in.Place) > maxPlaceRunes {
+		errs["place"] = fmt.Sprintf("Keep the place to %d characters or fewer.", maxPlaceRunes)
+	}
+	lat, lng, ok := parseCoords(in.Lat, in.Lng)
+	if !ok {
+		errs["coords"] = "Those coordinates don't look right."
+	}
 	if len(errs) > 0 {
 		return EntryFields{}, &ValidationError{Fields: errs}
 	}
@@ -81,7 +96,27 @@ func (in EntryInput) Parse(loc *time.Location) (EntryFields, error) {
 		Date:  entryDate(at, loc),
 		Tags:  ParseTags(in.Tags),
 		Words: wordCount(in.Body),
+		Place: in.Place,
+		Lat:   lat,
+		Lng:   lng,
 	}, nil
+}
+
+// parseCoords reads a trimmed latitude and longitude. Both blank is no
+// coordinates (nil, nil, true); one blank, a non-number, a non-finite or an
+// out-of-range value is not ok.
+func parseCoords(latS, lngS string) (lat, lng *float64, ok bool) {
+	if latS == "" && lngS == "" {
+		return nil, nil, true
+	}
+	la, err1 := strconv.ParseFloat(latS, 64)
+	ln, err2 := strconv.ParseFloat(lngS, 64)
+	if err1 != nil || err2 != nil ||
+		math.IsNaN(la) || math.IsInf(la, 0) || math.IsNaN(ln) || math.IsInf(ln, 0) ||
+		la < -90 || la > 90 || ln < -180 || ln > 180 {
+		return nil, nil, false
+	}
+	return &la, &ln, true
 }
 
 // entryDate is the day at falls on in loc, as YYYY-MM-DD.
