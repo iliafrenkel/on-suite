@@ -22,6 +22,8 @@ type Card struct {
 	Short   bool
 	Body    template.HTML
 	Excerpt string
+	Place   string
+	Lead    int64 // the lead photo's id, 0 for none
 	Tags    []string
 }
 
@@ -77,7 +79,7 @@ func groupTimeline(entries []Entry, prevDate, today string) []MonthGroup {
 }
 
 func newCard(e Entry) Card {
-	c := Card{ID: e.ID, Time: e.At.In(time.Local).Format("15:04"), Title: e.Title, Tags: e.Tags}
+	c := Card{ID: e.ID, Time: e.At.In(time.Local).Format("15:04"), Title: e.Title, Tags: e.Tags, Place: e.Place, Lead: e.LeadPhoto}
 	if c.Short = isShort(e.Title, e.Body, e.PhotoCount); c.Short {
 		c.Body = markdown.RenderSimple(e.Body)
 	} else {

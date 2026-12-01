@@ -5661,6 +5661,76 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 #journal-fs:checked ~ .journal-compose .journal-fs-leave { display: inline-flex; }
 #journal-fs:focus-visible ~ .journal-compose .journal-compose-top { outline: 2px solid var(--swatch-line); outline-offset: 2px; }
 
+/* Photos in the reading view and on the timeline. */
+.journal-hero { margin: 0 0 var(--s-4); }
+.journal-hero a { display: block; }
+.journal-hero img {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 70vh;
+	object-fit: cover;
+	border: 1px solid var(--c-border);
+	background: var(--c-bg-inset);
+}
+.journal-hero figcaption,
+.journal-lightbox p {
+	margin: 6px 0 0;
+	font: italic 0.8125rem/1.4 var(--font-body);
+	color: var(--c-text-dim);
+	overflow-wrap: anywhere;
+}
+.journal-photo-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+	gap: 2px;
+	margin: 0 0 var(--s-4);
+}
+.journal-photo-grid a { display: block; }
+.journal-photo-grid img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	height: auto;
+	object-fit: cover;
+	background: var(--c-bg-inset);
+}
+.journal-lightbox {
+	max-width: min(96vw, 64rem);
+	max-height: 96vh;
+	padding: var(--s-3);
+	border: var(--border);
+	color: var(--c-text);
+	background: var(--c-bg);
+}
+.journal-lightbox::backdrop { background: rgba(0, 0, 0, 0.75); }
+.journal-lightbox img {
+	display: block;
+	max-width: 100%;
+	max-height: 80vh;
+	margin: 0 auto;
+	object-fit: contain;
+}
+.journal-lightbox p[hidden] { display: none; }
+.journal-lightbox-close { position: absolute; top: 4px; right: 4px; z-index: 1; background: var(--c-bg); }
+.journal-lead { min-width: 0; }
+.journal-lead.has-thumb {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 132px;
+	gap: 14px;
+	align-items: start;
+}
+.journal-lead-thumb { display: block; }
+.journal-lead-thumb img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	height: auto;
+	object-fit: cover;
+	border: 1px solid var(--c-border);
+	background: var(--c-bg-inset);
+}
+
 /* A touch screen has no hover to reveal the faint icons: keep them readable.
  * After the journal base rules, since an earlier hover: none block would lose. */
 @media (hover: none) {
@@ -5675,6 +5745,8 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 	.journal-trash-left { grid-column: 1; }
 	.journal-trash-actions { grid-column: 1 / -1; }
 	.journal-read-title { font-size: 1.75rem; }
+	.journal-lead.has-thumb { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+	.journal-lead-thumb { order: -1; max-width: 16rem; }
 	.journal-compose { padding-inline: var(--s-3); }
 	.journal-compose .journal-title-input { font-size: 1.625rem; }
 	.journal-details-grid { grid-template-columns: minmax(0, 1fr); }

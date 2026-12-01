@@ -238,3 +238,116 @@ func TestRenderedTrashFormTokenWorks(t *testing.T) {
 		t.Errorf("POST with the rendered token = %d, want 303", rec.Code)
 	}
 }
+
+func readWithPhotos(t *testing.T, s *server, place string, captions ...string) (journal.Entry, []int64) {
+	t.Helper()
+	var in []journal.PhotoInput
+	var ids []int64
+	for _, c := range captions {
+		id := stage(t, s.Store, s.Alice.User.ID)
+		ids = append(ids, id)
+		in = append(in, journal.PhotoInput{ID: id, Caption: c})
+	}
+	at := localAt(2026, 12, 1, 21, 12)
+	e, err := s.Store.Create(t.Context(), s.Alice.User.ID, journal.EntryFields{
+		Body: "Out.", At: at.UTC(), Date: at.Format("2006-01-02"), Words: 1, Place: place, Photos: in,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e, ids
+}
+
+func TestReadingViewOnePhoto(t *testing.T) {
+	s := newServer(t)
+	e, ids := readWithPhotos(t, s, "", "Low tide")
+	doc := s.Get(t, s.Alice, "/journal/e/"+idStr(e.ID))
+	url := "/journal/photo/" + idStr(ids[0])
+	img := doc.MustHave(`figure.journal-hero img`)
+	if v, _ := htmlassert.Attr(img, "src"); v != url {
+		t.Errorf("img src = %q, want %q", v, url)
+	}
+	for _, a := range []string{"width", "height"} {
+		if v, _ := htmlassert.Attr(img, a); v == "" {
+			t.Errorf("img lacks %s", a)
+		}
+	}
+	if got := htmlassert.Text(doc.MustHave(`figure.journal-hero figcaption`)); got != "Low tide" {
+		t.Errorf("caption = %q", got)
+	}
+	link := doc.MustHave(`figure.journal-hero a[data-lightbox]`)
+	if v, _ := htmlassert.Attr(link, "href"); v != url {
+		t.Errorf("link href = %q", v)
+	}
+	doc.MustNotHave(".journal-photo-grid")
+}
+
+func TestReadingViewPhotoGrid(t *testing.T) {
+	s := newServer(t)
+	e, ids := readWithPhotos(t, s, "", "First", "", "Third")
+	doc := s.Get(t, s.Alice, "/journal/e/"+idStr(e.ID))
+	doc.MustNotHave("figure.journal-hero")
+	links := doc.QueryAll(".journal-photo-grid a[data-lightbox]")
+	if len(links) != 3 {
+		t.Fatalf("links = %d, want 3", len(links))
+	}
+	alts := []string{"First", "Photo", "Third"}
+	for i, l := range links {
+		if v, _ := htmlassert.Attr(l, "href"); v != "/journal/photo/"+idStr(ids[i]) {
+			t.Errorf("link %d href = %q", i, v)
+		}
+		img := l.FirstChild
+		for img != nil && img.Data != "img" {
+			img = img.NextSibling
+		}
+		if img == nil {
+			t.Fatalf("link %d has no img", i)
+		}
+		if v, _ := htmlassert.Attr(img, "src"); v != "/journal/thumb/"+idStr(ids[i]) {
+			t.Errorf("img %d src = %q", i, v)
+		}
+		if v, _ := htmlassert.Attr(img, "alt"); v != alts[i] {
+			t.Errorf("img %d alt = %q, want %q", i, v, alts[i])
+		}
+	}
+}
+
+func TestReadingViewPlace(t *testing.T) {
+	s := newServer(t)
+	e, _ := readWithPhotos(t, s, "Home")
+	doc := s.Get(t, s.Alice, "/journal/e/"+idStr(e.ID))
+	if k := htmlassert.Text(doc.MustHave(".journal-kicker")); !strings.Contains(k, "Home") {
+		t.Errorf("kicker = %q", k)
+	}
+	plain := write(t, s, s.Alice.User.ID, localAt(2026, 12, 2, 8, 0), "", "No place.")
+	doc = s.Get(t, s.Alice, "/journal/e/"+idStr(plain.ID))
+	if n := len(doc.QueryAll(".journal-kicker span")); n != 2 {
+		t.Errorf("kicker spans = %d, want 2", n)
+	}
+}
+
+func TestLightboxOutsideStack(t *testing.T) {
+	s := newServer(t)
+	e, _ := readWithPhotos(t, s, "", "x")
+	doc := s.Get(t, s.Alice, "/journal/e/"+idStr(e.ID))
+	doc.MustHave("dialog.journal-lightbox")
+	doc.MustNotHave(".stack dialog")
+	doc.MustHave("dialog.journal-lightbox img")
+	doc.MustHave("dialog.journal-lightbox button")
+}
+
+func TestTimelinePhotoCard(t *testing.T) {
+	s := newServer(t)
+	e, ids := readWithPhotos(t, s, "Home", "")
+	doc := s.Get(t, s.Alice, "/journal/")
+	if got := htmlassert.Text(doc.MustHave("a.journal-read")); !strings.Contains(got, "Read entry →") {
+		t.Errorf("read link = %q", got)
+	}
+	img := doc.MustHave(`.journal-card img`)
+	if v, _ := htmlassert.Attr(img, "src"); v != "/journal/thumb/"+idStr(ids[0]) {
+		t.Errorf("thumb src = %q", v)
+	}
+	if m := htmlassert.Text(doc.MustHave(".journal-meta")); !strings.Contains(m, "21:12 · Home") {
+		t.Errorf("meta = %q (entry %d)", m, e.ID)
+	}
+}

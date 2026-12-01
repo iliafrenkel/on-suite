@@ -95,13 +95,18 @@
      excerpt. */}}
 {{define "journal-card"}}
 <article class="journal-card{{if .Short}} journal-card-short{{end}}">
-	<div class="journal-meta"><a href="/journal/e/{{.ID}}">{{.Time}}</a></div>
+	<div class="journal-meta"><a href="/journal/e/{{.ID}}">{{.Time}}</a>{{if .Place}} · <span dir="auto">{{.Place}}</span>{{end}}</div>
 	{{if .Short}}
 	<div class="journal-prose">{{.Body}}</div>
 	{{else}}
-	{{if .Title}}<h3 class="journal-title" dir="auto">{{.Title}}</h3>{{end}}
-	<p class="journal-excerpt" dir="auto">{{.Excerpt}}</p>
-	<a class="journal-read" href="/journal/e/{{.ID}}">Read entry →</a>
+	<div class="journal-lead{{if .Lead}} has-thumb{{end}}">
+		<div>
+			{{if .Title}}<h3 class="journal-title" dir="auto">{{.Title}}</h3>{{end}}
+			<p class="journal-excerpt" dir="auto">{{.Excerpt}}</p>
+			<a class="journal-read" href="/journal/e/{{.ID}}">Read entry →</a>
+		</div>
+		{{if .Lead}}<a class="journal-lead-thumb" href="/journal/e/{{.ID}}" tabindex="-1" aria-hidden="true"><img src="/journal/thumb/{{.Lead}}" alt="" loading="lazy"></a>{{end}}
+	</div>
 	{{end}}
 	{{if .Tags}}<ul class="journal-tags">{{range .Tags}}<li><a class="journal-tag" href="/journal/?tag={{urlquery .}}">{{.}}</a></li>{{end}}</ul>{{end}}
 </article>

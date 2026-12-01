@@ -554,6 +554,32 @@
 		});
 	}
 
+	// ---- lightbox -----------------------------------------------------------
+	// A click on a photo in the reading view opens it full size in the
+	// dialog; without script the link just opens the image.
+	function lightbox() {
+		var box = document.querySelector("dialog.journal-lightbox");
+		if (!box || typeof box.showModal !== "function") return;
+		var img = box.querySelector("img");
+		var cap = box.querySelector("p");
+		document.addEventListener("click", function (evt) {
+			var link = evt.target.closest && evt.target.closest("a[data-lightbox]");
+			if (!link || evt.button !== 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey) return;
+			evt.preventDefault();
+			var caption = link.getAttribute("data-caption") || "";
+			img.src = link.getAttribute("href");
+			img.alt = caption || "Photo";
+			cap.textContent = caption;
+			cap.hidden = !caption;
+			box.showModal();
+		});
+		box.addEventListener("click", function (evt) {
+			// The backdrop is the dialog itself; the photo and caption are children.
+			if (evt.target === box || (evt.target.closest && evt.target.closest(".journal-lightbox-close"))) box.close();
+		});
+		box.addEventListener("close", function () { img.removeAttribute("src"); });
+	}
+
 	// ---- notices ------------------------------------------------------------
 	var ERR_ID = "journal-error";
 
@@ -599,6 +625,7 @@
 		photos();
 		place();
 		preview();
+		lightbox();
 		notices();
 	}
 

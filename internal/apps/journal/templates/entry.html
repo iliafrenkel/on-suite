@@ -4,8 +4,13 @@
 	{{template "journal-head" (dict "Plain" true)}}
 	{{with .Data}}
 	<article class="journal-read-view">
-		<div class="journal-kicker journal-read-kicker"><span>{{.Day}}</span><span>{{.Time}}</span></div>
+		<div class="journal-kicker journal-read-kicker"><span>{{.Day}}</span><span>{{.Time}}</span>{{if .Place}}<span dir="auto">{{.Place}}</span>{{end}}</div>
 		{{if .Heading}}<h1 class="journal-read-title" dir="auto">{{.Heading}}</h1>{{end}}
+		{{if eq (len .Photos) 1}}{{with index .Photos 0}}<figure class="journal-hero">
+			<a data-lightbox data-caption="{{.Caption}}" href="/journal/photo/{{.ID}}"><img src="/journal/photo/{{.ID}}" width="{{.Width}}" height="{{.Height}}" alt="{{if .Caption}}{{.Caption}}{{else}}Photo{{end}}"></a>
+			{{if .Caption}}<figcaption dir="auto">{{.Caption}}</figcaption>{{end}}
+		</figure>{{end}}
+		{{else if .Photos}}<div class="journal-photo-grid">{{range .Photos}}<a data-lightbox data-caption="{{.Caption}}" href="/journal/photo/{{.ID}}"><img src="/journal/thumb/{{.ID}}" width="{{.Width}}" height="{{.Height}}" alt="{{if .Caption}}{{.Caption}}{{else}}Photo{{end}}" loading="lazy"></a>{{end}}</div>{{end}}
 		<div class="journal-prose">{{.Body}}</div>
 		<div class="journal-foot">
 			{{range .Tags}}<a class="journal-tag" href="/journal/?tag={{urlquery .}}">{{.}}</a>{{end}}
@@ -20,4 +25,9 @@
 	</article>
 	{{end}}
 </div>
+<dialog class="journal-lightbox" aria-label="Photo">
+	<button type="button" class="journal-icon-btn journal-lightbox-close" aria-label="Close" title="Close">{{ticon "close"}}</button>
+	<img src="" alt="">
+	<p dir="auto"></p>
+</dialog>
 {{end}}
