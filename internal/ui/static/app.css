@@ -5559,7 +5559,8 @@ main:has(.books-home) { max-width: none; padding: 0; }
 
 /* Place and photos in the composer's details. */
 .journal-icon-btn[hidden] { display: none; }
-.journal-details-label { font-size: inherit; }
+/* The Photos row is tall: its label sits at the top, by the first tile. */
+.journal-details-label { align-self: start; }
 .journal-place { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .journal-place input[name="place"] { flex: 1 1 12rem; max-width: 20rem; }
 .journal-place .journal-field-error { flex: 1 1 100%; margin: 0; }
@@ -5571,9 +5572,20 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .journal-photo img {
 	display: block;
 	width: 64px;
+	height: auto;
 	aspect-ratio: 4 / 3;
 	object-fit: cover;
 	border: 1px solid var(--c-border-firm);
+}
+/* An upload on its way: an empty tile until the server's tile replaces it. */
+.journal-photo-pending {
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 4 / 3;
+	border: 1px dashed var(--c-border-firm);
+	font-size: 11px;
+	color: var(--c-text-faint);
+	text-align: center;
 }
 .journal-photo input[type="text"] { width: 100%; min-width: 0; padding: 2px 4px; font-size: 11px; }
 .journal-photo-actions { display: flex; justify-content: space-between; }
@@ -5591,6 +5603,12 @@ main:has(.books-home) { max-width: none; padding: 0; }
 }
 .journal-photo-add:hover { color: var(--c-text); }
 .journal-photo-add[hidden] { display: none; }
+/* The picker itself is visually hidden but takes keyboard focus: ring the
+ * add tile while it has it, as .notes-import does for its file input. */
+.journal-details-grid:has(#journal-photo-input:focus-visible) .journal-photo-add {
+	outline: var(--ring);
+	outline-offset: 2px;
+}
 .journal-exif {
 	display: flex;
 	flex-wrap: wrap;

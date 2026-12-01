@@ -517,6 +517,9 @@
 				showCoords(form);
 				say("");
 				changed(lat);
+				// The button just hid with its container: keep focus nearby.
+				var name = $("#journal-place", form);
+				if (name) name.focus();
 			});
 		}
 		if (!geo || !navigator.geolocation) return;
