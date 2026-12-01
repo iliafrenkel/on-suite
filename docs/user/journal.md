@@ -27,15 +27,18 @@ it, and to add a place and photos:
 
 - **When** — the date and time. It starts as now; change it to write about
   an earlier day.
+- **Mood** — see [Mood](#mood) below.
 - **Tags** — short labels separated by commas, such as `family, walks`.
   Tags you have used before are suggested as you type.
-- **Mood** — see [Mood](#mood) below.
 - **Place** — see [Place](#place) below.
+- **Template** — see [Templates](#templates) below.
 - **Photos** — see [Photos](#photos) below.
 
-- **Template** — see [Templates](#templates) below.
+When Details is closed, it shows the mood, then the place, the tag count and
+the photo count, such as `Steady · Home · 2 tags · 1 photo`.
 
-When Details is closed, it shows how many tags the entry has.
+If you have an unsaved draft of a new entry and start from a template, the
+composer offers to restore the draft instead of replacing the template.
 
 ### Mood
 
