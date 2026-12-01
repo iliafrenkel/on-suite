@@ -22,7 +22,7 @@ But I wanted something simple, something I can host myself, and something
 that is _all in one place_.
 
 ON Suite is a handful of small apps — notes, snippets, news feeds, a
-read-it-later shelf, a reading log, flash cards and focus timers — all on
+read-it-later shelf, a reading log, flash cards, focus timers and a private journal — all on
 one private website. It is built for a small
 group of people: a family, a group of friends, a small team. It can probably
 support a few hundred people, maybe even several thousand. But it is not an
@@ -145,6 +145,15 @@ A calm focus timer you set up once and reuse — a 15-minute reflection, a
 50-minute deep-work block with breaks. It chimes between rounds, keeps your
 screen awake and shows how much you've focused this week, month and year.
 [Read the ON Focus guide →](docs/user/focus.md)
+
+### ON Journal
+
+A private daily journal you'll enjoy reading back. Jot a moment down in a
+line, or open the distraction-free composer for something longer, with a
+formatting bar, preview and full screen. Tag your entries, search them,
+and read them back on a timeline. Deleted entries wait in a trash for 20
+days.
+[Read the ON Journal guide →](docs/user/journal.md)
 
 ## Run it
 

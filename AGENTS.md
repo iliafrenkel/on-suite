@@ -17,9 +17,11 @@ Open Library search, progress, ratings and reviews, notes and quotes,
 full-text search, a yearly goal with reading stats, Goodreads import with
 covers fetched in the background, and JSON and Markdown export),
 **ON Flash** (flash cards with FSRS review, import from
-AI-written Markdown/JSON, media, household sharing and stats), and **ON
+AI-written Markdown/JSON, media, household sharing and stats), **ON
 Focus** (saved, reusable focus timers — single blocks or Pomodoro-style
-intervals — with a calm running view and a history of focused time) are all
+intervals — with a calm running view and a history of focused time), and
+**ON Journal** (a private daily journal: quick capture, a distraction-free
+composer, a timeline to read back, tags, search and a trash) are all
 registered today.
 
 Full rationale for every design choice below lives in

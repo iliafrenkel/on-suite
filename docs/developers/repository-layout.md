@@ -20,6 +20,10 @@ on-suite/
 │   │   │   ├── migrations/
 │   │   │   ├── static/           home.js
 │   │   │   └── templates/
+│   │   ├── journal/              ON Journal: a private daily journal — entries, composer, timeline, tags, search, trash
+│   │   │   ├── migrations/
+│   │   │   ├── static/           journal.js
+│   │   │   └── templates/
 │   │   ├── later/                ON Later: read-it-later — save, reading view, highlights, tags, search, export
 │   │   │   ├── migrations/
 │   │   │   ├── static/           later.js, highlight.js

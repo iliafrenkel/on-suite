@@ -117,6 +117,7 @@ func Seed(ctx context.Context, dataDir string, now time.Time, version string) (s
 		func() error { return seedFlash(ctx, flash.NewStore(handle), demo.ID, sam.ID, now) },
 		func() error { return seedFocus(ctx, focus.NewStore(handle), demo.ID, now) },
 		func() error { return seedBooks(ctx, books.NewStore(handle), demo.ID, now) },
+		func() error { return seedJournal(ctx, journal.NewStore(handle), demo.ID, now) },
 	}
 	for _, step := range steps {
 		if err := step(); err != nil {

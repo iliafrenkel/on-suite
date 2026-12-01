@@ -13,6 +13,7 @@ import (
 	"github.com/iliafrenkel/on-suite/internal/apps/books"
 	"github.com/iliafrenkel/on-suite/internal/apps/flash"
 	"github.com/iliafrenkel/on-suite/internal/apps/focus"
+	"github.com/iliafrenkel/on-suite/internal/apps/journal"
 	"github.com/iliafrenkel/on-suite/internal/apps/later"
 	"github.com/iliafrenkel/on-suite/internal/apps/notes"
 	"github.com/iliafrenkel/on-suite/internal/apps/paste"
@@ -165,6 +166,21 @@ func TestSeedFillsEveryApp(t *testing.T) {
 	}
 	if n, err := fst.SessionCount(ctx, demo.ID); err != nil || n < 30 {
 		t.Errorf("focus sessions = %d, %v; want >= 30", n, err)
+	}
+
+	// Journal: about 15 entries over six weeks, tagged, with one in the trash.
+	jst := journal.NewStore(handle)
+	entries, _, err := jst.List(ctx, demo.ID, journal.ListFilter{Limit: 100})
+	if err != nil || len(entries) < 14 {
+		t.Errorf("journal entries = %d, %v; want >= 14", len(entries), err)
+	}
+	if trashed, err := jst.ListTrash(ctx, demo.ID); err != nil || len(trashed) != 1 {
+		t.Errorf("journal trash = %d, %v; want 1", len(trashed), err)
+	}
+	for _, tag := range []string{"family", "reading", "commute", "walks"} {
+		if found, _, err := jst.List(ctx, demo.ID, journal.ListFilter{Tag: tag, Limit: 100}); err != nil || len(found) == 0 {
+			t.Errorf("journal tag %q = %d entries, %v; want some", tag, len(found), err)
+		}
 	}
 
 	// Books: a small library across every shelf.
