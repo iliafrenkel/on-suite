@@ -22,11 +22,11 @@ const (
 // decimal degrees, both blank or both set. Photos are the composer's
 // photos in order, with their captions.
 type EntryInput struct {
-	Title, Body, Date, Time, Tags, Place, Lat, Lng string
-	Photos                                         []PhotoInput
+	Title, Body, Date, Time, Tags, Place, Lat, Lng, Mood string
+	Photos                                               []PhotoInput
 }
 
-// FieldErrors maps a form field name (title, body, date, time, place, coords, photos) to the
+// FieldErrors maps a form field name (title, body, date, time, place, coords, photos, mood) to the
 // message shown next to it.
 type FieldErrors map[string]string
 
@@ -42,6 +42,7 @@ func (e *ValidationError) Unwrap() error { return ErrInvalid }
 // EntryFields is a validated entry: what the store writes.
 type EntryFields struct {
 	Title, Body string
+	Mood        string
 	At          time.Time // UTC
 	Date        string    // the local day of At, YYYY-MM-DD
 	Tags        []string
@@ -52,7 +53,8 @@ type EntryFields struct {
 }
 
 // Normalize trims the title, place, coordinates, captions and body and turns
-// \r\n into \n. The body keeps its inner newlines.
+// \r\n into \n. The body keeps its inner newlines. Mood is left as posted:
+// the chips post exact values.
 func (in EntryInput) Normalize() EntryInput {
 	in.Title = strings.TrimSpace(in.Title)
 	in.Place = strings.TrimSpace(in.Place)
@@ -106,6 +108,9 @@ func (in EntryInput) Parse(loc *time.Location) (EntryFields, error) {
 			}
 		}
 	}
+	if !validMood(in.Mood) {
+		errs["mood"] = "Pick one of the moods."
+	}
 	if len(errs) > 0 {
 		return EntryFields{}, &ValidationError{Fields: errs}
 	}
@@ -114,6 +119,7 @@ func (in EntryInput) Parse(loc *time.Location) (EntryFields, error) {
 	at := local.UTC()
 	return EntryFields{
 		Title:  in.Title,
+		Mood:   in.Mood,
 		Body:   in.Body,
 		At:     at,
 		Date:   entryDate(at, loc),

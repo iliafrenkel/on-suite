@@ -292,3 +292,55 @@ func TestEntryKeepsPlace(t *testing.T) {
 		t.Errorf("after clearing = %q %v %v", got.Place, got.Lat, got.Lng)
 	}
 }
+
+func TestEntryKeepsMood(t *testing.T) {
+	st, alice, _ := newStore(t)
+	ctx := context.Background()
+	made, err := st.Create(ctx, alice, journal.EntryFields{Body: "x", At: at(2026, 12, 1, 3), Mood: "steady", Words: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := st.Entry(ctx, alice, made.ID); err != nil || got.Mood != "steady" {
+		t.Fatalf("after create: Mood = %q, err = %v", got.Mood, err)
+	}
+	if _, err := st.Update(ctx, alice, made.ID, journal.EntryFields{Body: "x", At: at(2026, 12, 1, 3), Mood: "", Words: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := st.Entry(ctx, alice, made.ID); err != nil || got.Mood != "" {
+		t.Fatalf("after update: Mood = %q, err = %v", got.Mood, err)
+	}
+}
+
+func TestListFiltersByMood(t *testing.T) {
+	st, alice, _ := newStore(t)
+	ctx := context.Background()
+	for i, f := range []journal.EntryFields{
+		{Body: "a", At: at(2026, 12, 1, 3), Mood: "good", Tags: []string{"work"}, Words: 1},
+		{Body: "b", At: at(2026, 12, 1, 4), Mood: "low", Words: 1},
+		{Body: "c", At: at(2026, 12, 1, 5), Words: 1},
+	} {
+		if _, err := st.Create(ctx, alice, f); err != nil {
+			t.Fatalf("create %d: %v", i, err)
+		}
+	}
+	list := func(f journal.ListFilter) []journal.Entry {
+		t.Helper()
+		got, _, err := st.List(ctx, alice, f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := list(journal.ListFilter{Mood: "good"}); len(got) != 1 || got[0].Body != "a" {
+		t.Errorf("good = %+v", got)
+	}
+	if got := list(journal.ListFilter{Mood: "happy"}); len(got) != 3 {
+		t.Errorf("unknown mood returned %d entries, want 3", len(got))
+	}
+	if got := list(journal.ListFilter{Mood: "good", Tag: "work"}); len(got) != 1 {
+		t.Errorf("good+work = %d entries, want 1", len(got))
+	}
+	if got := list(journal.ListFilter{Mood: "low", Tag: "work"}); len(got) != 0 {
+		t.Errorf("low+work = %d entries, want 0", len(got))
+	}
+}

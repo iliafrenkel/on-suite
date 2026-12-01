@@ -194,3 +194,18 @@ func hasField(err error, field string) bool {
 	var verr *ValidationError
 	return errors.As(err, &verr) && verr.Fields[field] != ""
 }
+
+func TestParseMood(t *testing.T) {
+	for _, m := range []string{"great", "good", "steady", "low", "rough", ""} {
+		got, err := EntryInput{Body: "x", Date: "2026-12-01", Time: "09:00", Mood: m}.Parse(time.UTC)
+		if err != nil || got.Mood != m {
+			t.Errorf("mood %q: Mood = %q, err = %v", m, got.Mood, err)
+		}
+	}
+	for _, m := range []string{"happy", "GREAT", " good"} {
+		_, err := EntryInput{Body: "x", Date: "2026-12-01", Time: "09:00", Mood: m}.Parse(time.UTC)
+		if !hasField(err, "mood") {
+			t.Errorf("mood %q: err = %v, want a mood error", m, err)
+		}
+	}
+}

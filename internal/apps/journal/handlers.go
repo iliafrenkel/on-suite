@@ -65,7 +65,7 @@ func (a *App) timeline(r *http.Request, userID int64, f ListFilter, prevDate str
 	v := indexView{Q: f.Q, Tag: f.Tag, Tags: tags, Filtered: f.Q != "" || f.Tag != "",
 		Months: groupTimeline(entries, prevDate, a.today())}
 	if more {
-		v.OlderURL = olderURL(f.Q, f.Tag, entries[len(entries)-1])
+		v.OlderURL = olderURL(f.Q, f.Tag, "", entries[len(entries)-1])
 	}
 	return v, nil
 }
@@ -189,7 +189,7 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 // firstMessage is the message of the first field that has one, in the order
 // a person reads the form.
 func firstMessage(errs FieldErrors) string {
-	for _, k := range []string{"body", "title", "date", "time", "place", "coords"} {
+	for _, k := range []string{"body", "mood", "title", "date", "time", "place", "coords"} {
 		if m := errs[k]; m != "" {
 			return m
 		}

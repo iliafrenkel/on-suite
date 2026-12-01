@@ -108,13 +108,16 @@ type indexView struct {
 }
 
 // olderURL is the address of the page after the one ending at last.
-func olderURL(q, tag string, last Entry) string {
+func olderURL(q, tag, mood string, last Entry) string {
 	v := url.Values{"before": {itoa(last.ID)}, "day": {last.Date}}
 	if q != "" {
 		v.Set("q", q)
 	}
 	if tag != "" {
 		v.Set("tag", tag)
+	}
+	if mood != "" {
+		v.Set("mood", mood)
 	}
 	return "/journal/?" + v.Encode()
 }

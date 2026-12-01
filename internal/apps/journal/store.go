@@ -90,11 +90,11 @@ func (st *Store) Do(ctx context.Context, fn func(*Ops) error) error {
 	return nil
 }
 
-// Entry is one journal entry with its tags, place and photos. Mood arrives
-// with J3.
+// Entry is one journal entry with its tags, place, mood and photos.
 type Entry struct {
 	ID, UserID  int64
 	Title, Body string
+	Mood        string
 	At          time.Time // UTC
 	Date        string    // the local day of At, YYYY-MM-DD
 	Words       int
@@ -117,7 +117,7 @@ type querier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-const entryColumns = `id, user_id, title, body, entry_at, entry_date, word_count, location_name, latitude, longitude, deleted_at, created_at, updated_at`
+const entryColumns = `id, user_id, title, body, entry_at, entry_date, word_count, location_name, latitude, longitude, deleted_at, created_at, updated_at, mood`
 
 // scanEntry reads one entryColumns row through scan, tags left empty.
 // sql.ErrNoRows passes through unwrapped.
@@ -128,7 +128,7 @@ func scanEntry(scan func(...any) error) (Entry, error) {
 		deleted              sql.NullString
 		lat, lng             sql.NullFloat64
 	)
-	err := scan(&e.ID, &e.UserID, &e.Title, &e.Body, &at, &e.Date, &e.Words, &e.Place, &lat, &lng, &deleted, &created, &updated)
+	err := scan(&e.ID, &e.UserID, &e.Title, &e.Body, &at, &e.Date, &e.Words, &e.Place, &lat, &lng, &deleted, &created, &updated, &e.Mood)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Entry{}, err
 	}
@@ -203,9 +203,9 @@ func (st *Store) Entry(ctx context.Context, userID, id int64) (Entry, error) {
 func (o *Ops) Create(ctx context.Context, userID int64, f EntryFields) (Entry, error) {
 	now := formatTime(o.now())
 	res, err := o.tx.ExecContext(ctx,
-		`INSERT INTO journal_entries (user_id, title, body, word_count, entry_at, entry_date, location_name, latitude, longitude, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		userID, f.Title, f.Body, f.Words, formatTime(f.At), entryDate(f.At, time.Local), f.Place, f.Lat, f.Lng, now, now)
+		`INSERT INTO journal_entries (user_id, title, body, word_count, entry_at, entry_date, location_name, latitude, longitude, mood, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		userID, f.Title, f.Body, f.Words, formatTime(f.At), entryDate(f.At, time.Local), f.Place, f.Lat, f.Lng, f.Mood, now, now)
 	if err != nil {
 		return Entry{}, fmt.Errorf("journal: create entry: %w", err)
 	}
@@ -231,9 +231,9 @@ func (o *Ops) Update(ctx context.Context, userID, id int64, f EntryFields) (Entr
 	res, err := o.tx.ExecContext(ctx,
 		`UPDATE journal_entries
 		    SET title = ?, body = ?, word_count = ?, entry_at = ?, entry_date = ?,
-		        location_name = ?, latitude = ?, longitude = ?, updated_at = ?
+		        location_name = ?, latitude = ?, longitude = ?, mood = ?, updated_at = ?
 		  WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
-		f.Title, f.Body, f.Words, formatTime(f.At), entryDate(f.At, time.Local), f.Place, f.Lat, f.Lng, formatTime(o.now()), id, userID)
+		f.Title, f.Body, f.Words, formatTime(f.At), entryDate(f.At, time.Local), f.Place, f.Lat, f.Lng, f.Mood, formatTime(o.now()), id, userID)
 	if err != nil {
 		return Entry{}, fmt.Errorf("journal: update entry: %w", err)
 	}
@@ -274,9 +274,9 @@ const pageSize = 30
 // ListFilter narrows the timeline. Before is an entry id: the page starts
 // after that entry (0 is the first page). Limit defaults to pageSize.
 type ListFilter struct {
-	Q, Tag string
-	Before int64
-	Limit  int
+	Q, Tag, Mood string
+	Before       int64
+	Limit        int
 }
 
 // List returns one page of userID's live entries, newest first by day, then
@@ -307,6 +307,10 @@ func (st *Store) List(ctx context.Context, userID int64, f ListFilter) ([]Entry,
 		where = append(where, `EXISTS (SELECT 1 FROM journal_entry_tags et JOIN journal_tags t ON t.id = et.tag_id
 		   WHERE et.entry_id = e.id AND t.user_id = e.user_id AND t.name = ?)`)
 		args = append(args, f.Tag)
+	}
+	if f.Mood != "" && validMood(f.Mood) {
+		where = append(where, `e.mood = ?`)
+		args = append(args, f.Mood)
 	}
 	if f.Before > 0 {
 		var date, at string
