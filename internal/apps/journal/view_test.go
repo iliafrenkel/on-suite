@@ -73,6 +73,17 @@ func TestGroupTimelineContinuesAcrossPages(t *testing.T) {
 	}
 }
 
+func TestCardWithPhotoIsNotShort(t *testing.T) {
+	e := local(1, 2026, 12, 1, 9, 0, "", "Twenty runes exactly")
+	if c := newCard(e); !c.Short {
+		t.Fatal("a short entry without photos should be short")
+	}
+	e.PhotoCount = 1
+	if c := newCard(e); c.Short || c.Excerpt == "" {
+		t.Errorf("card with a photo = %+v, want not short, with an excerpt", c)
+	}
+}
+
 func TestDaysLeftLabel(t *testing.T) {
 	for days, want := range map[int]string{0: "Deleted forever today", 1: "Deleted forever in 1 day", 20: "Deleted forever in 20 days"} {
 		if got := daysLeftLabel(days); got != want {

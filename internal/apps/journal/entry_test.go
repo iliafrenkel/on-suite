@@ -113,17 +113,20 @@ func TestParseCountsWords(t *testing.T) {
 }
 
 func TestIsShort(t *testing.T) {
-	if !isShort("", strings.Repeat("a", 400)) {
+	if !isShort("", strings.Repeat("a", 400), 0) {
 		t.Error("400 runes should be short")
 	}
-	if isShort("", strings.Repeat("a", 401)) {
+	if isShort("", strings.Repeat("a", 401), 0) {
 		t.Error("401 runes should not be short")
 	}
-	if isShort("T", "hi") {
+	if isShort("T", "hi", 0) {
 		t.Error("titled entry should not be short")
 	}
-	if !isShort("", strings.Repeat("ש", 400)) {
+	if !isShort("", strings.Repeat("ש", 400), 0) {
 		t.Error("400 Hebrew runes should be short")
+	}
+	if isShort("", "hi", 1) {
+		t.Error("an entry with a photo should not be short")
 	}
 }
 
@@ -156,6 +159,34 @@ func TestParsePlace(t *testing.T) {
 		if !errors.As(err, &verr) || verr.Fields["coords"] != "Those coordinates don't look right." {
 			t.Errorf("coords %q: err = %v", c, err)
 		}
+	}
+}
+
+func TestParsePhotos(t *testing.T) {
+	in := EntryInput{Body: "x", Date: "2026-12-01", Time: "10:00"}
+	for i := int64(1); i <= 10; i++ {
+		in.Photos = append(in.Photos, PhotoInput{ID: i, Caption: "  cap  "})
+	}
+	got, err := in.Parse(time.UTC)
+	if err != nil || len(got.Photos) != 10 || got.Photos[0].Caption != "cap" || got.Photos[9].ID != 10 {
+		t.Fatalf("ten photos = %+v, %v", got.Photos, err)
+	}
+
+	in.Photos = append(in.Photos, PhotoInput{ID: 11})
+	_, err = in.Parse(time.UTC)
+	var verr *ValidationError
+	if !errors.As(err, &verr) || verr.Fields["photos"] != "An entry can have up to 10 photos." {
+		t.Errorf("eleven photos: err = %v", err)
+	}
+
+	in.Photos = []PhotoInput{{ID: 1, Caption: strings.Repeat("é", 200)}}
+	if _, err := in.Parse(time.UTC); err != nil {
+		t.Errorf("200-rune caption: %v", err)
+	}
+	in.Photos = []PhotoInput{{ID: 1, Caption: strings.Repeat("é", 201)}}
+	_, err = in.Parse(time.UTC)
+	if !errors.As(err, &verr) || verr.Fields["photos"] != "Keep captions to 200 characters or fewer." {
+		t.Errorf("201-rune caption: err = %v", err)
 	}
 }
 

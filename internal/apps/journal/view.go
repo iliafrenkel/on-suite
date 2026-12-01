@@ -78,7 +78,7 @@ func groupTimeline(entries []Entry, prevDate, today string) []MonthGroup {
 
 func newCard(e Entry) Card {
 	c := Card{ID: e.ID, Time: e.At.In(time.Local).Format("15:04"), Title: e.Title, Tags: e.Tags}
-	if c.Short = isShort(e.Title, e.Body); c.Short {
+	if c.Short = isShort(e.Title, e.Body, e.PhotoCount); c.Short {
 		c.Body = markdown.RenderSimple(e.Body)
 	} else {
 		c.Excerpt = markdown.Excerpt(e.Body, excerptRunes)

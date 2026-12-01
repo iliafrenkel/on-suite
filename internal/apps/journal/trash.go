@@ -14,6 +14,10 @@ import (
 // trashKeep is how long a trashed entry waits before the daily job deletes it.
 const trashKeep = 20 * 24 * time.Hour
 
+// stagedKeep is how long a staged photo (uploaded in the composer, never
+// saved with an entry) waits before the daily job deletes it.
+const stagedKeep = 24 * time.Hour
+
 // Trash moves one of userID's live entries to the trash. Missing, already
 // trashed and other people's entries are ErrNotFound.
 func (st *Store) Trash(ctx context.Context, userID, id int64) error {
@@ -150,6 +154,23 @@ func (st *Store) PurgeTrash(ctx context.Context) (int, error) {
 		return nil
 	})
 	return n, err
+}
+
+// PurgeStagedPhotos deletes every user's staged photos added more than
+// stagedKeep ago and returns how many. Photos on entries are left alone;
+// they go with their entry.
+func (st *Store) PurgeStagedPhotos(ctx context.Context) (int, error) {
+	res, err := st.db.ExecContext(ctx,
+		`DELETE FROM journal_photos WHERE entry_id IS NULL AND created_at < ?`,
+		formatTime(st.now().Add(-stagedKeep)))
+	if err != nil {
+		return 0, fmt.Errorf("journal: purge staged photos: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("journal: purge staged photos: %w", err)
+	}
+	return int(n), nil
 }
 
 // Jobs implements app.Scheduler. RegisterJobs runs after Mount, so a.store
