@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ON Journal — mockups</title>
+<!--
+  Visual reference for docs/superpowers/specs/2026-12-01-on-journal-design.md.
+  They show layout and hierarchy; the spec and app.css tokens (--c-*,
+  swatch-c-*) are authoritative. Fonts load from the app's vendored copies
+  by relative path, so open this file from a checkout. Documentation only,
+  never served by the app, so its inline styles are not subject to the CSP.
+-->
+<style>
+@font-face{font-family:'IBM Plex Serif';font-weight:400;src:url("../../../internal/ui/static/fonts/ibm-plex-serif-400-latin.woff2") format("woff2")}
+@font-face{font-family:'IBM Plex Serif';font-weight:400;font-style:italic;src:url("../../../internal/ui/static/fonts/ibm-plex-serif-400i-latin.woff2") format("woff2")}
+@font-face{font-family:'IBM Plex Serif';font-weight:500;src:url("../../../internal/ui/static/fonts/ibm-plex-serif-500-latin.woff2") format("woff2")}
+@font-face{font-family:'IBM Plex Serif';font-weight:600;src:url("../../../internal/ui/static/fonts/ibm-plex-serif-600-latin.woff2") format("woff2")}
+@font-face{font-family:'Source Serif 4';font-weight:200 900;src:url("../../../internal/ui/static/fonts/source-serif-4.woff2") format("woff2")}
+@font-face{font-family:'IBM Plex Sans';font-weight:400 600;src:url("../../../internal/ui/static/fonts/ibm-plex-sans-latin.woff2") format("woff2")}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;src:url("../../../internal/ui/static/fonts/ibm-plex-mono-400-latin.woff2") format("woff2")}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;src:url("../../../internal/ui/static/fonts/ibm-plex-mono-500-latin.woff2") format("woff2")}
+
+:root{
+  --bg:#f4f1ea;--sub:#fbf9f5;--inset:#ebe6dc;--bd:#d7d0c3;--bdf:#9f9687;
+  --tx:#1c1a17;--dim:#5c564c;--faint:#6b6459;--accent:#1c665d;
+  --attn:#b53812;--danger:#a51d2d;
+  --wine:#8c3348;--wine-soft:#f6e6ea;--wine-line:#8c3348;
+  --display:'IBM Plex Serif',Georgia,serif;--body:'Source Serif 4',Georgia,serif;
+  --ui:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+.dark{
+  --bg:#151412;--sub:#1d1b18;--inset:#26231f;--bd:#332f29;--bdf:#575148;
+  --tx:#f0ece3;--dim:#aba497;--faint:#968f82;--accent:#4eb8aa;--attn:#f06437;
+  --wine:#d97c91;--wine-soft:#3d1c25;--wine-line:#d97c91;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 64px;background:#e9e5dc;color:#1c1a17;font:15px/1.5 var(--ui)}
+main{max-width:1060px;margin:0 auto}
+h1{font:500 24px/1.2 var(--display);margin:0 0 4px}
+.lede{color:#5c564c;margin:0 0 8px;max-width:70ch}
+h2.sec{font:500 18px/1.3 var(--display);margin:48px 0 4px;padding-top:16px;border-top:1px solid #d7d0c3}
+.note{color:#5c564c;font-size:13px;margin:0 0 14px;max-width:80ch}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start}
+
+/* --- frame: a slice of the suite shell --- */
+.frame{background:var(--bg);color:var(--tx);border:1px solid var(--bdf);overflow:hidden;font-family:var(--ui)}
+.shell{display:flex;min-height:100%}
+.side{width:150px;flex:none;background:var(--sub);border-right:1px solid var(--bd);padding:12px 0;font-size:13px}
+.side a{display:flex;align-items:center;gap:8px;padding:6px 14px;color:var(--dim);text-decoration:none}
+.side a svg{width:18px;height:18px}
+.side a.on{color:var(--tx);background:var(--inset);box-shadow:inset 3px 0 0 var(--wine)}
+.side a.on svg{color:var(--wine-line)}
+.content{flex:1;min-width:0}
+.head{display:flex;align-items:center;justify-content:space-between;padding:14px 22px 10px}
+.head h3{margin:0;font:500 20px/1.2 var(--display);display:flex;align-items:center;gap:8px}
+.badge{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;background:var(--wine-soft);color:var(--wine-line);border-radius:2px}
+.badge svg{width:18px;height:18px}
+.primary{background:var(--attn);color:#fff;font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:9px 16px;border:0;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
+.subnav{display:flex;align-items:center;gap:18px;padding:0 22px;border-bottom:1px solid var(--bd);font-size:13px}
+.subnav a{padding:8px 0;color:var(--dim);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.subnav a.on{color:var(--tx);border-color:var(--wine)}
+.subnav .sp{flex:1}
+.search,.sel{white-space:nowrap}
+.search{border:1px solid var(--bd);background:var(--sub);padding:4px 8px;font-size:12px;color:var(--faint);width:120px}
+.sel{border:1px solid var(--bd);background:var(--sub);padding:4px 8px;font-size:12px;color:var(--dim)}
+.more{color:var(--dim);padding:0 4px}
+.quiet{background:none;border:1px solid var(--bd);color:var(--dim);font:500 12px var(--ui);padding:5px 10px}
+.link{color:var(--accent);font-size:13px;text-decoration:none}
+
+/* --- timeline --- */
+.col{max-width:640px;margin:0 auto;padding:16px 22px 26px}
+.otd{border:1px solid var(--bd);border-left:3px solid var(--wine);background:var(--sub);padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:flex-start}
+.otd .k{font:500 10px/1.4 var(--mono);letter-spacing:.1em;color:var(--wine-line);text-transform:uppercase}
+.otd p{margin:2px 0 0;font:15px/1.5 var(--body);color:var(--tx)}
+.otd .x{margin-left:auto;color:var(--faint);font-size:14px}
+.qc{border:1px solid var(--bdf);background:var(--sub);padding:10px 12px 8px;margin-bottom:22px}
+.qc .ph{font:italic 16px/1.5 var(--body);color:var(--faint);padding:2px 0 10px}
+.qc .bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--bd);padding-top:8px}
+.chip{font:500 11px/1 var(--ui);border:1px solid var(--bd);color:var(--dim);padding:4px 8px;border-radius:999px;background:var(--bg)}
+.chip.on{border-color:var(--wine);color:var(--wine-line);background:var(--wine-soft)}
+.qc .sp{flex:1}
+.ic{color:var(--dim);font-size:13px;padding:2px 4px}
+.mk{font:500 11px/1 var(--mono);letter-spacing:.14em;color:var(--faint);margin:6px 0 12px;display:flex;align-items:center;gap:10px}
+.mk::after{content:"";flex:1;height:1px;background:var(--bd)}
+.day{display:grid;grid-template-columns:52px 1fr;gap:14px;margin-bottom:18px}
+.dm{font:500 11px/1.3 var(--mono);color:var(--faint);text-align:right;padding-top:4px}
+.dm b{display:block;font:500 22px/1 var(--display);color:var(--tx);margin-top:2px}
+.dm.today b{color:var(--wine-line)}
+.ent{padding:0 0 14px;border-bottom:1px solid var(--bd);margin-bottom:14px}
+.ent:last-child{border-bottom:0;margin-bottom:0}
+.meta{font:11px/1.4 var(--mono);color:var(--faint);display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:4px}
+.mood{font:500 10px/1 var(--ui);text-transform:uppercase;letter-spacing:.06em;color:var(--wine-line);border:1px solid var(--wine);padding:3px 6px;border-radius:999px}
+.prose{font:16.5px/1.65 var(--body);margin:0}
+.ent h4{font:500 19px/1.3 var(--display);margin:2px 0 6px}
+.ent .ex{font:15.5px/1.6 var(--body);color:var(--dim);margin:0 0 6px}
+.lead{display:grid;grid-template-columns:1fr 132px;gap:14px;align-items:start}
+.thumb{aspect-ratio:4/3;background:linear-gradient(160deg,#c9b79a,#8a7a63 60%,#5f5444);border:1px solid var(--bd)}
+.thumb.sea{background:linear-gradient(180deg,#b8c9cf 0,#d9d3c4 45%,#7b8f8c 46%,#5c7270)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font:12px var(--ui);color:var(--dim);border:1px solid var(--bd);padding:1px 7px;background:var(--sub)}
+.older{text-align:center;padding-top:6px}
+
+/* --- reading view --- */
+.read{max-width:660px;margin:0 auto;padding:28px 26px 30px}
+.read .kick{font:500 11px/1.4 var(--mono);letter-spacing:.12em;color:var(--faint);text-transform:uppercase;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.read h1{font:500 34px/1.15 var(--display);margin:10px 0 18px;letter-spacing:-.01em}
+.hero{aspect-ratio:3/2;background:linear-gradient(180deg,#b8c9cf 0,#e0d9c8 48%,#7b8f8c 49%,#4f6462);border:1px solid var(--bd)}
+.cap{font:italic 13px/1.4 var(--body);color:var(--dim);margin:6px 0 22px}
+.read .prose p{margin:0 0 1em}
+.read .prose h2{font:500 21px/1.3 var(--display);margin:1.4em 0 .5em}
+.read .prose blockquote{margin:1em 0;padding:0 0 0 16px;border-left:2px solid var(--wine);font-style:italic;color:var(--dim)}
+.read .prose p.he{font-family:"Times New Roman",serif}
+.foot{border-top:1px solid var(--bd);margin-top:22px;padding-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:12px var(--mono);color:var(--faint)}
+.foot .sp{flex:1}
+
+/* --- composer --- */
+.comp{max-width:660px;margin:0 auto;padding:20px 26px 26px}
+.prompt{border:1px dashed var(--bdf);padding:10px 14px;margin-bottom:18px;display:flex;align-items:center;gap:12px}
+.prompt .k{font:500 10px/1 var(--mono);letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin-bottom:4px}
+.prompt p{margin:0;font:italic 16px/1.4 var(--body)}
+.prompt .acts{margin-left:auto;display:flex;gap:10px;font-size:12px;white-space:nowrap}
+.prompt .acts a{color:var(--accent);text-decoration:none}
+.prompt .acts a.d{color:var(--faint)}
+.ttl{font:500 28px/1.2 var(--display);color:var(--faint);border-bottom:1px solid var(--bd);padding:4px 0 10px;margin-bottom:10px}
+.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:12px var(--mono);color:var(--dim);margin-bottom:12px}
+.fld{border:1px solid var(--bd);background:var(--sub);padding:3px 7px}
+.fbar{display:flex;gap:2px;align-items:center;border:1px solid var(--bd);border-bottom:0;background:var(--sub);padding:4px 6px;font:600 12px var(--ui);color:var(--dim)}
+.fbar span{padding:3px 8px}
+.fbar .sp{flex:1}
+.fbar .tg{font-weight:500;border:1px solid var(--bd);padding:2px 8px;background:var(--bg)}
+.fbar .tg b{color:var(--tx)}
+.ta{border:1px solid var(--bd);background:var(--sub);padding:14px 16px;min-height:180px;font:16.5px/1.7 var(--body)}
+.ta .c{display:inline-block;width:1px;height:1.1em;background:var(--tx);vertical-align:-2px}
+.draft{font:12px var(--ui);color:var(--dim);background:var(--inset);padding:6px 10px;margin-bottom:12px}
+.draft a{color:var(--accent)}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--dim)}
+.ctl .sp{flex:1}
+.exif{border:1px solid var(--wine);background:var(--wine-soft);color:var(--tx);padding:6px 10px;font-size:12px;margin-top:10px;display:flex;gap:10px;align-items:center}
+.exif a{color:var(--wine-line);font-weight:600;text-decoration:none}
+.phs{display:flex;gap:8px;margin-top:10px}
+.phs .thumb{width:84px}
+
+/* --- calendar --- */
+.cal{padding:16px 22px 22px}
+.calnav{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.calnav h4{margin:0;font:500 20px var(--display);flex:1}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--bd);border-left:1px solid var(--bd)}
+.grid7 div{border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);min-height:56px;padding:5px 6px;font:12px var(--mono);color:var(--faint);position:relative}
+.grid7 .wd{min-height:0;font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;background:var(--sub)}
+.grid7 .has{background:var(--wine-soft);color:var(--tx)}
+.grid7 .has::after{content:attr(data-n);position:absolute;right:6px;bottom:5px;font:500 10px var(--mono);color:var(--wine-line)}
+.grid7 .sel{outline:2px solid var(--wine);outline-offset:-2px}
+.grid7 .out{color:transparent}
+.grid7 .td{color:var(--tx);font-weight:600}
+.dayl{margin-top:16px;border-top:1px solid var(--bd);padding-top:12px}
+.dayl .k{font:500 11px var(--mono);letter-spacing:.12em;color:var(--faint);margin-bottom:8px}
+
+/* --- stats --- */
+.stats{padding:16px 22px 24px}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--bd)}
+.card{padding:12px 14px;border-right:1px solid var(--bd)}
+.card:last-child{border-right:0}
+.card .n{font:500 26px/1 var(--mono);font-variant-numeric:tabular-nums}
+.card .n.w{color:var(--wine-line)}
+.card .l{font:11px/1.3 var(--ui);color:var(--dim);margin-top:6px}
+.sh{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:22px 0 8px}
+.hm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,9px);gap:2px;overflow:hidden}
+.hm i{display:block;width:9px;height:9px;background:var(--inset)}
+.hm i.l1{background:color-mix(in srgb,var(--wine) 30%,var(--inset))}
+.hm i.l2{background:color-mix(in srgb,var(--wine) 60%,var(--inset))}
+.hm i.l3{background:var(--wine)}
+.hml{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--faint);margin-top:4px}
+.mb{display:grid;grid-template-columns:64px 1fr 34px;gap:8px;align-items:center;font:12px var(--ui);color:var(--dim);margin-bottom:5px}
+.mb .b{height:8px;border:1px solid var(--bd);position:relative}
+.mb .b span{position:absolute;inset:0 auto 0 0;background:var(--wine)}
+.mb .v{font:11px var(--mono);text-align:right}
+.enc{font:italic 15px/1.5 var(--body);color:var(--dim);margin:14px 0 0}
+
+/* --- trash --- */
+.trash{padding:16px 22px 24px;max-width:700px}
+.tnote{font-size:13px;color:var(--dim);margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.tnote .sp{flex:1}
+.trow{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--bd);padding:10px 0}
+.trow .d{font:11px var(--mono);color:var(--faint);width:82px;flex:none}
+.trow .t{flex:1;min-width:0}
+.trow .t b{font:500 15px var(--display);display:block}
+.trow .t span{font:14px var(--body);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.trow .left{font:11px var(--mono);color:var(--danger);white-space:nowrap}
+.trow .a{display:flex;gap:10px;font-size:12px;white-space:nowrap}
+.trow .a a{color:var(--accent);text-decoration:none}
+.trow .a a.x{color:var(--danger)}
+.toast{display:inline-flex;gap:12px;align-items:center;background:var(--tx);color:var(--bg);font-size:13px;padding:8px 14px;margin-top:16px}
+.toast a{color:var(--bg);font-weight:600}
+
+/* --- phone --- */
+.phone{width:360px;max-width:100%;margin:0 auto;border:1px solid var(--bdf);border-radius:22px;overflow:hidden;background:var(--bg);color:var(--tx)}
+.phone .top{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--bd);background:var(--sub)}
+.phone .top b{font:500 17px var(--display);flex:1}
+.phone .tabs{display:flex;gap:14px;padding:0 14px;border-bottom:1px solid var(--bd);font-size:13px;overflow:hidden}
+.phone .tabs a{padding:8px 0;color:var(--dim);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.phone .tabs a.on{color:var(--tx);border-color:var(--wine)}
+.phone .col{padding:12px 14px 18px}
+.phone .day{grid-template-columns:38px 1fr;gap:10px}
+.phone .prose{font-size:16px}
+.phone .hm i{width:8px;height:8px}
+.phone .hm{grid-template-rows:repeat(7,8px)}
+
+.icons{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.icons figure{margin:0;text-align:center;font-size:12px;color:#5c564c}
+.icons .tile{width:64px;height:64px;display:flex;align-items:center;justify-content:center;background:var(--wine-soft);color:var(--wine-line);border:1px solid var(--bd);margin-bottom:6px}
+.icons .tile svg{width:36px;height:36px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-journal" viewBox="0 0 24 24"><path d="M7.5 5.5h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9z M9.5 5.5v13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 5.5v5l1.25-1 1.25 1v-5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><path d="M7 7h10M7 12h10M7 17h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-books" viewBox="0 0 24 24"><path d="M12 8.5C10.4 7.3 8.6 6.9 6.5 7v9.5c2.1-.1 3.9.3 5.5 1.5 1.6-1.2 3.4-1.6 5.5-1.5V7c-2.1-.1-3.9.3-5.5 1.5zM12 8.5V18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 13.5V11M10.5 6.5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+</svg>
+<main>
+<h1>ON Journal — mockups</h1>
+<p class="lede">Companion to <code>2026-12-01-on-journal-design.md</code>. Each frame is a slice of the suite shell in Braun Folio Alabaster Stone; one frame shows Warm Obsidian. Burgundy (<code>swatch-c-wine</code>) is the app's identity colour; Signal Vermilion stays reserved for the one primary action.</p>
+
+<h2 class="sec">1 · Timeline — <code>/journal/</code> (J1, with J2–J4 pieces)</h2>
+<p class="note">On This Day sits at the top only when an earlier year has an entry for today. Quick-capture is always there. Short entries read in full like diary lines; titled or long entries show a title, an excerpt and a lead-photo thumbnail. Month kickers and day markers are mono; prose is Source Serif 4.</p>
+<div class="frame"><div class="shell">
+  <nav class="side">
+    <a><svg><use href="#i-notes"/></svg>Notes</a>
+    <a><svg><use href="#i-books"/></svg>Books</a>
+    <a><svg><use href="#i-focus"/></svg>Focus</a>
+    <a class="on"><svg><use href="#i-journal"/></svg>Journal</a>
+  </nav>
+  <div class="content">
+    <div class="head"><h3><span class="badge"><svg><use href="#i-journal"/></svg></span>Journal</h3><button class="primary">New entry</button></div>
+    <div class="subnav"><a class="on">Journal</a><a>Calendar</a><a>Stats</a><a>Templates</a><span class="sp"></span><span class="search">Search entries…</span><span class="sel">All tags ▾</span><span class="more">⋯</span></div>
+    <div class="col">
+      <div class="otd"><div><div class="k">On this day · 1 Dec 2025</div><p>First swim of the summer. The water was cold enough to make me laugh out loud.</p></div><span class="x">×</span></div>
+      <div class="qc"><div class="ph">Write a moment…</div>
+        <div class="bar"><span class="chip">Great</span><span class="chip on">Good</span><span class="chip">Steady</span><span class="chip">Low</span><span class="chip">Rough</span><span class="sp"></span><span class="ic">📷</span><a class="link">Open full editor →</a><button class="quiet">Save</button></div></div>
+      <div class="mk">DECEMBER 2026</div>
+      <div class="day"><div class="dm today">TUE<b>01</b></div><div>
+        <div class="ent"><div class="meta"><span>07:42</span><span class="mood">Good</span></div><p class="prose">The kids built a pillow fort before breakfast and refused to leave it for school. Negotiated a truce involving pancakes.</p></div>
+        <div class="ent"><div class="meta"><span>21:10</span><span>Corner café</span></div><p class="prose">Lost the chess game at the café tonight, but I finally saw the combination two moves early — that is the part I will remember.</p><div class="tags"><span class="tag">chess</span></div></div>
+      </div></div>
+      <div class="mk">NOVEMBER 2026</div>
+      <div class="day"><div class="dm">SAT<b>28</b></div><div>
+        <div class="ent"><div class="meta"><span>16:05</span><span class="mood">Great</span><span>Harbour beach</span><span>· 3 photos</span></div>
+          <div class="lead"><div><h4>A whole day by the sea</h4><p class="ex">We drove down early, before the heat. The rock pools at low tide were full of tiny crabs and the youngest named every single one of them…</p><a class="link">Read entry →</a></div><div class="thumb sea"></div></div>
+          <div class="tags"><span class="tag">family</span><span class="tag">summer</span></div></div>
+      </div></div>
+      <div class="older"><button class="quiet">Older entries</button></div>
+    </div>
+  </div>
+</div></div>
+
+<h2 class="sec">2 · Reading view — <code>/journal/{id}</code> (light and dark)</h2>
+<p class="note">One centred column at the reading measure. A single photo becomes a full-width hero with its caption; two or more become a hairline grid. The second frame shows a Hebrew paragraph: <code>dir="auto"</code> turns it right-to-left, in the system serif fallback. The footer has tags, word count, Edit and Move to trash.</p>
+<div class="row">
+  <div class="frame"><div class="read">
+    <div class="kick"><span>Saturday 28 Nov 2026</span><span>16:05</span><span class="mood">Great</span><span>Harbour beach</span></div>
+    <h1>A whole day by the sea</h1>
+    <div class="hero"></div><p class="cap">Low tide, just after lunch.</p>
+    <div class="prose"><p>We drove down early, before the heat. The rock pools at low tide were full of tiny crabs and the youngest named every single one of them.</p>
+    <h2>What I want to remember</h2>
+    <blockquote>Nobody looked at a screen for six hours.</blockquote>
+    <p>On the way home both kids fell asleep before the motorway.</p></div>
+    <div class="foot"><span class="tag">family</span><span class="tag">summer</span><span>· 214 words</span><span class="sp"></span><button class="quiet">Edit</button><button class="quiet">Move to trash</button></div>
+  </div></div>
+  <div class="frame dark"><div class="read">
+    <div class="kick"><span>Friday 20 Nov 2026</span><span>22:30</span><span class="mood">Steady</span></div>
+    <h1>Two languages at dinner</h1>
+    <div class="prose"><p>Tonight's dinner conversation switched languages twice in ten minutes. I wrote down the line my aunt said, as she said it:</p>
+    <p class="he" dir="auto">מה שלא הורג, מחשל — אבל עדיף ארוחה טובה.</p>
+    <p>Then, of course, the argument moved to whether that proverb actually translates.</p></div>
+    <div class="foot"><span class="tag">family</span><span>· 61 words</span><span class="sp"></span><button class="quiet">Edit</button><button class="quiet">Move to trash</button></div>
+  </div></div>
+</div>
+
+<h2 class="sec">3 · Composer — <code>/journal/new</code></h2>
+<p class="note">A quiet prompt card (J3) sits above the editor with Use, Shuffle and Dismiss. Title is optional. Date and time default to now in server local time; changing them backdates the entry. The formatting bar wraps the selection; Preview swaps in the server-rendered HTML. An uploaded photo with EXIF date or GPS offers a one-click chip (J2) — nothing is applied without a click.</p>
+<div class="frame"><div class="comp">
+  <div class="draft">Draft restored from 21:04 · <a>Discard</a></div>
+  <div class="prompt"><div><div class="k">A prompt, if you want one</div><p>What surprised you today?</p></div><div class="acts"><a>Use</a><a>Shuffle</a><a class="d">Dismiss</a></div></div>
+  <div class="ttl">Optional title…</div>
+  <div class="mrow"><span class="fld">2026-12-01</span><span class="fld">21:12</span><span class="chip">Great</span><span class="chip">Good</span><span class="chip on">Steady</span><span class="chip">Low</span><span class="chip">Rough</span></div>
+  <div class="fbar"><span>B</span><span><i>I</i></span><span>H</span><span>❝</span><span>•</span><span>🔗</span><span class="sp"></span><span class="tg"><b>Write</b> · Preview</span></div>
+  <div class="ta">Finished the last chapter of the novel on the train. The ending landed better than I expected — quiet, no twist, just a door closing<span class="c"></span></div>
+  <div class="phs"><div class="thumb"></div></div>
+  <div class="exif">Photo has date &amp; location — <a>Apply to entry</a><span style="color:var(--faint)">· 30 Nov, 18:40 · 48.85, 2.35</span></div>
+  <div class="ctl"><span>Tags</span><span class="fld">reading, commute</span><span>Template ▾</span><span>📍 Use current location</span><span class="sp"></span><button class="quiet">Cancel</button><button class="primary">Save entry</button></div>
+</div></div>
+
+<h2 class="sec">4 · Calendar — <code>/journal/calendar</code> (J4)</h2>
+<p class="note">A hairline month grid, with weeks starting Monday. Days with entries get a soft burgundy fill and a count. Picking a day loads that day's entries under the grid.</p>
+<div class="frame"><div class="cal">
+  <div class="calnav"><h4>November 2026</h4><button class="quiet">← Prev</button><button class="quiet">Today</button><button class="quiet">Next →</button></div>
+  <div class="grid7">
+    <div class="wd">Mon</div><div class="wd">Tue</div><div class="wd">Wed</div><div class="wd">Thu</div><div class="wd">Fri</div><div class="wd">Sat</div><div class="wd">Sun</div>
+    <div class="out">.</div><div class="out">.</div><div class="out">.</div><div class="out">.</div><div class="out">.</div><div class="out">.</div><div class="has" data-n="1">1</div>
+    <div class="has" data-n="2">2</div><div>3</div><div class="has" data-n="1">4</div><div class="has" data-n="1">5</div><div>6</div><div class="has" data-n="1">7</div><div>8</div>
+    <div class="has" data-n="1">9</div><div class="has" data-n="1">10</div><div class="has" data-n="3">11</div><div>12</div><div>13</div><div class="has" data-n="1">14</div><div class="has" data-n="1">15</div>
+    <div class="has" data-n="1">16</div><div class="has" data-n="1">17</div><div class="has" data-n="2">18</div><div class="has" data-n="1">19</div><div class="has" data-n="1">20</div><div>21</div><div class="has" data-n="1">22</div>
+    <div class="has" data-n="1">23</div><div class="has" data-n="1">24</div><div class="has" data-n="1">25</div><div class="has" data-n="1">26</div><div class="has" data-n="1">27</div><div class="has sel" data-n="1">28</div><div class="has" data-n="2">29</div>
+    <div class="has" data-n="1">30</div><div class="out">.</div><div class="out">.</div><div class="out">.</div><div class="out">.</div><div class="out">.</div><div class="out">.</div>
+  </div>
+  <div class="dayl"><div class="k">SATURDAY 28 NOVEMBER</div>
+    <div class="ent"><div class="meta"><span>16:05</span><span class="mood">Great</span><span>Harbour beach</span></div><h4>A whole day by the sea</h4><p class="ex">We drove down early, before the heat…</p></div></div>
+</div></div>
+
+<h2 class="sec">5 · Stats — <code>/journal/stats</code> (J4)</h2>
+<p class="note">Mono readouts, a pure-CSS heatmap, and mood bars. The tone celebrates days written and never counts missed days. On phones the heatmap shows 26 weeks (see §7).</p>
+<div class="frame"><div class="stats">
+  <div class="cards">
+    <div class="card"><div class="n w">12</div><div class="l">Day streak</div></div>
+    <div class="card"><div class="n">41</div><div class="l">Longest streak</div></div>
+    <div class="card"><div class="n">1</div><div class="l">Days written in December</div></div>
+    <div class="card"><div class="n">318</div><div class="l">Entries</div></div>
+    <div class="card"><div class="n">52,407</div><div class="l">Words</div></div>
+  </div>
+  <div class="sh">The last 12 months</div>
+  <div class="hm" id="hm52"></div>
+  <div class="hml"><span>DEC 2025</span><span>MAR</span><span>JUN</span><span>SEP</span><span>DEC 2026</span></div>
+  <div class="sh">Mood · last 30 days</div>
+  <div class="mb"><span>Great</span><span class="b"><span style="width:28%"></span></span><span class="v">7</span></div>
+  <div class="mb"><span>Good</span><span class="b"><span style="width:48%"></span></span><span class="v">12</span></div>
+  <div class="mb"><span>Steady</span><span class="b"><span style="width:20%"></span></span><span class="v">5</span></div>
+  <div class="mb"><span>Low</span><span class="b"><span style="width:8%"></span></span><span class="v">2</span></div>
+  <div class="mb"><span>Rough</span><span class="b"><span style="width:4%"></span></span><span class="v">1</span></div>
+  <p class="enc">You wrote on 27 of the last 30 days.</p>
+</div></div>
+
+<h2 class="sec">6 · Trash — <code>/journal/trash</code> (J1)</h2>
+<p class="note">Moving to trash needs no confirmation; the notice offers Undo. Each row shows how long it has left. Delete forever and Empty trash confirm first. A daily job removes anything older than 20 days.</p>
+<div class="frame"><div class="trash">
+  <p class="tnote">Entries in the trash are deleted forever after 20 days.<span class="sp"></span><button class="quiet">Empty trash</button></p>
+  <div class="trow"><span class="d">30 NOV 2026</span><span class="t"><b>Untitled</b><span>Testing the quick capture from my phone on the tram</span></span><span class="left">19 days left</span><span class="a"><a>Restore</a><a class="x">Delete forever</a></span></div>
+  <div class="trow"><span class="d">12 NOV 2026</span><span class="t"><b>Draft of a letter</b><span>Dear future me, I am not sure this is how you start these…</span></span><span class="left">4 days left</span><span class="a"><a>Restore</a><a class="x">Delete forever</a></span></div>
+  <div class="toast">Entry moved to trash <a>Undo</a></div>
+</div></div>
+
+<h2 class="sec">7 · Phone — timeline and stats</h2>
+<p class="note">Below 640px the suite sidebar collapses, the sub-nav scrolls sideways, day markers narrow, and the heatmap drops to the last 26 weeks so it fits without scrolling.</p>
+<div class="row">
+  <div class="phone"><div class="top"><span class="badge"><svg><use href="#i-journal"/></svg></span><b>Journal</b><button class="primary">New</button></div>
+    <div class="tabs"><a class="on">Journal</a><a>Calendar</a><a>Stats</a><a>Templates</a></div>
+    <div class="col">
+      <div class="qc"><div class="ph">Write a moment…</div><div class="bar"><span class="chip">Good</span><span class="chip">Steady</span><span class="sp"></span><span class="ic">📷</span><button class="quiet">Save</button></div></div>
+      <div class="mk">DECEMBER 2026</div>
+      <div class="day"><div class="dm today">TUE<b>01</b></div><div><div class="ent"><div class="meta"><span>07:42</span><span class="mood">Good</span></div><p class="prose">The kids built a pillow fort before breakfast and refused to leave it for school.</p></div></div></div>
+    </div></div>
+  <div class="phone"><div class="top"><span class="badge"><svg><use href="#i-journal"/></svg></span><b>Stats</b></div>
+    <div class="col">
+      <div class="cards" style="grid-template-columns:1fr 1fr"><div class="card"><div class="n w">12</div><div class="l">Day streak</div></div><div class="card"><div class="n">41</div><div class="l">Longest streak</div></div></div>
+      <div class="sh">The last 26 weeks</div>
+      <div class="hm" id="hm26"></div>
+      <div class="hml"><span>JUN</span><span>SEP</span><span>DEC</span></div>
+      <p class="enc">You wrote on 27 of the last 30 days.</p>
+    </div></div>
+</div>
+
+<h2 class="sec">8 · App icon and identity</h2>
+<p class="note">A closed notebook with a ribbon marker, so it reads differently from Books' open book. Drawn on the 24-unit grid with a 1.5 stroke like the other app icons. Burgundy soft badge in light and dark; final swatch values are set by the contrast audit in J1.</p>
+<div class="icons">
+  <figure><div class="tile"><svg><use href="#i-journal"/></svg></div>Light</figure>
+  <figure class="dark" style="background:#151412;padding:8px;color:#aba497"><div class="tile" style="border-color:#332f29"><svg><use href="#i-journal"/></svg></div>Dark</figure>
+  <figure><div class="tile" style="background:#eaf3de;color:#558a1c"><svg><use href="#i-books"/></svg></div>Books, for comparison</figure>
+</div>
+</main>
+<script>
+// Fills the heatmaps with a deterministic, plausible pattern.
+function fill(id, weeks){
+  var el=document.getElementById(id), seed=7;
+  function r(){seed=(seed*9301+49297)%233280;return seed/233280}
+  for(var i=0;i<weeks*7;i++){
+    var v=r(), w=i/(weeks*7), c='';
+    if(v<0.25+0.45*w) c=v<0.08?'l3':v<0.2?'l2':'l1';
+    var e=document.createElement('i'); if(c) e.className=c; el.appendChild(e);
+  }
+}
+fill('hm52',52); fill('hm26',26);
+</script>
+</body>
+</html>

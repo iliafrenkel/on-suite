@@ -1,9 +1,10 @@
 # ON Journal — Design Specification
 
 - **Date:** 2026-12-01
-- **Status:** Draft for review
+- **Status:** Draft for review (revision 2)
 - **App ID / Name:** `journal` / `ON Journal`
 - **Summary:** A private daily journal with calm editorial presentation, prompts, photos, and habit stats.
+- **Mockups:** [2026-12-01-on-journal-mockups.html](2026-12-01-on-journal-mockups.html)
 
 ---
 
@@ -15,96 +16,103 @@ ON Journal is a strictly private, self-hosted personal journal designed to make 
 **Core principles:**
 - **Presentation first:** Reading and writing must feel calm, generous, and editorial — never like a database form.
 - **Low friction daily habit:** Capturing a short moment takes seconds; gentle habit cues (calendar, streaks, On This Day, prompts, mood check-ins) encourage consistency without guilt.
-- **Strictly private and portable:** Per-user private storage with zero sharing or public links, paired with clean Markdown and JSON export.
+- **Words first, photos illustrate:** A photo is an illustration for an entry, not an archive. Photos are downscaled on upload and originals are not kept — ON Journal is not photo storage.
+- **Strictly private and portable:** Per-user private storage with zero sharing or public links, paired with a clean Markdown + JSON archive that ON Journal can import back.
 - **Native to ON Suite:** Single Go binary, single SQLite file, zero Node/npm build step, strict CSP, HTMX + small vanilla JS, and full alignment with the Braun Folio visual system.
 
 ---
 
-## 2. Scope & Phasing
+## 2. Scope & Milestones
 
-This specification covers **Phase 1 (Complete Daily Journal)**, which delivers the full writing, reading, habit, export, and MCP experience — including capturing and storing entry locations from day one.
+The app is built in six milestones, each one PR with its own plan (the pattern that worked for Books B1–B5, Later L0–L4 and Focus F1–F4). Each milestone leaves the app usable.
 
-### In Scope (Phase 1)
-1. **Editorial Timeline & Reading View** — multiple entries per day, grouped by month and day, tailored to both short moments and long-form essays.
-2. **Quick-Capture & Distraction-Free Composer** — inline quick-capture on the timeline plus a full Markdown composer with subtle toolbar, server-rendered HTMX Preview, local draft autosave, and backdating.
-3. **Simple Markdown** — restrained Markdown subset rendered server-side via a shared `internal/platform/markdown` leaf (`goldmark` + `bluemonday`).
-4. **Photo Attachments (Images Only)** — upload JPEG/PNG/WebP/GIF images to entries, stored in SQLite, rendered as hero or grid with captions and lightbox, with pure-Go JPEG EXIF `DateTimeOriginal` and GPS reading.
-5. **Blank-Page Helpers** — curated rotating daily prompt (shuffle/use/dismiss), 4 built-in starter templates + custom user templates, and an optional 5-state calm mood check-in.
-6. **Organisation & Retrieval** — per-user tags and FTS5 full-text search.
-7. **Calendar View** — monthly calendar grid showing written days with day-level entry drill-down.
-8. **Streaks & Stats** — calm habit metrics (current/longest streak, days written this month/year, entry/word totals, 12-month activity heatmap, mood breakdown).
-9. **"On This Day"** — quiet card resurfacing entries from the same calendar month/day in earlier years (or earlier months when no prior-year entries exist).
-10. **Location Capture** — optional `location_name`, `latitude`, and `longitude` captured via manual entry, browser geolocation, or photo EXIF GPS, displayed quietly on entries.
-11. **Export** — `app.Exporter` JSON integration (`onsuite export`) plus in-app JSON and Markdown ZIP (`.md` files with YAML frontmatter + `photos/` directory) downloads.
-12. **MCP Integration (Capture & Reflection Only)** — `journal:read` tools (`journal_list`, `journal_get`, `journal_search`, `journal_on_this_day`, `journal_stats`) and one `journal:write` tool (`journal_create`). **No edit and no delete tools.**
+| Milestone | Delivers |
+|---|---|
+| **J1 — Write & read** | App skeleton, migrations, identity colour + icon, shared Markdown renderer, timeline, quick-capture, composer (title, date/time, tags, draft autosave, preview), reading view, tags + FTS5 search, trash + purge job, admin stats, user guide |
+| **J2 — Photos & place** | Photo upload with downscaling, EXIF date/GPS/orientation, hero/grid/lightbox, photo management, location capture (manual, browser geolocation, photo GPS) |
+| **J3 — Blank page** | Rotating prompts, built-in + custom templates, mood check-in |
+| **J4 — Look back** | Calendar, Stats (streaks, heatmap, mood breakdown), On This Day |
+| **J5 — Archive & assistant** | Journal archive ZIP export + import, `app.Exporter`, MCP tools and scopes |
+| **J6 — Map** | Interactive map of geolocated entries (see below) |
 
-### Deferred to Phase 2
-- **Interactive Map View (`/journal/map`):** Browsing geolocated entries on an OpenStreetMap slippy map (vendored Leaflet + configurable tile URL + CSP allowance for tile hosts). Phase 1 captures and stores coordinates so entries are already map-ready when Phase 2 lands.
+### Deferred to J6
+- **Interactive Map View (`/journal/map`):** Browsing geolocated entries on an OpenStreetMap slippy map (vendored Leaflet + configurable tile URL + CSP allowance for tile hosts). J2 already captures and stores coordinates, so entries are map-ready when J6 lands. J6 gets its own short spec once J1–J5 have shipped.
 
 ### Non-Goals
 - No household sharing, collaborative journals, or public share links.
 - No audio, video, PDF, or arbitrary file attachments (images only).
-- No third-party journal importers (Day One / Apple Journal) in Phase 1.
-- No reverse-geocoding API calls in Phase 1 (coordinates and manual place names are stored independently).
+- No keeping original photos — only the downscaled copy is stored.
+- No third-party journal importers (Day One / Apple Journal). ON Journal imports only its own archive.
+- No reverse-geocoding API calls (coordinates and manual place names are stored independently).
 - No built-in LLM features (AI reflection happens through MCP with the user's own assistant).
 - No MCP edit or delete tools.
+- No dedicated Hebrew/right-to-left font. Hebrew text falls back to the system font; direction is handled with `dir="auto"` (§4.2).
 
 ---
 
 ## 3. Visual Direction, Navigation & Views
 
+All views are drawn in the [mockups](2026-12-01-on-journal-mockups.html). The mockups show layout and hierarchy; `app.css` tokens are authoritative for colour.
+
 ### 3.1 Braun Folio Editorial Identity
 ON Journal sits on the **editorial print** pole of Braun Folio:
-- **Surfaces & Ink:** Inherits Braun Folio Alabaster Stone (`#f4f1ea` / `#fbf9f5`) in Light mode and Warm Obsidian (`#151412` / `#1d1b18`) in Dark mode.
+- **Surfaces & Ink:** Inherits Braun Folio Alabaster Stone (`--c-bg` `#f4f1ea` / `--c-bg-subtle` `#fbf9f5`) in Light mode and Warm Obsidian (`#151412` / `#1d1b18`) in Dark mode.
 - **Typography:**
   - `IBM Plex Serif` (`--font-display`) for page headings, entry titles, and date headers.
-  - `Source Serif 4` (`--font-body`) for entry prose and the distraction-free composer (~65ch measure, generous line-height).
+  - `Source Serif 4` (`--font-body`) for entry prose and the distraction-free composer (`--measure`, generous line-height).
   - `IBM Plex Sans` (`--font-ui`) for controls, sub-navigation, forms, and tag chips.
   - `IBM Plex Mono` (`--font-mono`) for month/day kickers, timestamps, coordinates, and tabular stats.
-- **App Identity Colour:** Deep Burgundy / Oxblood (`#8c3348` in Light, `#d97c91` in Dark), distinct from all 7 existing app markers.
+- **App Identity Colour:** All eight existing swatches are taken (`notes` amber, `paste` blue, `reader` coral, `later` purple, `books` green, `flash` pink, `focus` teal, `admin` gray — `internal/ui/icons.go` `appColors`). Journal adds a ninth shared swatch class, **`swatch-c-wine`** (Deep Burgundy / Oxblood, around `#8c3348`; dark-theme `--swatch-line` around `#d97c91`), following the identity-colour rules in `2026-10-13-app-identity-colours-design.md` §6: `--swatch-line` must reach 3:1 on `--swatch-soft` and on the page/sidebar surfaces in both themes. Exact values are settled in J1 with the same contrast audit as #556. Map `"journal": "wine"` in `appColors` and add a `journal` icon (an open notebook with a ribbon) to `icons.go`.
 - **Primary CTA:** Chamfered Signal Vermilion **New entry** button in the header (`--c-accent-attention`).
 
 ### 3.2 Sub-Navigation
 A clean hairline sub-nav bar inside `/journal/`:
 - **Journal** (`/journal/`) — Editorial timeline (default)
-- **Calendar** (`/journal/calendar`) — Monthly calendar & day view
-- **Stats** (`/journal/stats`) — Streaks, 12-month heatmap, totals, mood breakdown
-- **Templates** (`/journal/templates`) — Built-in & custom templates
-- Right-aligned utility controls: compact **Search** input, **Tag** filter selector, and **Export** link (`/journal/export`).
+- **Calendar** (`/journal/calendar`) — Monthly calendar & day view (J4)
+- **Stats** (`/journal/stats`) — Streaks, heatmap, totals, mood breakdown (J4)
+- **Templates** (`/journal/templates`) — Built-in & custom templates (J3)
+- Right-aligned utility controls: compact **Search** input, **Tag** filter selector, and a **⋯** menu with **Trash** (`/journal/trash`) and **Export / Import** (`/journal/archive`).
+
+Tabs appear as their milestone lands; there are no "coming soon" placeholders.
 
 ### 3.3 Views
 1. **Editorial Timeline (`/journal/`):**
-   - **On This Day strip:** Shown quietly at the top when entries exist for today's month/day in earlier years (falling back to earlier months if the journal is less than a year old). Dismissible for the session.
-   - **Quick-capture bar:** A lightweight inline box (*"Write a moment…"*) directly above the stream with optional mood chips, a photo attach button, submit button, and an *"Open full editor →"* link. Submits via HTMX (with full progressive enhancement fallback) and prepends the new entry cleanly.
+   - **On This Day strip (J4):** Shown quietly at the top when entries exist for today's month/day in **earlier years**. Hidden entirely when there are none — there is no fallback to earlier months, so a journal younger than a year simply has no strip. Dismissible for the session.
+   - **Quick-capture bar:** A lightweight inline box (*"Write a moment…"*) directly above the stream with optional mood chips (J3), a photo attach button (J2), submit button, and an *"Open full editor →"* link. Submits via HTMX (with full progressive enhancement fallback) and prepends the new entry cleanly.
    - **Date-grouped stream:** Entries ordered newest-first (`entry_date DESC, entry_at DESC`), grouped under monospaced month kickers (`DECEMBER 2026`) and day markers (`TUE 01`).
      - **Short entries** (no title and ≤ 400 characters) render *in full* directly in the timeline so scrolling reads like a real diary page.
-     - **Long-form entries** (titled or > 400 characters) display their title, metadata (time, mood, location, tags), lead photo (if any), and a clean excerpt with a **"Read entry →"** link to `/journal/{id}`.
-   - Supports filtering by `?q=` (FTS5 search), `?tag=`, `?mood=`, `?date=YYYY-MM-DD`, and cursor/offset pagination (*"Older entries"*).
+     - **Long-form entries** (titled or > 400 characters) display their title, metadata (time, mood, location, tags), lead photo thumbnail (if any), and a clean excerpt with a **"Read entry →"** link to `/journal/{id}`.
+   - Supports filtering by `?q=` (FTS5 search), `?tag=`, `?mood=`, `?date=YYYY-MM-DD` (all combinable), and cursor pagination (*"Older entries"*).
 
 2. **Entry Reading View (`/journal/{id}`):**
-   - Centered ~65ch editorial column in `Source Serif 4`.
+   - Centered `--measure` editorial column in `Source Serif 4`.
    - Top metadata kicker: formatted date, time, mood pill (if set), and location (if set).
-   - Photo presentation: 1 photo renders as a full-width editorial hero with caption; 2+ photos render in a crisp `1px` hairline grid. Clicking any photo opens a lightweight built-in `<dialog>` lightbox.
-   - Quiet footer with clickable tag pills (filtering the timeline), word count, and **Edit** / **Delete** (with confirmation) controls.
+   - Photo presentation: 1 photo renders as a full-width editorial hero with caption; 2+ photos render in a crisp `1px` hairline grid of thumbnails. Clicking any photo opens a lightweight built-in `<dialog>` lightbox showing the full (downscaled) image.
+   - Quiet footer with clickable tag pills (filtering the timeline), word count, and **Edit** / **Move to trash** controls. Moving to trash needs no confirmation (it is undoable); the notice offers **Undo**.
 
-3. **Calendar (`/journal/calendar?month=YYYY-MM`):**
-   - Month navigation (`← Prev` / `Today` / `Next →`) and a `1px` hairline 7-column calendar grid.
+3. **Calendar (`/journal/calendar?month=YYYY-MM`) — J4:**
+   - Month navigation (`← Prev` / `Today` / `Next →`) and a `1px` hairline 7-column calendar grid (weeks start Monday, as in Focus).
    - Days with entries show an entry-count indicator and subtle burgundy highlight; clicking a day loads that day's entries directly below the calendar (via HTMX swap or query param `?date=YYYY-MM-DD`).
 
-4. **Stats (`/journal/stats`):**
+4. **Stats (`/journal/stats`) — J4:**
    - Tabular `IBM Plex Mono` summary cards: **Current streak** (days), **Longest streak** (days), **Days written this month**, **Total entries**, and **Total words**.
-   - **12-month activity heatmap:** 52-week × 7-day hairline grid rendered in pure HTML/CSS (no charting library), shaded by daily writing activity, with accessible tooltips.
+   - **Activity heatmap:** a week × weekday hairline grid rendered in pure HTML/CSS (no charting library), shaded by daily writing activity, with accessible labels. 52 weeks on wide screens; below 640px it shows the last 26 weeks so it fits a phone without horizontal scrolling.
    - **Mood breakdown:** Horizontal hairline bars showing mood distribution over the last 30 days and all-time.
    - Tone is warm and encouraging — celebrating consistency and days written rather than punishing missed days.
+
+5. **Trash (`/journal/trash`):**
+   - Lists trashed entries newest-trashed first, each with date, title or excerpt, and *"Deleted forever in N days"*.
+   - Per-entry **Restore** and **Delete forever** (confirmation), plus **Empty trash** (confirmation).
+   - A quiet note explains that entries in the trash are deleted forever after 20 days.
 
 ---
 
 ## 4. Writing Experience, Simple Markdown & Blank-Page Helpers
 
 ### 4.1 Distraction-Free Composer (`/journal/new` & `/journal/{id}/edit`)
-- Centered ~65ch writing canvas set in `Source Serif 4` with an auto-growing `<textarea>`.
+- Centered `--measure` writing canvas set in `Source Serif 4` with an auto-growing `<textarea>`.
 - **Optional Title:** Single clean heading input (*"Optional title…"*). Never required.
-- **Date & Time:** Editable local date (`YYYY-MM-DD`) and time (`HH:MM`) inputs defaulting to the browser's current local date/time (populated by `journal.js` with a server fallback), enabling natural backdating.
+- **Date & Time:** Editable date (`YYYY-MM-DD`) and time (`HH:MM`) inputs, defaulting to now in server local time (§6, Days). Changing them backdates the entry.
 - **Tags input:** Comma-separated or chip-assisted tag input with `<datalist>` suggestions from the user's existing tags.
 - **Local draft autosave:** `journal.js` saves unsaved composer fields to `localStorage` keyed by `journal:draft:new` or `journal:draft:<id>`. Returning to the composer with an unsaved draft shows a subtle *"Draft restored · Discard"* banner; saving or discarding clears the draft.
 
@@ -114,14 +122,16 @@ A clean hairline sub-nav bar inside `/journal/`:
   - Compact formatting bar (`B`, `I`, `H`, `Quote`, `List`, `Link`) that wraps/inserts Markdown at the textarea selection.
   - Keyboard shortcuts: `Ctrl/Cmd+B` (bold), `Ctrl/Cmd+I` (italic), `Ctrl/Cmd+K` (link).
   - **Write / Preview toggle:** Clicking **Preview** posts the raw Markdown via HTMX to `POST /journal/preview` and swaps in the exact server-rendered HTML used by the reading view.
-- **Backend renderer (`internal/platform/markdown`):**
-  - A new leaf package `internal/platform/markdown` wraps `github.com/yuin/goldmark` (already in `go.mod`) and `github.com/microcosm-cc/bluemonday` to provide safe, sanitized HTML rendering for simple Markdown.
-  - `internal/platform/help` can either continue using `goldmark` or delegate to `internal/platform/markdown`; `TestGoldmarkIsContained` in `internal/arch/arch_test.go` is updated to contain `goldmark` to `internal/platform/markdown` (and `internal/platform/help` if help keeps custom heading-ID extensions).
+- **Text direction:** The title input, body textarea, and every rendered block element (`p`, `li`, `blockquote`, headings) carry `dir="auto"`, so a Hebrew paragraph reads right-to-left inside an otherwise English entry. No Hebrew webfont is added; Hebrew uses the system serif fallback.
+- **Backend renderer (`internal/platform/markdown`):** see §8.2. This is a deliberate widening of the goldmark containment rule, recorded here:
+  - **Why goldmark, not the Notes renderer:** Notes' hand-written renderer (`internal/apps/notes/markdown.go`) is inline-only — it renders single outline lines. Journal needs block structure (headings, lists, blockquotes, rules) across multi-paragraph essays, which is exactly what goldmark does well. goldmark is already a vetted dependency (`go.mod`, #309). Notes keeps its own renderer; moving Notes over is not part of this work.
+  - `TestGoldmarkIsContained` is updated to allow exactly `internal/platform/help/pages.go` and `internal/platform/markdown/markdown.go`. Help keeps its own goldmark use (it needs heading IDs for its table of contents).
+  - bluemonday is already used by `internal/platform/article/sanitize.go`; the new package uses its own strict policy (§8.2).
 
-### 4.3 Blank-Page Helpers
+### 4.3 Blank-Page Helpers (J3)
 1. **Quiet Rotating Prompt:**
    - Curated built-in list of ~60 grounded journaling prompts in `prompts.go` (grouped across observation, reflection, gratitude, memory, and perspective).
-   - Opening `/journal/new` displays one quiet prompt card above the editor with **Use** (inserts prompt as a `## ` heading or `> ` blockquote into the body), **Shuffle** (`GET /journal/prompt?exclude=...` via HTMX), and **Dismiss**.
+   - Opening `/journal/new` displays one quiet prompt card above the editor with **Use** (inserts the prompt as a `> ` blockquote at the top of the body), **Shuffle** (`GET /journal/prompt?exclude=...` via HTMX), and **Dismiss**.
 2. **Reusable Templates (`/journal/templates`):**
    - 4 built-in starter templates (immutable defaults always available in the picker):
      - *Evening Check-in* (What went well / What challenged me / One thing for tomorrow)
@@ -136,21 +146,33 @@ A clean hairline sub-nav bar inside `/journal/`:
 
 ---
 
-## 5. Photos, Location Capture & Privacy/Export
+## 5. Photos, Location, Trash & Archive
 
-### 5.1 Photo Attachments (Images Only)
-- **Validation & limits:** Accept `image/jpeg`, `image/png`, `image/webp`, and `image/gif` only, verified via magic-byte sniffing (`http.DetectContentType` / header bytes). Maximum **10 MB per photo**, maximum **10 photos per entry**.
-- **Storage:** Stored as `BLOB` rows in `journal_photos`, linked to `entry_id` (`ON DELETE CASCADE`) and `user_id`. Photos are included automatically in `onsuite backup`.
-- **Serving (`GET /journal/photos/{id}`):**
-  - Verifies the photo exists **and** belongs to the signed-in user; otherwise returns `404` (never confirms another user's photo ID).
-  - Sets `Content-Type`, `ETag` (SHA-256 hex), `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff`, and honours `If-None-Match` with `304 Not Modified`.
+### 5.1 Photo Attachments (J2)
+Photos illustrate an entry; they are not an archive. Every upload is downscaled and re-encoded, and the original is discarded.
+
+- **Accepted input:** `image/jpeg`, `image/png`, `image/webp`, and `image/gif`, verified by magic-byte sniffing (`http.DetectContentType`). The upload request is capped at **20 MB per photo** — enough for a phone camera original — and rejected with `422` above that. Maximum **10 photos per entry**.
+- **Processing (`photo.go`), in order:**
+  1. Read EXIF from JPEG input (§ below): `DateTimeOriginal`, GPS, and `Orientation`.
+  2. Decode (stdlib `image/jpeg`, `image/png`, `image/gif` — first frame only, so animated GIFs become still — and `golang.org/x/image/webp`).
+  3. Apply the EXIF orientation (rotate/flip), so phone photos are upright once EXIF is gone.
+  4. Flatten any transparency onto the paper colour (`#fbf9f5`).
+  5. Scale so the long edge is at most **2048 px** (never upscale), using `golang.org/x/image/draw` CatmullRom.
+  6. Encode as **JPEG**, starting at quality 85 and stepping down (85 → 75 → 65), then at 1600 px if still needed, until the result is **≤ 1 MB**. If it can't get under 1 MB, reject with `422` (in practice this doesn't happen for photos).
+  7. Make a **thumbnail**: long edge 640 px, JPEG quality 80 (typically 40–80 KB), used by the timeline and photo grids.
+  - The stored JPEG carries **no EXIF**: location, camera and time metadata are never stored inside the image. What the user chooses to keep goes onto the entry (location chip below).
+  - **Dependency:** `golang.org/x/image` (Go project, `draw` + `webp`) is new to `go.mod`. It is contained to `internal/apps/journal/photo.go` by a new `TestXImageIsContained` arch test, the same way go-fsrs and go-readability are.
+- **Storage:** `journal_photos` stores `bytes` (≤ 1 MB JPEG) and `thumb` as `BLOB`s, linked to `entry_id` (`ON DELETE CASCADE`) and `user_id`. Photos are included automatically in `onsuite backup`. Ten photos is at most ~10.8 MB per entry; a typical illustrated entry adds 300–700 KB.
+- **Serving (`GET /journal/photos/{id}` and `GET /journal/photos/{id}/thumb`):**
+  - Verifies the photo exists **and** belongs to the signed-in user; otherwise returns `404` (never confirms another user's photo ID). Photos of trashed entries are still served to their owner (the trash view and restore need them).
+  - Sets `Content-Type: image/jpeg`, `ETag` (SHA-256 hex of the stored bytes), `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff`, and honours `If-None-Match` with `304 Not Modified`.
 - **Management:** Photos can be attached during entry creation or edited later (add, update caption, reorder, remove).
 - **Pure-Go EXIF Extraction (`exif.go`):**
-  - Zero-dependency JPEG APP1 EXIF parser extracts `DateTimeOriginal` (tag `0x9003`) and GPS latitude/longitude (`GPSLatitude`, `GPSLatitudeRef`, `GPSLongitude`, `GPSLongitudeRef`) when present.
-  - Stored on `journal_photos` (`exif_taken_at`, `exif_lat`, `exif_lng`).
-  - When an uploaded photo contains EXIF date or GPS, the composer displays a non-intrusive one-click chip (*"Photo has date & location — apply to entry?"*) so the user opts in explicitly.
+  - Zero-dependency JPEG APP1 EXIF parser reading `Orientation` (tag `0x0112`), `DateTimeOriginal` (tag `0x9003`) and GPS latitude/longitude (`GPSLatitude`, `GPSLatitudeRef`, `GPSLongitude`, `GPSLongitudeRef`) when present. Malformed EXIF is ignored, never an upload error.
+  - Date and GPS are kept on `journal_photos` (`exif_taken_at`, `exif_lat`, `exif_lng`) only so the composer can offer them.
+  - When an uploaded photo has EXIF date or GPS, the composer shows a non-intrusive one-click chip (*"Photo has date & location — apply to entry?"*) so the user opts in explicitly.
 
-### 5.2 Location Capture
+### 5.2 Location Capture (J2)
 - Each entry stores optional `location_name` (up to 120 chars), `latitude` (`-90..90`), and `longitude` (`-180..180`).
 - **Capture paths:**
   1. Manual place name input (e.g. *"Home"*, *"Melbourne"*, *"Kyoto"*).
@@ -158,22 +180,35 @@ A clean hairline sub-nav bar inside `/journal/`:
   3. One-click apply from photo EXIF GPS.
 - Coordinates can be cleared at any time with a *"Clear coordinates"* control.
 
-### 5.3 Privacy & Export
+### 5.3 Trash (J1)
+- **Move to trash** sets `deleted_at` on the entry; nothing is removed. The notice after trashing offers **Undo**.
+- A trashed entry is excluded from **everything** except the Trash view: timeline, reading view (`404`), search, tag counts and suggestions, calendar, stats and streaks, On This Day, MCP tools, and the archive export.
+- **Restore** clears `deleted_at`. **Delete forever** and **Empty trash** remove rows immediately (photos cascade; tags left unused are pruned).
+- **Purge job:** Journal implements `app.Scheduler` with one daily job, *"purge journal trash"* — *"Permanently deletes journal entries that have been in the trash for more than 20 days."* — which deletes entries with `deleted_at` older than 20 days and prunes orphan tags in the same transaction. It appears on `/admin/jobs` with **Run now** like the other jobs. Deleting forever is the only path to permanent removal besides account deletion.
+
+### 5.4 Privacy, Export & Import (J5)
 - **Strictly private:** Every route is mounted with `Router.Handle` (zero `Router.Public` routes). Every store query filters explicitly by `user_id`.
-- **Platform export (`app.Exporter`):** `Export(ctx, db, userID)` returns a structured JSON payload of the user's entries (with tags, mood, location, and photo metadata) and custom templates for `onsuite export`.
-- **In-app export (`/journal/export`):**
-  - **Download JSON (`GET /journal/export?format=json`):** Complete structured export of entries, tags, and templates.
-  - **Download Markdown ZIP (`GET /journal/export?format=markdown`):** Standard `.zip` archive containing:
-    - `entries/YYYY-MM-DD-<id>.md` (or `YYYY-MM-DD-<id>-<slug>.md`) with YAML frontmatter (`date`, `time`, `title`, `mood`, `tags`, `location`, `coordinates`), the raw Markdown body, and relative Markdown image links (`![caption](../photos/<id>.<ext>)`).
-    - `photos/<id>.<ext>` containing every attached photo in its original format.
+- **Admin stats:** `Stats()` reports counts only — users with a journal, entries, photos, and photo storage in MB. Never titles, bodies, tags, or places.
+- **Platform export (`app.Exporter`):** `Export(ctx, db, userID)` returns the user's entries (with tags, mood, location, and photo metadata) and custom templates as JSON for `onsuite export`. Photo bytes are not included (as with other apps' platform exports); the in-app archive carries them.
+- **Journal archive (`GET /journal/archive/export`):** one download, `journal-export.zip` (a generic name, never derived from titles), containing:
+  - `journal.json` — the complete structured export: entries (with tags, mood, location, coordinates, photo list with captions and positions), custom templates, and a format `version`.
+  - `entries/YYYY-MM-DD-<id>.md` — one readable Markdown file per entry, with YAML frontmatter (`date`, `time`, `title`, `mood`, `tags`, `location`, `coordinates`), the raw Markdown body, and relative image links (`![caption](../photos/<id>.jpg)`).
+  - `photos/<id>.jpg` — every attached photo (the stored ≤ 1 MB JPEG).
+  - Trashed entries are not exported.
+- **Import (`POST /journal/archive/import`):** accepts a Journal archive ZIP and reads `journal.json` plus `photos/` (the `entries/*.md` files are for humans and other tools; import ignores them).
+  - Every imported entry and template is **created new** for the signed-in user — ids are never reused. Photos are re-validated (size, type) but not re-processed.
+  - Duplicate protection: an entry whose `entry_at`, `title` and `body` exactly match an existing (non-trashed) entry is skipped, so importing the same archive twice is harmless.
+  - Runs in one transaction; a malformed archive changes nothing and reports a clear error. A summary notice reports created / skipped counts.
+  - Upload cap: 200 MB.
 
 ---
 
 ## 6. Data Model
 
-All tables are prefixed with `journal_` and created by forward-only SQL migrations in `internal/apps/journal/migrations/0001_init.sql`:
+All tables are prefixed with `journal_` and created by forward-only SQL migrations in `internal/apps/journal/migrations/`. J1 creates entries, tags and FTS; J2 adds photos; J3 adds templates.
 
 ```sql
+-- 0001_entries.sql (J1)
 CREATE TABLE journal_entries (
     id            INTEGER PRIMARY KEY,
     user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -185,13 +220,15 @@ CREATE TABLE journal_entries (
     longitude     REAL,
     word_count    INTEGER NOT NULL DEFAULT 0,
     entry_at      TEXT    NOT NULL, -- 30-char UTC db.TimeLayout
-    entry_date    TEXT    NOT NULL, -- YYYY-MM-DD local calendar date
+    entry_date    TEXT    NOT NULL, -- YYYY-MM-DD, entry_at in server local time
+    deleted_at    TEXT,             -- NULL = live; 30-char UTC db.TimeLayout = in trash
     created_at    TEXT    NOT NULL, -- 30-char UTC db.TimeLayout
     updated_at    TEXT    NOT NULL  -- 30-char UTC db.TimeLayout
 );
 
-CREATE INDEX idx_journal_entries_user_date ON journal_entries(user_id, entry_date DESC, entry_at DESC);
-CREATE INDEX idx_journal_entries_user_md   ON journal_entries(user_id, substr(entry_date, 6, 5), entry_date DESC);
+CREATE INDEX idx_journal_entries_user_date ON journal_entries(user_id, entry_date DESC, entry_at DESC) WHERE deleted_at IS NULL;
+CREATE INDEX idx_journal_entries_user_md   ON journal_entries(user_id, substr(entry_date, 6, 5), entry_date DESC) WHERE deleted_at IS NULL;
+CREATE INDEX idx_journal_entries_trash     ON journal_entries(user_id, deleted_at) WHERE deleted_at IS NOT NULL;
 
 CREATE TABLE journal_tags (
     id      INTEGER PRIMARY KEY,
@@ -208,15 +245,28 @@ CREATE TABLE journal_entry_tags (
 
 CREATE INDEX idx_journal_entry_tags_tag ON journal_entry_tags(tag_id, entry_id);
 
+CREATE VIRTUAL TABLE journal_entries_fts USING fts5(
+    title,
+    body,
+    location_name,
+    content='journal_entries',
+    content_rowid='id',
+    tokenize='unicode61'
+);
+-- + AFTER INSERT / AFTER DELETE / AFTER UPDATE triggers keeping it in sync.
+
+-- 0002_photos.sql (J2)
 CREATE TABLE journal_photos (
     id            INTEGER PRIMARY KEY,
     entry_id      INTEGER NOT NULL REFERENCES journal_entries(id) ON DELETE CASCADE,
     user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     position      INTEGER NOT NULL DEFAULT 0,
     caption       TEXT    NOT NULL DEFAULT '',
-    content_type  TEXT    NOT NULL,
-    sha256        TEXT    NOT NULL,
-    bytes         BLOB    NOT NULL,
+    width         INTEGER NOT NULL,
+    height        INTEGER NOT NULL,
+    sha256        TEXT    NOT NULL, -- of bytes
+    bytes         BLOB    NOT NULL, -- JPEG, long edge <= 2048 px, <= 1 MB, no EXIF
+    thumb         BLOB    NOT NULL, -- JPEG, long edge <= 640 px
     exif_taken_at TEXT,
     exif_lat      REAL,
     exif_lng      REAL,
@@ -225,6 +275,7 @@ CREATE TABLE journal_photos (
 
 CREATE INDEX idx_journal_photos_entry ON journal_photos(entry_id, position, id);
 
+-- 0003_templates.sql (J3)
 CREATE TABLE journal_templates (
     id           INTEGER PRIMARY KEY,
     user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -236,26 +287,22 @@ CREATE TABLE journal_templates (
 );
 
 CREATE INDEX idx_journal_templates_user ON journal_templates(user_id, name);
-
-CREATE VIRTUAL TABLE journal_entries_fts USING fts5(
-    title,
-    body,
-    location_name,
-    content='journal_entries',
-    content_rowid='id',
-    tokenize='unicode61'
-);
 ```
 
-- FTS5 triggers (`AFTER INSERT`, `AFTER DELETE`, `AFTER UPDATE` on `journal_entries`) keep `journal_entries_fts` automatically synchronized inside the same SQLite transaction.
-- **Timestamps & Timezones:** `entry_at`, `created_at`, `updated_at`, and `exif_taken_at` always use `db.FormatTime` / `db.ParseTime` (30-char UTC `db.TimeLayout`). `entry_date` (`YYYY-MM-DD`) records the user's local calendar date submitted by the browser (or supplied to `journal_create`, defaulting to UTC date of `entry_at`), ensuring streaks, Calendar, and On This Day match the user's wall-clock day.
-- **Tag normalization:** Trimmed, lowercased, deduplicated; unused `journal_tags` rows are pruned when no entries reference them.
+- **Content type is always JPEG** after processing, so `journal_photos` has no `content_type` column; `width`/`height` let the templates set image dimensions and avoid layout shift.
+- **Search and trash:** FTS rows stay in sync with all entries, trashed or not; every search query joins back to `journal_entries` and filters `deleted_at IS NULL`. Restoring an entry therefore needs no reindexing.
+- **Search scope:** FTS covers title, body, and place name. Tags are not in the index; the `?tag=` filter combines with `?q=` instead.
+- **Timestamps:** `entry_at`, `deleted_at`, `created_at`, `updated_at`, and `exif_taken_at` always use `db.FormatTime` / `db.ParseTime` (30-char UTC `db.TimeLayout`).
+- **Days:** Like Focus, Reader and Flash, days are counted in **server local time** (`time.Local`). `entry_date` is always computed from `entry_at` in `time.Local` when an entry is written — from the composer's date/time inputs, from quick-capture (now), or from MCP. Streaks, the calendar, the heatmap and On This Day all key on `entry_date`, so the web UI and MCP always agree on which day an entry belongs to. There is no browser-supplied day and no UTC default anywhere.
+- **Tag normalization:** Trimmed, lowercased, deduplicated; unused `journal_tags` rows are pruned when no entries reference them (including when the purge job deletes entries).
 
 ---
 
-## 7. MCP Integration (Capture & Reflection Only)
+## 7. MCP Integration (Capture & Reflection Only) — J5
 
-ON Journal implements `app.ToolProvider` (`Tools(deps app.Deps) []app.Tool`). Two scopes are added to `internal/platform/oauth`: `journal:read` and `journal:write`.
+ON Journal implements `app.ToolProvider` (`Tools(deps app.Deps) []app.Tool`). Two scopes are added to `internal/platform/oauth`: `journal:read` and `journal:write`. They work with personal tokens like the other apps' scopes.
+
+All tools ignore trashed entries. "Today" always means today in server local time (§6, Days).
 
 ### Read Tools (`journal:read`, `ReadOnly: true`)
 1. **`journal_list`** — Lists recent entries for the user.
@@ -263,22 +310,21 @@ ON Journal implements `app.ToolProvider` (`Tools(deps app.Deps) []app.Tool`). Tw
    - Returns: Entry IDs, dates/times, titles, mood, tags, location name, photo count, and short excerpts.
 2. **`journal_get`** — Reads a single entry in full.
    - Inputs: `id` (required).
-   - Returns: Full Markdown body and all metadata (returns `app.ToolError` if not found or not owned by user).
+   - Returns: Full Markdown body and all metadata, plus photo captions (not images). Returns `app.ToolError` if not found, trashed, or not owned by the user.
 3. **`journal_search`** — Full-text search across the user's entries.
-   - Inputs: `query` (required), `limit` (default 20, max 50).
+   - Inputs: `query` (required), `tag` (optional), `limit` (default 20, max 50).
    - Returns: Matching entries with IDs, dates, titles, and snippets.
-4. **`journal_on_this_day`** — Returns entries from the same calendar month/day in earlier years (or earlier months if `include_months` is true or no prior-year entries exist).
+4. **`journal_on_this_day`** — Returns entries from the same calendar month/day in earlier years.
    - Inputs: `date` (`YYYY-MM-DD`, optional — defaults to today).
-5. **`journal_stats`** — Returns current streak, longest streak, days written this month/year, total entries, total words, and recent mood counts.
-   - Inputs: `today` (`YYYY-MM-DD`, optional — defaults to UTC today).
+5. **`journal_stats`** — Returns current streak, longest streak, days written this month/year, total entries, total words, and recent mood counts, as of today.
 
 ### Write Tool (`journal:write`, `ReadOnly: false`, `Idempotent: false`)
 6. **`journal_create`** — Creates a new journal entry.
-   - Inputs: `body` (required, non-empty Markdown), `title` (optional), `mood` (optional, validated against the 5 mood values), `tags` (optional string slice), `location_name` (optional), `entry_date` (`YYYY-MM-DD`, optional — defaults to today).
+   - Inputs: `body` (required, non-empty Markdown), `title` (optional), `mood` (optional, validated against the 5 mood values), `tags` (optional string slice), `location_name` (optional), `entry_date` (`YYYY-MM-DD`, optional — defaults to today; a past date sets `entry_at` to noon local time on that day, a future date is rejected).
    - Returns: Confirmation with the created entry's ID, `entry_date`, and summary.
 
 ### Explicit Guardrail
-- **No edit tool and no delete tool** are declared. Entries can only be edited or deleted in the authenticated web UI.
+- **No edit tool and no delete tool** are declared. Entries can only be edited, trashed or deleted in the authenticated web UI.
 
 ---
 
@@ -286,44 +332,53 @@ ON Journal implements `app.ToolProvider` (`Tools(deps app.Deps) []app.Tool`). Tw
 
 ### 8.1 App Package (`internal/apps/journal/`)
 Split into small, focused units:
-- `app.go` — `App` struct, `Meta()`, `Migrations()`, `Templates()`, `Mount()`, `Stats()` (for `/admin/`), `Export()`.
-- `store.go` — `Store`, `Ops` write-transaction wrapper (`Store.Do`), CRUD for entries, tags, photos, templates, FTS5 search, clock injection (`now()`).
-- `stats.go` — Pure streak calculation, calendar month aggregation, 12-month heatmap grid, mood breakdown, On This Day query helpers.
-- `exif.go` — Pure-Go JPEG APP1 EXIF parser (`DateTimeOriginal`, GPS lat/lng).
-- `prompts.go` — Curated ~60 journaling prompts + deterministic/random selection helpers + 4 built-in starter templates.
-- `export.go` — JSON export struct + Markdown ZIP archive builder (`archive/zip`).
-- `mcp.go` — `Tools(deps app.Deps) []app.Tool` implementation for the 6 MCP tools.
-- `handlers.go` — Timeline, quick-capture, reading view, composer, preview, calendar, stats, export.
-- `handlers_photos.go` — Photo upload, serving (`GET /journal/photos/{id}`), caption update, delete.
+- `journal.go` — `App` struct, `Meta()` (`Order: 55`, after Focus), `Migrations()`, `Templates()`, `Mount()`.
+- `admin.go` — `Stats()` for `/admin/` (counts only, §5.4).
+- `store.go` — `Store`, write transactions, CRUD for entries, tags, photos, templates, trash, FTS5 search, clock injection (`now()`).
+- `trash.go` — Trash/restore/delete-forever, the purge job (`Jobs()`).
+- `stats.go` — Pure streak calculation, calendar month aggregation, heatmap grid, mood breakdown, On This Day query helpers.
+- `photo.go` — Decode, orient, flatten, downscale, encode, thumbnail. The only importer of `golang.org/x/image`.
+- `exif.go` — Pure-Go JPEG APP1 EXIF parser (orientation, `DateTimeOriginal`, GPS lat/lng).
+- `prompts.go` — Curated ~60 journaling prompts + selection helpers + 4 built-in starter templates.
+- `archive.go` — Archive ZIP export and import (`archive/zip`), plus the `app.Exporter` JSON.
+- `tools.go` / `tools_write.go` — The 6 MCP tools.
+- `handlers.go` — Timeline, quick-capture, reading view, composer, preview, calendar, stats.
+- `handlers_photos.go` — Photo upload, serving, caption update, reorder, delete.
 - `handlers_templates.go` — Custom template CRUD.
-- `migrations/0001_init.sql` — Schema + FTS5 triggers.
-- `templates/` — `timeline.html`, `entry.html`, `compose.html`, `calendar.html`, `stats.html`, `templates.html`, `export.html`, plus HTMX partials (`_entry_card.html`, `_prompt.html`, `_calendar_day.html`, `_photo_list.html`).
+- `handlers_archive.go` — Trash view actions, archive export/import.
+- `migrations/` — Per-milestone schema files (§6).
+- `templates/` — `timeline.html`, `entry.html`, `compose.html`, `calendar.html`, `stats.html`, `templates.html`, `trash.html`, `archive.html`, plus HTMX partials (`_entry_card.html`, `_prompt.html`, `_calendar_day.html`, `_photo_list.html`).
 - `static/journal.js` — Progressive-enhancement JS: auto-grow textarea, formatting toolbar & shortcuts, `localStorage` draft autosave, browser geolocation capture, EXIF apply chip, photo lightbox, and HTMX error notices via `OnSuite.notices`.
 
 ### 8.2 Shared Platform Leaf (`internal/platform/markdown/`)
-- Minimal leaf package exposing `RenderSimple(src string) template.HTML` using `goldmark` + `bluemonday` with a strict allowlist (`h1`–`h3`, `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, `blockquote`, `code`, `hr`, `a[href]` with `http`/`https`/`mailto` only).
+- Minimal leaf package exposing `RenderSimple(src string) template.HTML` using `goldmark` + `bluemonday` with a strict allowlist (`h1`–`h3`, `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, `blockquote`, `code`, `hr`, `a[href]` with `http`/`https`/`mailto` only, links get `rel="noopener noreferrer"`), and `dir="auto"` added to block elements (§4.2).
 - Imports no other internal packages (leaf rule enforced by `internal/arch/arch_test.go`).
 
 ### 8.3 Platform Wiring
-- `cmd/onsuite/main.go` — Register `journal.New()` in `registeredApps()` (Order 8).
-- `internal/platform/oauth/` — Add `journal:read` and `journal:write` to supported scopes and consent screen grouping.
-- `internal/ui/static/app.css` — Add `--app-journal` Deep Burgundy identity marker and editorial styles for ON Journal (including `@media (max-width: 640px)` mobile polish and `@media (prefers-reduced-motion: reduce)`).
-- `internal/arch/arch_test.go` — Update `TestGoldmarkIsContained` and any pinned app-list tests.
-- `docs/user/journal.md` — End-user guide served at `/help` (plus `AGENTS.md` app list update).
+- `cmd/onsuite/main.go` — Register `journal.New()` in `registeredApps()`.
+- `internal/ui/icons.go` — `journal` icon and `"journal": "wine"` in `appColors`.
+- `internal/ui/static/app.css` — `swatch-c-wine` (light and dark), and Journal's editorial styles (including `@media (max-width: 640px)` mobile polish and `@media (prefers-reduced-motion: reduce)`).
+- `internal/platform/oauth/` — `journal:read` and `journal:write` in supported scopes and the consent screen grouping (J5).
+- `internal/arch/arch_test.go` — Update `TestGoldmarkIsContained`, add `TestXImageIsContained`, update any pinned app-list tests.
+- `go.mod` — add `golang.org/x/image` (J2).
+- `docs/user/journal.md` — End-user guide served at `/help`, updated per milestone; `AGENTS.md` app list; `changelog.md` entry before each release tag.
 
 ---
 
 ## 9. Error Handling & Testing Strategy
 
 ### Error Handling
-- Invalid entry/photo/template IDs or cross-user access always return `404` via `deps.Errors.Status` (never `403`, avoiding ID enumeration).
-- Validation errors (empty body, invalid mood, oversized/unsupported photo, invalid coordinates) re-render with clear inline messages or return `422` surfaced via `OnSuite.notices` on HTMX requests.
-- `Ops` transaction wrapper ensures multi-step mutations (entry + tags + photos) never half-apply.
+- Invalid entry/photo/template IDs, trashed entries outside the Trash view, and cross-user access always return `404` via `deps.Errors.Status` (never `403`, avoiding ID enumeration).
+- Validation errors (empty body, invalid mood, oversized/unsupported photo, invalid coordinates, malformed archive) re-render with clear inline messages or return `422` surfaced via `OnSuite.notices` on HTMX requests.
+- Multi-step mutations (entry + tags + photos; import; purge) run in one write transaction and never half-apply.
 - All structural buttons mirror `formaction` as `hx-post` for progressive enhancement.
 
 ### Testing
-- **Store tests (`store_test.go`):** Real SQLite file in `t.TempDir()` covering CRUD, tag normalization & orphan pruning, FTS5 search, photo ownership & cascade delete, cross-user isolation, and `entry_date` ordering.
-- **Stats tests (`stats_test.go`):** Streak edge cases (today written vs. yesterday written, gap resets, multiple entries on one day, leap day `02-29` On This Day, 12-month heatmap boundaries).
-- **Unit tests:** `internal/platform/markdown` XSS & syntax tests; `exif_test.go` with minimal valid/malformed JPEG EXIF byte fixtures; `export_test.go` verifying ZIP entries, YAML frontmatter, and photo paths.
-- **Handler & MCP tests (`handlers_test.go`, `mcp_test.go`):** Pinned `apptest.Clock`, full auth/404 isolation, HTMX partial swaps + progressive enhancement, photo `ETag`/`304`, and MCP tests verifying all 6 tools, scope enforcement, user isolation, and the absence of any edit/delete tool.
+- **Store tests:** Real SQLite file in `t.TempDir()` covering CRUD, tag normalization & orphan pruning, FTS5 search (including that trashed entries never match), photo ownership & cascade delete, cross-user isolation, `entry_date` ordering, trash/restore/delete-forever, and the purge job's 20-day boundary with a pinned clock.
+- **Day tests:** `entry_date` derivation from `entry_at` in `time.Local` around midnight, using a fixed local noon for day-keyed tests (lesson from #521).
+- **Stats tests:** Streak edge cases (today written vs. yesterday written, gap resets, multiple entries on one day, trashed entries not counting, leap day `02-29` On This Day, heatmap boundaries).
+- **Photo tests:** each input type downscales to ≤ 2048 px and ≤ 1 MB JPEG with no EXIF; small images are never upscaled; each EXIF orientation produces an upright result; transparency is flattened; thumbnails are ≤ 640 px; oversize and non-image uploads get `422`.
+- **Unit tests:** `internal/platform/markdown` XSS, syntax and `dir="auto"` tests; `exif_test.go` with minimal valid/malformed JPEG EXIF byte fixtures.
+- **Archive tests:** export ZIP layout, YAML frontmatter and photo paths; export → import round trip into a second user reproduces entries, tags, photos and templates; importing twice skips duplicates; malformed archives change nothing; trashed entries aren't exported.
+- **Handler & MCP tests:** Pinned `apptest.Clock`, full auth/404 isolation, HTMX partial swaps + progressive enhancement, photo `ETag`/`304`, and MCP tests verifying all 6 tools, scope enforcement, user isolation, trashed entries being invisible, and the absence of any edit/delete tool.
 - **Full CI check:** `gofmt -l .`, `go vet ./...`, `staticcheck@v0.8.2 ./...`, `go mod tidy`, `go test ./... -race -count=1`.
