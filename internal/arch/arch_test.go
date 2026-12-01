@@ -229,6 +229,7 @@ func TestWebContentPackagesAreLeaves(t *testing.T) {
 		"internal/platform/webfetch": nil,
 		"internal/platform/article":  {"internal/platform/webfetch"},
 		"internal/platform/favicon":  {"internal/platform/webfetch"},
+		"internal/platform/markdown": nil,
 	}
 	imports := scan(t)
 	for pkg, ok := range allowed {
@@ -458,10 +459,12 @@ func TestFSRSIsContained(t *testing.T) {
 }
 
 // TestGoldmarkIsContained: goldmark was accepted for in-app help only
-// (#309); a second importer is a new decision, like go-readability's.
+// (#309); ON Journal's entries are the second, deliberate importer (spec
+// docs/superpowers/specs/2026-12-01-on-journal-design.md §4.2). A third is a
+// new decision, like go-readability's.
 func TestGoldmarkIsContained(t *testing.T) {
 	importers := importersOf(t, "github.com/yuin/goldmark")
-	want := []string{"internal/platform/help/pages.go"}
+	want := []string{"internal/platform/help/pages.go", "internal/platform/markdown/markdown.go"}
 	if !slices.Equal(importers, want) {
 		t.Errorf("goldmark is imported by %v, want only %v", importers, want)
 	}

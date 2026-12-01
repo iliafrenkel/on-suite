@@ -243,7 +243,8 @@ labels — the title prefix covers that.
   `github.com/go-shiori/go-readability` (contained to
   `internal/platform/article`),
   `github.com/open-spaced-repetition/go-fsrs/v4`, `github.com/yuin/goldmark`
-  — the last one contained to `internal/platform/help`, enforced by
+  — the last one contained to `internal/platform/help` and
+  `internal/platform/markdown`, enforced by
   `TestGoldmarkIsContained` — and, for AI access, `authelia.com/provider/oauth2`
   (contained to `internal/platform/oauth`, enforced by
   `TestOAuthLibraryIsContained`) plus `github.com/modelcontextprotocol/go-sdk`
