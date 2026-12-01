@@ -159,7 +159,7 @@ design's rules into failing tests:
 | `TestHTMLAssertIsTestOnly`, `TestAppTestIsTestOnly` | only `_test.go` files import the test helpers |
 | `TestReadabilityIsContained` | go-readability is imported only by `internal/platform/article/extract.go` |
 | `TestFSRSIsContained` | go-fsrs is imported only by `internal/apps/flash/fsrs.go` |
-| `TestGoldmarkIsContained` | goldmark is imported only by `internal/platform/help/pages.go` |
+| `TestGoldmarkIsContained` | goldmark is imported only under `internal/platform/help` and `internal/platform/markdown` |
 | `TestOAuthLibraryIsContained` | the authelia OAuth library is imported only under `internal/platform/oauth` |
 | `TestMCPSDKIsContained` | the MCP SDK and jsonschema-go are imported only under `internal/platform/mcp` |
 | `TestRFC3339IsContained` | no stored time formatted as RFC 3339 outside a short allow-list |

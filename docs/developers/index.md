@@ -31,10 +31,10 @@ These are non-negotiable. Most are enforced by a test, not just a convention.
   | `golang.org/x/net` | HTML parsing in ON Notes, ON Reader, `internal/platform/article`, `internal/platform/favicon` and `internal/htmlassert` |
   | `github.com/alecthomas/chroma/v2` | ON Paste's syntax highlighting |
   | `github.com/mmcdole/gofeed` | ON Reader's feed parsing |
-  | `github.com/microcosm-cc/bluemonday` | `internal/platform/article` — HTML sanitising for ON Reader, and ON Later |
+  | `github.com/microcosm-cc/bluemonday` | `internal/platform/article` and `internal/platform/markdown` — HTML sanitising for ON Reader, ON Later and ON Journal |
   | `github.com/go-shiori/go-readability` | ON Reader's full-article extraction — allowed only in `internal/platform/article/extract.go` |
   | `github.com/open-spaced-repetition/go-fsrs/v4` | ON Flash's review scheduling — allowed in one file only |
-  | `github.com/yuin/goldmark` | Markdown rendering for the in-app help at `/help` — allowed only in `internal/platform/help`, enforced by `TestGoldmarkIsContained` |
+  | `github.com/yuin/goldmark` | Markdown rendering for the in-app help at `/help` and for ON Journal entries — allowed only in `internal/platform/help` and `internal/platform/markdown`, enforced by `TestGoldmarkIsContained` |
   | `authelia.com/provider/oauth2` | the OAuth 2.1 server for AI access — allowed only in `internal/platform/oauth`, enforced by `TestOAuthLibraryIsContained` |
   | `github.com/modelcontextprotocol/go-sdk`, `github.com/google/jsonschema-go` | the MCP endpoint for AI access — allowed only in `internal/platform/mcp`, enforced by `TestMCPSDKIsContained` |
 

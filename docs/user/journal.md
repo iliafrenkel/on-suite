@@ -16,8 +16,8 @@ dated now, and the box clears, ready for the next one.
 For something longer, click **New entry** (or **Open full editor →** under
 the quick box). Give the entry a title if you like, then write in the large
 box. Entries are written in a simple form of Markdown: blank lines make
-paragraphs, and headings, lists and quotes work too. The word count is
-shown at the bottom. Click **Save entry** when you are done, or **Cancel**
+paragraphs, and headings, lists and quotes work too. The word count
+shows in full screen. Click **Save entry** when you are done, or **Cancel**
 to leave without saving.
 
 ### Details
@@ -35,8 +35,9 @@ When Details is closed, it shows how many tags the entry has.
 ### Formatting
 
 The bar above the title has buttons for **Bold**, **Italic**, **Heading**,
-**Quote**, **Bulleted list**, **Numbered list** and **Link**. They work on
-the lines you have selected. From the keyboard:
+**Quote**, **Bulleted list**, **Numbered list** and **Link**. **Bold**, **Italic** and
+**Link** wrap the text you have selected; **Heading**, **Quote** and the
+lists work on the lines you have selected. From the keyboard:
 
 - **Ctrl/Cmd+B** for bold
 - **Ctrl/Cmd+I** for italic

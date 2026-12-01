@@ -54,9 +54,9 @@ together before changing it.*
   `internal/platform/help` renders `docs/user`'s Markdown guides to HTML
   once at startup (`help.Load`) and serves the cached result at `/help` and
   `/help/{slug}`. Every help route is public — the guides hold nothing
-  private, and a signed-out visitor is exactly who may need them. It is the
-  only package that imports `github.com/yuin/goldmark`, enforced by
-  `TestGoldmarkIsContained`. A guide change needs a rebuild before it shows
+  private, and a signed-out visitor is exactly who may need them. goldmark is
+  contained to this package and `internal/platform/markdown` (ON Journal's
+  entry rendering), enforced by `TestGoldmarkIsContained`. A guide change needs a rebuild before it shows
   up at `/help`, since the Markdown is compiled into the binary
   (`docs/embed.go`), not read from disk at request time.
 

@@ -57,7 +57,8 @@ on-suite/
 │   │   ├── webfetch/             guarded HTTP client for publisher-controlled URLs: SSRF guard, caps, image sniffing
 │   │   ├── article/              readability extraction, HTML sanitiser, image rewriting
 │   │   ├── favicon/              finds a site's icon URL
-│   │   └── help/                 renders docs/user's guides at /help, /help/{slug}; only importer of goldmark
+│   │   ├── markdown/             renders ON Journal's Markdown safely (goldmark + bluemonday), previews and excerpts
+│   │   └── help/                 renders docs/user's guides at /help, /help/{slug}; with markdown, the only importer of goldmark
 │   ├── ui/                       embedded shell: base.html and platform pages, app.css, fonts, HTMX, icons
 │   │   ├── static/               app.css, htmx.min.js, platform scripts, favicons
 │   │   │   └── fonts/            self-hosted web fonts
