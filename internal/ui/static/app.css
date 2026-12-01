@@ -5705,7 +5705,7 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 }
 .journal-photo-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 	gap: 2px;
 	margin: 0 0 var(--s-4);
 }
