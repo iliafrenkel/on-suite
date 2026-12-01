@@ -5417,6 +5417,139 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .journal-trash-actions { display: flex; gap: var(--s-2); }
 .journal-danger { color: var(--c-danger); }
 
+/* The composer: a paper canvas on the subtle surface, borderless title and
+ * body. The formatting bar is [hidden] until journal.js removes it, then
+ * shows while the form has focus. */
+.journal-composer { max-width: 640px; margin: 0 auto; }
+.journal-compose {
+	background: var(--c-bg-subtle);
+	padding: var(--s-3) var(--s-5) var(--s-4);
+	border-radius: var(--radius);
+	min-height: 60vh;
+}
+.journal-compose-top { display: flex; align-items: center; margin-bottom: var(--s-4); }
+.journal-back { color: var(--c-text-dim); text-decoration: none; font-size: var(--fs-sm); }
+.journal-fs-leave { display: none; }
+.journal-fs-enter, .journal-fs-leave { cursor: pointer; }
+.journal-compose .journal-title-input {
+	width: 100%;
+	border: 0;
+	background: transparent;
+	padding: 0;
+	margin: 0 0 var(--s-1);
+	font-family: var(--font-display);
+	font-size: 30px;
+	font-weight: 500;
+	line-height: 1.2;
+	color: var(--c-text);
+	box-shadow: none;
+}
+.journal-compose .journal-title-input::placeholder { color: var(--c-text-faint); opacity: .7; }
+.journal-compose-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+	margin-bottom: var(--s-4);
+	font-family: var(--font-mono);
+	font-size: 11px;
+	letter-spacing: .06em;
+	color: var(--c-text-faint);
+}
+.journal-details summary {
+	cursor: pointer;
+	list-style: none;
+	font-family: var(--font-body);
+	font-size: 12px;
+	letter-spacing: 0;
+	color: var(--swatch-line);
+}
+.journal-details summary::-webkit-details-marker { display: none; }
+.journal-details[open] summary span { display: none; }
+.journal-details[open] summary::before { content: "Details ▾"; }
+.journal-details[open] { flex: 1 1 100%; order: 3; }
+.journal-details-grid {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: var(--s-2) var(--s-3);
+	align-items: center;
+	margin-top: var(--s-2);
+	padding: var(--s-2) 0;
+	border-top: 1px solid var(--c-border);
+	border-bottom: 1px solid var(--c-border);
+	font-family: var(--font-body);
+	letter-spacing: 0;
+	color: var(--c-text-dim);
+}
+.journal-details-grid input[name="tags"] { width: 100%; max-width: 20rem; }
+.journal-draft { font-family: var(--font-body); font-size: 12px; letter-spacing: 0; }
+.journal-draft[hidden] { display: none; }
+.journal-link-btn {
+	border: 0;
+	background: none;
+	padding: 0;
+	font: inherit;
+	color: var(--swatch-line);
+	text-decoration: underline;
+	cursor: pointer;
+}
+.journal-field-error { color: var(--c-danger); margin: var(--s-1) 0; font-size: var(--fs-sm); }
+.journal-compose .journal-body {
+	display: block;
+	width: 100%;
+	min-height: 150px;
+	border: 0;
+	background: transparent;
+	padding: 0;
+	resize: none;
+	box-shadow: none;
+	font-family: var(--font-body);
+	font-size: 17px;
+	line-height: 1.75;
+	color: var(--c-text);
+}
+.journal-compose .journal-body:focus,
+.journal-compose .journal-title-input:focus { outline: none; }
+.journal-preview { margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px dashed var(--c-border-firm); }
+.journal-compose-bar {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	border-top: 1px solid var(--c-border);
+	margin-top: var(--s-4);
+	padding-top: var(--s-2);
+}
+.journal-compose-bar .journal-preview-btn[hidden] { display: none; }
+.journal-cancel { color: var(--c-text-dim); font-size: var(--fs-sm); margin-right: var(--s-2); text-decoration: none; }
+.journal-fbar { display: none; align-items: center; gap: 2px; padding: 0 0 var(--s-2); margin-bottom: var(--s-3); border-bottom: 1px solid var(--c-border); }
+.journal-compose:focus-within .journal-fbar:not([hidden]) { display: flex; animation: journal-fade 150ms ease-out; }
+.journal-fbar button {
+	border: 0;
+	background: none;
+	padding: 3px 9px;
+	font: 600 13px var(--font-body);
+	color: var(--c-text-dim);
+	cursor: pointer;
+}
+.journal-fbar button:hover,
+.journal-fbar button:focus-visible { color: var(--c-text); }
+@keyframes journal-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+	.journal-compose:focus-within .journal-fbar:not([hidden]) { animation: none; }
+}
+
+/* Full screen: a checkbox state, so it works without JS. As for the Later
+ * reading view, the suite's chrome goes and the page takes the window. */
+body:has(#journal-fs:checked) .shell-bar,
+body:has(#journal-fs:checked) .app-sidebar,
+body:has(#journal-fs:checked) .app-footer { display: none; }
+main:has(#journal-fs:checked) { max-width: none; padding: 0; }
+main:has(#journal-fs:checked) .journal-composer { max-width: none; }
+main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 100vh; padding-inline: max(28px, calc(50% - 320px)); }
+#journal-fs:checked ~ .journal-compose .journal-fs-enter { display: none; }
+#journal-fs:checked ~ .journal-compose .journal-fs-leave { display: inline-flex; }
+#journal-fs:focus-visible ~ .journal-compose .journal-compose-top { outline: 2px solid var(--swatch-line); outline-offset: 2px; }
+
 /* A touch screen has no hover to reveal the faint icons: keep them readable.
  * After the journal base rules, since an earlier hover: none block would lose. */
 @media (hover: none) {
@@ -5431,4 +5564,7 @@ main:has(.books-home) { max-width: none; padding: 0; }
 	.journal-trash-left { grid-column: 1; }
 	.journal-trash-actions { grid-column: 1 / -1; }
 	.journal-read-title { font-size: 1.75rem; }
+	.journal-compose { padding-inline: var(--s-3); }
+	.journal-compose .journal-title-input { font-size: 1.625rem; }
+	.journal-details-grid { grid-template-columns: minmax(0, 1fr); }
 }

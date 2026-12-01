@@ -56,6 +56,11 @@ func (a *App) Mount(r *app.Router, deps app.Deps) {
 	}
 	r.HandleFunc("GET /{$}", a.index)
 	r.HandleFunc("POST /quick", a.quick)
+	r.HandleFunc("GET /new", a.composeNew)
+	r.HandleFunc("POST /new", a.createEntry)
+	r.HandleFunc("GET /edit/{id}", a.composeEdit)
+	r.HandleFunc("POST /edit/{id}", a.updateEntry)
+	r.HandleFunc("POST /preview", a.preview)
 	r.HandleFunc("GET /e/{id}", a.read)
 	r.HandleFunc("POST /trash/{id}", a.trashEntry)
 	r.HandleFunc("POST /restore/{id}", a.restore)

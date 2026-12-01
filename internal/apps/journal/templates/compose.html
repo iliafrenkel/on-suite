@@ -1,0 +1,66 @@
+{{define "head"}}<script src="/journal/journal.js" defer></script>{{end}}
+
+{{define "content"}}
+{{with .Data}}
+<div class="journal-page journal-composer">
+	<input type="checkbox" id="journal-fs" class="visually-hidden">
+	<h1 class="visually-hidden">{{if .ID}}Edit entry{{else}}New entry{{end}}</h1>
+	<form class="journal-compose" method="post" action="{{if .ID}}/journal/edit/{{.ID}}{{else}}/journal/new{{end}}" data-draft-key="{{.DraftKey}}">
+		<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
+		<div class="journal-compose-top">
+			<a class="journal-back" href="{{.CancelURL}}">← {{if .ID}}Entry{{else}}Journal{{end}}</a>
+			<span class="journal-foot-sp"></span>
+			<label for="journal-fs" class="journal-icon-btn journal-fs-enter" aria-label="Full screen" title="Full screen">{{ticon "expand"}}</label>
+			<label for="journal-fs" class="journal-icon-btn journal-fs-leave" aria-label="Leave full screen" title="Leave full screen">{{ticon "collapse"}}</label>
+		</div>
+		<div class="journal-fbar" role="toolbar" aria-label="Formatting" hidden>
+			<button type="button" data-md="bold" aria-label="Bold" title="Bold"><b>B</b></button>
+			<button type="button" data-md="italic" aria-label="Italic" title="Italic"><i>I</i></button>
+			<button type="button" data-md="heading" aria-label="Heading" title="Heading">H</button>
+			<button type="button" data-md="quote" aria-label="Quote" title="Quote">❝</button>
+			<button type="button" data-md="list" aria-label="Bulleted list" title="Bulleted list">•</button>
+			<button type="button" data-md="olist" aria-label="Numbered list" title="Numbered list">1.</button>
+			<button type="button" data-md="link" aria-label="Link" title="Link">Link</button>
+		</div>
+		<label class="visually-hidden" for="journal-title">Title</label>
+		<input type="text" id="journal-title" class="journal-title-input" name="title" value="{{.In.Title}}" placeholder="Title, if you like" maxlength="200" dir="auto" autocomplete="off">
+		{{with .Errors.title}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
+		<div class="journal-compose-meta">
+			<span>{{.MetaLine}}</span>
+			<details class="journal-details"{{if .DetailsOpen}} open{{end}}>
+				<summary><span>Details ▸</span></summary>
+				<div class="journal-details-grid">
+					<label for="journal-date">When</label>
+					<div>
+						<input type="date" id="journal-date" name="date" value="{{.In.Date}}" required>
+						<input type="time" id="journal-time" name="time" value="{{.In.Time}}" required>
+						{{with .Errors.date}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
+						{{with .Errors.time}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
+					</div>
+					<label for="journal-tags">Tags</label>
+					<div>
+						<input type="text" id="journal-tags" name="tags" value="{{.In.Tags}}" list="journal-tag-options" autocomplete="off">
+						<datalist id="journal-tag-options">{{range .TagOptions}}<option value="{{.}}"></option>{{end}}</datalist>
+					</div>
+				</div>
+			</details>
+			<span class="journal-draft" hidden>Draft restored · <button type="button" class="journal-link-btn" data-draft-discard>Discard</button></span>
+		</div>
+		<label class="visually-hidden" for="journal-body">Entry</label>
+		<textarea id="journal-body" class="journal-body" name="body" rows="12" dir="auto" autofocus>{{.In.Body}}</textarea>
+		{{with .Errors.body}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
+		<div id="journal-preview" class="journal-preview" hidden></div>
+		<div class="journal-compose-bar">
+			<button type="button" class="journal-icon-btn journal-preview-btn" aria-label="Preview" title="Preview"
+			        hx-post="/journal/preview" hx-target="#journal-preview" hx-include="closest form" hidden>{{ticon "eye"}}</button>
+			<span class="journal-foot-sp"></span>
+			<a class="journal-cancel" href="{{.CancelURL}}">Cancel</a>
+			<button type="submit" class="primary">Save entry</button>
+		</div>
+	</form>
+</div>
+{{end}}
+{{end}}
+
+{{/* journal-preview answers the Preview button: the body as it will read. */}}
+{{define "journal-preview"}}{{if .Body}}<div class="journal-prose">{{.Body}}</div>{{else}}<p class="journal-empty">Nothing to preview yet.</p>{{end}}{{end}}

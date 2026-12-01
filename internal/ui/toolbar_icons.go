@@ -93,6 +93,15 @@ var toolbarIcons = map[string]template.HTML{
 		<path d="M4 12h4l2 3h4l2-3h4"/>
 		<path d="M4 12l1.5-7h13L20 12v7H4z"/>
 	</svg>`,
+	// "Preview" (ON Journal's composer) and the "Leave full screen" partner of
+	// "expand".
+	"eye": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+		<path d="M2.1 12C2.5 10.5 6 5 12 5s9.5 5.5 9.9 7c-.4 1.5-3.9 7-9.9 7S2.5 13.5 2.1 12z"/>
+		<circle cx="12" cy="12" r="3"/>
+	</svg>`,
+	"collapse": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+		<path d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6"/>
+	</svg>`,
 	"eye-off": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
 		<path d="M3 3l18 18"/>
 		<path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6 0 9.5 5.5 9.9 7a11.6 11.6 0 0 1-3.1 4.3M6.5 6.6C3.9 8.2 2.4 11 2.1 12c.3 1 1.5 3.1 3.5 4.8A10.4 10.4 0 0 0 12 19c1 0 1.9-.1 2.8-.4"/>

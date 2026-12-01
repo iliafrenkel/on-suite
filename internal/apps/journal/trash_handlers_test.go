@@ -183,7 +183,7 @@ func TestPostFormsCarryTheCSRFToken(t *testing.T) {
 	if err := s.Store.Trash(t.Context(), s.Alice.User.ID, gone.ID); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{"/journal/", "/journal/?trashed=" + idStr(gone.ID), "/journal/e/" + idStr(live.ID), "/journal/trash"} {
+	for _, p := range []string{"/journal/", "/journal/?trashed=" + idStr(gone.ID), "/journal/e/" + idStr(live.ID), "/journal/trash", "/journal/new", "/journal/edit/" + idStr(live.ID)} {
 		doc := s.Get(t, s.Alice, p)
 		forms := doc.QueryAll(`form[method="post"]`)
 		if len(forms) == 0 {
@@ -197,6 +197,27 @@ func TestPostFormsCarryTheCSRFToken(t *testing.T) {
 			if v, _ := htmlassert.Attr(in, "value"); v == "" {
 				t.Errorf("%s: a csrf_token input is empty", p)
 			}
+		}
+	}
+}
+
+// A refused composer re-renders with its form, and the form still needs a token.
+func TestComposerReRenderCarriesTheCSRFToken(t *testing.T) {
+	s := newServer(t)
+	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "", "Live.")
+	for _, p := range []string{"/journal/new", "/journal/edit/" + idStr(e.ID)} {
+		rec := s.Post(t, s.Alice, p, url.Values{"body": {" "}, "date": {"2026-12-01"}, "time": {"07:42"}})
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("%s = %d, want 422", p, rec.Code)
+		}
+		doc := htmlassert.Parse(t, rec.Body.String())
+		for _, in := range doc.QueryAll(`input[name="csrf_token"]`) {
+			if v, _ := htmlassert.Attr(in, "value"); v == "" {
+				t.Errorf("%s: a csrf_token input is empty", p)
+			}
+		}
+		if len(doc.QueryAll(`form.journal-compose input[name="csrf_token"]`)) != 1 {
+			t.Errorf("%s: the composer form lacks its csrf input", p)
 		}
 	}
 }
