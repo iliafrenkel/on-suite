@@ -50,8 +50,8 @@ smaller copy of each photo, at most 2048 pixels on the long side and about
 1 MB. The original isn't kept, and the location and camera details inside
 the file are removed from the stored image.
 
-When a photo carries the date it was taken, or where, the composer offers
-**Photo has date & place — Apply**. It sets the entry's date and time and
+When a JPEG photo carries the date it was taken, or where, the composer
+offers **Photo has date & place — Apply**. It sets the entry's date and time and
 its coordinates; it doesn't fill in the place name.
 
 In **Quick capture**, the image icon attaches one photo to the note.
@@ -113,9 +113,8 @@ An entry with photos appears as a card with a thumbnail.
 Click an entry's time to open it in the reading view. One photo shows
 large, with its caption; several show as a grid. Click or tap any photo to
 see it full size, and press **Esc** or the close button to close it. In the
-reading view, the pencil
-icon (**Edit**) opens the composer, and the bin icon (**Move to trash**)
-removes the entry.
+reading view, the pencil icon (**Edit**) opens the composer, and the bin
+icon (**Move to trash**) removes the entry.
 
 ## Tags and search
 
