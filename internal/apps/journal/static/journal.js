@@ -120,10 +120,10 @@
 		return d;
 	}
 
-	// setField puts a saved value back. A radio group is a RadioNodeList whose
+	// restoreField puts a saved value back. A radio group is a RadioNodeList whose
 	// value setter checks the matching radio but, for "", checks nothing and
 	// clears nothing: so the group is cleared by hand.
-	function setField(el, value) {
+	function restoreField(el, value) {
 		if (typeof RadioNodeList !== "undefined" && el instanceof RadioNodeList) {
 			var picked = "";
 			Array.prototype.forEach.call(el, function (r) {
@@ -205,7 +205,7 @@
 			});
 			if (differs) {
 				DRAFT_KEYS.forEach(function (k) {
-					if (f[k] && typeof d[k] === "string") setField(f[k], d[k]);
+					if (f[k] && typeof d[k] === "string") restoreField(f[k], d[k]);
 				});
 				showCoords(form);
 				if (notice) notice.hidden = false;
