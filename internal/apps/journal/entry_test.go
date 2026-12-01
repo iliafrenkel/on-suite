@@ -1,0 +1,128 @@
+package journal
+
+import (
+	"errors"
+	"strings"
+	"testing"
+	"time"
+)
+
+func melbourne(t *testing.T) *time.Location {
+	t.Helper()
+	loc, err := time.LoadLocation("Australia/Melbourne")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return loc
+}
+
+func TestParseUsesTheLocalDay(t *testing.T) {
+	loc := melbourne(t)
+	got, err := EntryInput{Body: "x", Date: "2026-12-01", Time: "00:10"}.Parse(loc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := time.Date(2026, 11, 30, 13, 10, 0, 0, time.UTC); !got.At.Equal(want) || got.At.Location() != time.UTC {
+		t.Errorf("At = %v, want %v in UTC", got.At, want)
+	}
+	if got.Date != "2026-12-01" {
+		t.Errorf("Date = %q", got.Date)
+	}
+	late, err := EntryInput{Body: "x", Date: "2026-12-01", Time: "23:50"}.Parse(loc)
+	if err != nil || late.Date != "2026-12-01" {
+		t.Errorf("late = %+v, %v", late, err)
+	}
+}
+
+func TestEntryDateFollowsTheLocation(t *testing.T) {
+	at := time.Date(2026, 11, 30, 13, 10, 0, 0, time.UTC)
+	if got := entryDate(at, melbourne(t)); got != "2026-12-01" {
+		t.Errorf("Melbourne = %q", got)
+	}
+	if got := entryDate(at, time.UTC); got != "2026-11-30" {
+		t.Errorf("UTC = %q", got)
+	}
+}
+
+func TestParseRejects(t *testing.T) {
+	loc := melbourne(t)
+	ok := EntryInput{Body: "x", Date: "2026-12-01", Time: "10:00"}
+	cases := []struct {
+		name, field string
+		mod         func(*EntryInput)
+	}{
+		{"empty body", "body", func(in *EntryInput) { in.Body = "" }},
+		{"blank body", "body", func(in *EntryInput) { in.Body = " \n\t " }},
+		{"long title", "title", func(in *EntryInput) { in.Title = strings.Repeat("a", 201) }},
+		{"long body", "body", func(in *EntryInput) { in.Body = strings.Repeat("a", 100001) }},
+		{"impossible date", "date", func(in *EntryInput) { in.Date = "2026-02-30" }},
+		{"junk date", "date", func(in *EntryInput) { in.Date = "nope" }},
+		{"empty date", "date", func(in *EntryInput) { in.Date = "" }},
+		{"bad time", "time", func(in *EntryInput) { in.Time = "25:00" }},
+		{"empty time", "time", func(in *EntryInput) { in.Time = "" }},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			in := ok
+			c.mod(&in)
+			_, err := in.Parse(loc)
+			if !errors.Is(err, ErrInvalid) {
+				t.Fatalf("err = %v, want ErrInvalid", err)
+			}
+			var ve *ValidationError
+			if !errors.As(err, &ve) || ve.Fields[c.field] == "" {
+				t.Errorf("Fields = %v, want %q", ve, c.field)
+			}
+		})
+	}
+	t.Run("all at once", func(t *testing.T) {
+		_, err := EntryInput{Title: strings.Repeat("a", 201), Date: "x", Time: "y"}.Parse(loc)
+		var ve *ValidationError
+		if !errors.As(err, &ve) || len(ve.Fields) != 4 {
+			t.Errorf("Fields = %v, want all four", ve)
+		}
+	})
+	t.Run("exact limits pass", func(t *testing.T) {
+		in := ok
+		in.Title = strings.Repeat("é", 200)
+		in.Body = strings.Repeat("é", 100000)
+		if _, err := in.Parse(loc); err != nil {
+			t.Errorf("err = %v", err)
+		}
+	})
+}
+
+func TestNormalize(t *testing.T) {
+	got := EntryInput{Title: "  T  ", Body: "\r\n a\r\n\r\nb \r\n"}.Normalize()
+	if got.Title != "T" || got.Body != "a\n\nb" {
+		t.Errorf("got %q %q", got.Title, got.Body)
+	}
+}
+
+func TestParseCountsWords(t *testing.T) {
+	got, err := EntryInput{Body: "one two\nthree", Date: "2026-12-01", Time: "10:00", Tags: "#A, b"}.Parse(time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Words != 3 {
+		t.Errorf("Words = %d", got.Words)
+	}
+	if len(got.Tags) != 2 || got.Tags[0] != "a" {
+		t.Errorf("Tags = %v", got.Tags)
+	}
+}
+
+func TestIsShort(t *testing.T) {
+	if !isShort("", strings.Repeat("a", 400)) {
+		t.Error("400 runes should be short")
+	}
+	if isShort("", strings.Repeat("a", 401)) {
+		t.Error("401 runes should not be short")
+	}
+	if isShort("T", "hi") {
+		t.Error("titled entry should not be short")
+	}
+	if !isShort("", strings.Repeat("ש", 400)) {
+		t.Error("400 Hebrew runes should be short")
+	}
+}
