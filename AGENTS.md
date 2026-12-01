@@ -251,7 +251,9 @@ labels — the title prefix covers that.
   (contained to `internal/platform/oauth`, enforced by
   `TestOAuthLibraryIsContained`) plus `github.com/modelcontextprotocol/go-sdk`
   and `github.com/google/jsonschema-go` (contained to
-  `internal/platform/mcp`, enforced by `TestMCPSDKIsContained`)); adding a
+  `internal/platform/mcp`, enforced by `TestMCPSDKIsContained`) and, for ON
+  Journal, `golang.org/x/image` (contained to `internal/apps/journal/photo.go`,
+  enforced by `TestXImageIsContained`)); adding a
   new one is a spec change, not just an implementation detail.
 - Migrations are forward-only — no down migrations.
 - This is a personal project with an opinionated design — open an issue or

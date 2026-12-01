@@ -458,6 +458,18 @@ func TestFSRSIsContained(t *testing.T) {
 	}
 }
 
+// TestXImageIsContained: golang.org/x/image decodes WebP uploads for ON
+// Journal's photo processing (spec
+// docs/superpowers/specs/2026-12-01-on-journal-design.md §5.1) and stays
+// behind that one file; a second importer is a new decision.
+func TestXImageIsContained(t *testing.T) {
+	importers := importersOf(t, "golang.org/x/image")
+	want := []string{"internal/apps/journal/photo.go"}
+	if !slices.Equal(importers, want) {
+		t.Errorf("golang.org/x/image is imported by %v, want only %v", importers, want)
+	}
+}
+
 // TestGoldmarkIsContained: goldmark was accepted for in-app help only
 // (#309); ON Journal's entries are the second, deliberate importer (spec
 // docs/superpowers/specs/2026-12-01-on-journal-design.md §4.2). A third is a

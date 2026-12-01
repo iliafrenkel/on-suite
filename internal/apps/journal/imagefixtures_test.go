@@ -3,9 +3,12 @@ package journal_test
 import (
 	"bytes"
 	"encoding/binary"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
+	"image/png"
+	"math/rand"
 	"testing"
 )
 
@@ -185,4 +188,66 @@ func withExif(t testing.TB, jpegData []byte, e exifSpec) []byte {
 	out := append([]byte{}, jpegData[:2]...)
 	out = append(out, seg...)
 	return append(out, jpegData[2:]...)
+}
+
+// noisePNG returns a w x h opaque PNG of random colour blocks.
+func noisePNG(t testing.TB, w, h int) []byte {
+	t.Helper()
+	// Random 16x16 blocks: still noisy for JPEG, but PNG shrinks it enough to
+	// keep a 4000x3000 fixture under the 20 MB upload cap.
+	rng := rand.New(rand.NewSource(1))
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for by := 0; by < h; by += 16 {
+		for bx := 0; bx < w; bx += 16 {
+			c := color.RGBA{R: uint8(rng.Intn(256)), G: uint8(rng.Intn(256)), B: uint8(rng.Intn(256)), A: 255}
+			for y := by; y < min(by+16, h); y++ {
+				for x := bx; x < min(bx+16, w); x++ {
+					img.SetRGBA(x, y, c)
+				}
+			}
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// noiseRGBA returns a w x h opaque image of random pixels (fixed seed).
+func noiseRGBA(w, h int) *image.RGBA {
+	rng := rand.New(rand.NewSource(1))
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	rng.Read(img.Pix)
+	for i := 3; i < len(img.Pix); i += 4 {
+		img.Pix[i] = 255
+	}
+	return img
+}
+
+// transparentPNG returns a fully transparent w x h PNG.
+func transparentPNG(t testing.TB, w, h int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, w, h))); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// hugePNGHeader returns a PNG signature plus an IHDR claiming w x h pixels
+// (with a correct CRC) and nothing else.
+func hugePNGHeader(t testing.TB, w, h int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	buf.Write([]byte("\x89PNG\r\n\x1a\n"))
+	ihdr := make([]byte, 0, 17)
+	ihdr = append(ihdr, "IHDR"...)
+	ihdr = binary.BigEndian.AppendUint32(ihdr, uint32(w))
+	ihdr = binary.BigEndian.AppendUint32(ihdr, uint32(h))
+	ihdr = append(ihdr, 8, 2, 0, 0, 0) // 8-bit RGB, no interlace
+	binary.Write(&buf, binary.BigEndian, uint32(13))
+	buf.Write(ihdr)
+	binary.Write(&buf, binary.BigEndian, crc32.ChecksumIEEE(ihdr))
+	return buf.Bytes()
 }
