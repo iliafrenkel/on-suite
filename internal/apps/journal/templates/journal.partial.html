@@ -1,4 +1,6 @@
 {{/* ON Journal's shared blocks. */}}
+{{/* journal-head takes a dict: Filters, the timeline's view (nil on pages
+     without the search and tag filter). */}}
 {{define "journal-head"}}
 <div class="journal-head">
 	<h1><span class="journal-badge {{appColor "journal"}}">{{icon "journal"}}</span>Journal</h1>
@@ -6,6 +8,7 @@
 </div>
 <nav class="journal-subnav" aria-label="Journal">
 	<a href="/journal/" aria-current="page">Journal</a>
+	{{with .Filters}}{{template "journal-filters" .}}{{end}}
 	<details class="journal-menu">
 		<summary aria-label="More" title="More">⋯</summary>
 		<div class="journal-menu-panel stack">
@@ -35,8 +38,8 @@
 </form>
 {{end}}
 
-{{/* journal-filters is the search box and tag filter. They live outside
-     #journal-stream so a swap never replaces the box being typed in. */}}
+{{/* journal-filters is the search box and tag filter, right-aligned in the
+     sub-nav. They live outside #journal-stream so a swap never replaces the box being typed in. */}}
 {{define "journal-filters"}}
 <form class="journal-filters" method="get" action="/journal/" role="search">
 	<label class="visually-hidden" for="journal-q">Search entries</label>
@@ -93,7 +96,7 @@
 	{{if .Short}}
 	<div class="journal-prose">{{.Body}}</div>
 	{{else}}
-	{{if .Title}}<h3 class="journal-title">{{.Title}}</h3>{{end}}
+	{{if .Title}}<h3 class="journal-title" dir="auto">{{.Title}}</h3>{{end}}
 	<p class="journal-excerpt" dir="auto">{{.Excerpt}}</p>
 	<a class="journal-read" href="/journal/e/{{.ID}}">Read entry →</a>
 	{{end}}

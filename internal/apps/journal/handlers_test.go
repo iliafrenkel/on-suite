@@ -171,6 +171,13 @@ func TestTimelineFilters(t *testing.T) {
 	if cards(doc) != 1 || !strings.Contains(doc.Text(), "Finished a novel.") {
 		t.Errorf("tag=reading: cards = %d", cards(doc))
 	}
+	if _, sel := htmlassert.Attr(doc.MustHave(`select[name="tag"] option[selected]`), "selected"); !sel {
+		t.Error("reading not selected")
+	}
+	if htmlassert.Text(doc.MustHave(`select[name="tag"] option[selected]`)) != "reading" {
+		t.Error("selected option is not reading")
+	}
+	doc.MustHave(".journal-subnav .journal-filters")
 	var opts []string
 	for _, o := range doc.QueryAll(`select[name="tag"] option`) {
 		v, _ := htmlassert.Attr(o, "value")
