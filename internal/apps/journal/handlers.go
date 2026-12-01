@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/iliafrenkel/on-suite/internal/platform/web"
 )
@@ -33,8 +35,6 @@ func (a *App) pathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 
 // fail maps a store error to its response: someone else's row is a 404,
 // bad input a 400, anything else a logged 500.
-//
-//lint:ignore U1000 first called by the entry routes (J1, Task 3)
 func (a *App) fail(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, ErrNotFound):
@@ -46,17 +46,130 @@ func (a *App) fail(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
-// indexView is the timeline page's data. Later tasks add the entries.
-type indexView struct{}
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+// today is the local day by the store clock.
+func (a *App) today() string { return a.store.Now().In(time.Local).Format("2006-01-02") }
+
+// timeline builds the timeline's data for the signed-in user: one page of
+// entries under the filters, the tags to filter by and, when the redirect
+// from Move to trash names one, the entry to offer Undo for.
+func (a *App) timeline(r *http.Request, userID int64, f ListFilter, prevDate string) (indexView, error) {
+	ctx := r.Context()
+	entries, more, err := a.store.List(ctx, userID, f)
+	if err != nil {
+		return indexView{}, err
+	}
+	tags, err := a.store.Tags(ctx, userID)
+	if err != nil {
+		return indexView{}, err
+	}
+	v := indexView{Q: f.Q, Tag: f.Tag, Tags: tags, Filtered: f.Q != "" || f.Tag != "",
+		Months: groupTimeline(entries, prevDate, a.today())}
+	if more {
+		v.OlderURL = olderURL(f.Q, f.Tag, entries[len(entries)-1])
+	}
+	return v, nil
+}
+
+func (a *App) renderIndex(w http.ResponseWriter, r *http.Request, status int, v indexView) {
+	page := a.deps.Page(r, "ON Journal")
+	v.Title, v.Shell = page.Title, page.Shell
+	page.Data = v
+	if err := a.deps.Render.Page(w, status, "journal/index", page); err != nil {
+		a.deps.Errors.Internal(w, r, err)
+	}
+}
 
 // index is the timeline (spec §5).
 func (a *App) index(w http.ResponseWriter, r *http.Request) {
-	if _, ok := a.userID(w, r); !ok {
+	userID, ok := a.userID(w, r)
+	if !ok {
 		return
 	}
-	page := a.deps.Page(r, "Journal")
-	page.Data = indexView{}
-	if err := a.deps.Render.Page(w, http.StatusOK, "journal/index", page); err != nil {
+	qs := r.URL.Query()
+	f := ListFilter{Q: strings.TrimSpace(qs.Get("q")), Tag: strings.TrimSpace(qs.Get("tag"))}
+	f.Before, _ = strconv.ParseInt(qs.Get("before"), 10, 64)
+	prev := ""
+	if f.Before > 0 {
+		prev = qs.Get("day")
+	}
+	v, err := a.timeline(r, userID, f, prev)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	if id, err := strconv.ParseInt(qs.Get("trashed"), 10, 64); err == nil && id > 0 {
+		if _, err := a.store.TrashedEntry(r.Context(), userID, id); err == nil {
+			v.Trashed = id
+		} else if !errors.Is(err, ErrNotFound) {
+			a.fail(w, r, err)
+			return
+		}
+	}
+	a.renderIndex(w, r, http.StatusOK, v)
+}
+
+// quick saves a one-line moment from the timeline: no title, no tags, dated
+// now. Without JS it redirects back; with htmx it swaps the stream and
+// resets the form out of band.
+func (a *App) quick(w http.ResponseWriter, r *http.Request) {
+	userID, ok := a.userID(w, r)
+	if !ok {
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		a.deps.Errors.Status(w, r, http.StatusBadRequest)
+		return
+	}
+	now := a.store.Now().In(time.Local)
+	body := r.PostFormValue("body")
+	f, err := EntryInput{Body: body, Date: now.Format("2006-01-02"), Time: now.Format("15:04")}.Parse(time.Local)
+	if err == nil {
+		_, err = a.store.Create(r.Context(), userID, f)
+	}
+	var verr *ValidationError
+	if errors.As(err, &verr) {
+		if web.IsHTMX(r) {
+			a.deps.Errors.Status(w, r, http.StatusUnprocessableEntity)
+			return
+		}
+		v, terr := a.timeline(r, userID, ListFilter{}, "")
+		if terr != nil {
+			a.fail(w, r, terr)
+			return
+		}
+		v.Error, v.Draft = firstMessage(verr.Fields), body
+		a.renderIndex(w, r, http.StatusUnprocessableEntity, v)
+		return
+	}
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	if !web.IsHTMX(r) {
+		http.Redirect(w, r, "/journal/", http.StatusSeeOther)
+		return
+	}
+	v, err := a.timeline(r, userID, ListFilter{}, "")
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	page := a.deps.Page(r, "ON Journal")
+	v.Title, v.Shell, v.OOB = page.Title, page.Shell, true
+	if err := a.deps.Render.Fragment(w, http.StatusOK, "journal/index", "journal-quick-swap", v); err != nil {
 		a.deps.Errors.Internal(w, r, err)
 	}
+}
+
+// firstMessage is the message of the first field that has one, in the order
+// a person reads the form.
+func firstMessage(errs FieldErrors) string {
+	for _, k := range []string{"body", "title", "date", "time"} {
+		if m := errs[k]; m != "" {
+			return m
+		}
+	}
+	return "Write something first."
 }

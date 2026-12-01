@@ -1,5 +1,4 @@
-{{/* ON Journal's shared blocks. The timeline's blocks arrive with the
-     timeline (J1, Task 3). */}}
+{{/* ON Journal's shared blocks. */}}
 {{define "journal-head"}}
 <div class="journal-head">
 	<h1><span class="journal-badge {{appColor "journal"}}">{{icon "journal"}}</span>Journal</h1>
@@ -14,4 +13,90 @@
 		</div>
 	</details>
 </nav>
+{{end}}
+
+{{/* journal-quick-swap answers a quick capture over htmx: the new stream,
+     and the form again out of band so its textarea is empty. */}}
+{{define "journal-quick-swap"}}{{template "journal-stream" .}}{{template "journal-quick" .}}{{end}}
+
+{{/* journal-quick is the always-there capture box (spec §3.3). It is the
+     one input that does swap itself, on purpose: saving clears it. */}}
+{{define "journal-quick"}}
+<form class="journal-quick" id="journal-quick" method="post" action="/journal/quick"
+      hx-post="/journal/quick" hx-target="#journal-stream" hx-swap="outerHTML"{{if .OOB}} hx-swap-oob="true"{{end}}>
+	<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
+	<label class="visually-hidden" for="journal-quick-body">Write a moment</label>
+	<textarea id="journal-quick-body" name="body" rows="3" placeholder="Write a moment…" required>{{.Draft}}</textarea>
+	{{if .Error}}<p class="journal-error" role="alert">{{.Error}}</p>{{end}}
+	<div class="journal-quick-foot">
+		<a href="/journal/new">Open full editor →</a>
+		<button type="submit" class="quiet">Save</button>
+	</div>
+</form>
+{{end}}
+
+{{/* journal-filters is the search box and tag filter. They live outside
+     #journal-stream so a swap never replaces the box being typed in. */}}
+{{define "journal-filters"}}
+<form class="journal-filters" method="get" action="/journal/" role="search">
+	<label class="visually-hidden" for="journal-q">Search entries</label>
+	<input type="search" id="journal-q" name="q" value="{{.Q}}" placeholder="Search entries…"
+	       hx-get="/journal/" hx-trigger="input changed delay:300ms, search"
+	       hx-include="closest form" hx-target="#journal-stream" hx-select="#journal-stream"
+	       hx-swap="outerHTML" hx-push-url="true">
+	<label class="visually-hidden" for="journal-tag">Filter by tag</label>
+	<select id="journal-tag" name="tag"
+	        hx-get="/journal/" hx-trigger="change"
+	        hx-include="closest form" hx-target="#journal-stream" hx-select="#journal-stream"
+	        hx-swap="outerHTML" hx-push-url="true">
+		<option value="">All tags ▾</option>
+		{{$tag := .Tag}}
+		{{range .Tags}}<option value="{{.}}"{{if eq . $tag}} selected{{end}}>{{.}}</option>{{end}}
+	</select>
+	<noscript><button type="submit">Search</button></noscript>
+</form>
+{{end}}
+
+{{/* journal-stream is the groups and the Older entries control: the part
+     the filters, quick capture and paging swap. */}}
+{{define "journal-stream"}}
+<div class="journal-stream" id="journal-stream">
+	{{range .Months}}
+	<section class="journal-month">
+		{{if not .Continued}}<h2 class="journal-kicker">{{.Label}}</h2>{{end}}
+		{{range .Days}}
+		<div class="journal-day">
+			{{if .Continued}}<div class="journal-dm"></div>{{else}}<div class="journal-dm{{if .Today}} journal-today{{end}}">{{.Weekday}}<b>{{.Day}}</b></div>{{end}}
+			<div class="journal-cards">
+				{{range .Cards}}{{template "journal-card" .}}{{end}}
+			</div>
+		</div>
+		{{end}}
+	</section>
+	{{else}}
+	<p class="journal-empty">{{if .Filtered}}No entries match.{{else}}Nothing written yet. Write a moment above, or open the full editor.{{end}}</p>
+	{{end}}
+	{{if .OlderURL}}
+	<div class="journal-older-wrap">
+		<a class="journal-older" href="{{.OlderURL}}" hx-get="{{.OlderURL}}"
+		   hx-target="closest .journal-older-wrap" hx-select="#journal-stream > *" hx-swap="outerHTML">Older entries</a>
+	</div>
+	{{end}}
+</div>
+{{end}}
+
+{{/* journal-card is one entry: short ones in full, others a title and an
+     excerpt. */}}
+{{define "journal-card"}}
+<article class="journal-card{{if .Short}} journal-card-short{{end}}">
+	<div class="journal-meta"><span>{{.Time}}</span></div>
+	{{if .Short}}
+	<div class="journal-prose">{{.Body}}</div>
+	{{else}}
+	{{if .Title}}<h3 class="journal-title">{{.Title}}</h3>{{end}}
+	<p class="journal-excerpt" dir="auto">{{.Excerpt}}</p>
+	<a class="journal-read" href="/journal/e/{{.ID}}">Read entry →</a>
+	{{end}}
+	{{if .Tags}}<ul class="journal-tags">{{range .Tags}}<li><a class="journal-tag" href="/journal/?tag={{urlquery .}}">{{.}}</a></li>{{end}}</ul>{{end}}
+</article>
 {{end}}

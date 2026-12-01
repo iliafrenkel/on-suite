@@ -3,16 +3,19 @@
 {{define "content"}}
 <div class="journal-page stack">
 	{{template "journal-head" .}}
-	{{/* Quick capture (spec §5): its handler arrives with Task 7. */}}
-	<form class="journal-quick" method="post" action="/journal/quick" hx-post="/journal/quick">
-		<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
-		<label class="visually-hidden" for="journal-quick-body">Write a moment</label>
-		<textarea id="journal-quick-body" name="body" rows="3" placeholder="Write a moment…" required></textarea>
-		<div class="journal-quick-foot">
-			<a href="/journal/new">Open full editor →</a>
-			<button type="submit" class="primary">Save</button>
-		</div>
-	</form>
-	<p class="journal-empty">Nothing written yet. Write a moment above, or open the full editor.</p>
+	{{with .Data}}
+	{{if .Trashed}}
+	<div class="journal-notice" role="status">
+		<span>Entry moved to trash</span>
+		<form method="post" action="/journal/restore/{{.Trashed}}">
+			<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
+			<button type="submit" class="quiet">Undo</button>
+		</form>
+	</div>
+	{{end}}
+	{{template "journal-quick" .}}
+	{{template "journal-filters" .}}
+	{{template "journal-stream" .}}
+	{{end}}
 </div>
 {{end}}

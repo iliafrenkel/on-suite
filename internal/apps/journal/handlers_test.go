@@ -1,12 +1,18 @@
 package journal_test
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/iliafrenkel/on-suite/internal/apps/journal"
 	"github.com/iliafrenkel/on-suite/internal/apptest"
+	"github.com/iliafrenkel/on-suite/internal/htmlassert"
 )
 
 type server = apptest.Server[*journal.Store]
@@ -30,5 +36,221 @@ func TestIndexShowsTheEmptyState(t *testing.T) {
 	doc := s.Get(t, s.Alice, "/journal/")
 	for _, sel := range []string{".journal-page", ".journal-empty", "form.journal-quick", `a[href="/journal/new"]`} {
 		doc.MustHave(sel)
+	}
+}
+
+// write saves an entry for user at a local wall-clock time.
+func write(t *testing.T, s *server, user int64, at time.Time, title, body string, tags ...string) journal.Entry {
+	t.Helper()
+	e, err := s.Store.Create(context.Background(), user, journal.EntryFields{
+		Title: title, Body: body, At: at.UTC(), Date: at.In(time.Local).Format("2006-01-02"), Tags: tags, Words: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+func localAt(y int, mo time.Month, d, h, m int) time.Time {
+	return time.Date(y, mo, d, h, m, 0, 0, time.Local)
+}
+
+func cards(doc *htmlassert.Doc) int { return len(doc.QueryAll(".journal-card")) }
+
+func TestTimelineShowsEntries(t *testing.T) {
+	s := newServer(t)
+	short := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "", "Pillow fort.")
+	long := write(t, s, s.Alice.User.ID, localAt(2026, 11, 28, 16, 5), "A day by the sea", strings.Repeat("crab ", 100))
+	write(t, s, s.Bob.User.ID, localAt(2026, 12, 1, 8, 0), "", "Bob's secret.")
+
+	doc := s.Get(t, s.Alice, "/journal/")
+	if got := cards(doc); got != 2 {
+		t.Errorf("cards = %d, want 2", got)
+	}
+	doc.MustNotHave(".journal-empty")
+	if !strings.Contains(doc.Text(), "DECEMBER 2026") || !strings.Contains(doc.Text(), "NOVEMBER 2026") {
+		t.Error("month kickers missing")
+	}
+	if strings.Contains(doc.Text(), "Bob's secret.") {
+		t.Error("another user's entry shown")
+	}
+	n := doc.MustHave(fmt.Sprintf(`a[href="/journal/e/%d"]`, long.ID))
+	if got := htmlassert.Text(n); got != "Read entry →" {
+		t.Errorf("long entry link = %q", got)
+	}
+	doc.MustNotHave(fmt.Sprintf(`a[href="/journal/e/%d"]`, short.ID))
+}
+
+func TestQuickCaptureNoJS(t *testing.T) {
+	s := newServer(t)
+	now := time.Date(2026, 12, 1, 3, 4, 59, 0, time.UTC) // 14:04 in Melbourne
+	s.Clock.Set(now)
+	s.Submit(t, s.Alice, "/journal/quick", url.Values{"body": {"Lunch by the river."}}, "/journal/")
+
+	if !strings.Contains(s.Get(t, s.Alice, "/journal/").Text(), "Lunch by the river.") {
+		t.Error("timeline lacks the new entry")
+	}
+	list, _, err := s.Store.List(context.Background(), s.Alice.User.ID, journal.ListFilter{})
+	if err != nil || len(list) != 1 {
+		t.Fatalf("list = %v, %v", list, err)
+	}
+	want := now.In(time.Local).Truncate(time.Minute)
+	if !list[0].At.Equal(want) {
+		t.Errorf("At = %v, want %v", list[0].At, want)
+	}
+	if list[0].Date != now.In(time.Local).Format("2006-01-02") {
+		t.Errorf("Date = %q", list[0].Date)
+	}
+}
+
+func TestQuickCaptureHTMX(t *testing.T) {
+	s := newServer(t)
+	s.Clock.Set(time.Date(2026, 12, 1, 3, 4, 0, 0, time.UTC))
+	write(t, s, s.Alice.User.ID, localAt(2026, 11, 20, 9, 0), "", "Older one.")
+
+	rec := s.PostHX(t, s.Alice, "/journal/quick", url.Values{"body": {"Fresh thought."}})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	doc := htmlassert.Parse(t, rec.Body.String())
+	doc.MustHave("#journal-stream")
+	first := doc.MustHave(".journal-card")
+	if !strings.Contains(htmlassert.Text(first), "Fresh thought.") {
+		t.Errorf("first card = %q", htmlassert.Text(first))
+	}
+	form := doc.MustHave("form.journal-quick")
+	if v, _ := htmlassert.Attr(form, "hx-swap-oob"); v == "" {
+		t.Error("quick form is not out of band")
+	}
+	ta := doc.MustHave("form.journal-quick textarea")
+	if got := strings.TrimSpace(htmlassert.Text(ta)); got != "" {
+		t.Errorf("textarea = %q, want empty", got)
+	}
+}
+
+func TestQuickCaptureRejectsEmpty(t *testing.T) {
+	s := newServer(t)
+	rec := s.PostHX(t, s.Alice, "/journal/quick", url.Values{"body": {"   "}})
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("htmx status = %d, want 422", rec.Code)
+	}
+	rec = s.Post(t, s.Alice, "/journal/quick", url.Values{"body": {"   "}})
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("plain status = %d, want 422", rec.Code)
+	}
+	doc := htmlassert.Parse(t, rec.Body.String())
+	if got := htmlassert.Text(doc.MustHave(".journal-error")); got != "Write something first." {
+		t.Errorf("error = %q", got)
+	}
+	doc.MustHave("form.journal-quick")
+	list, _, _ := s.Store.List(context.Background(), s.Alice.User.ID, journal.ListFilter{})
+	if len(list) != 0 {
+		t.Errorf("entries = %d, want 0", len(list))
+	}
+}
+
+func TestTimelineFilters(t *testing.T) {
+	s := newServer(t)
+	a := s.Alice.User.ID
+	write(t, s, a, localAt(2026, 12, 1, 7, 0), "", "Lunch by the river.", "walks")
+	write(t, s, a, localAt(2026, 11, 30, 7, 0), "", "Finished a novel.", "reading")
+	gone := write(t, s, a, localAt(2026, 11, 29, 7, 0), "", "Old plan.", "secret")
+	if err := s.Store.Trash(context.Background(), a, gone.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	doc := s.Get(t, s.Alice, "/journal/?q=river")
+	if cards(doc) != 1 || !strings.Contains(doc.Text(), "Lunch by the river.") {
+		t.Errorf("q=river: cards = %d", cards(doc))
+	}
+	if v, _ := htmlassert.Attr(doc.MustHave(`input[name="q"]`), "value"); v != "river" {
+		t.Errorf("search value = %q", v)
+	}
+
+	doc = s.Get(t, s.Alice, "/journal/?tag=reading")
+	if cards(doc) != 1 || !strings.Contains(doc.Text(), "Finished a novel.") {
+		t.Errorf("tag=reading: cards = %d", cards(doc))
+	}
+	var opts []string
+	for _, o := range doc.QueryAll(`select[name="tag"] option`) {
+		v, _ := htmlassert.Attr(o, "value")
+		opts = append(opts, v)
+	}
+	if strings.Join(opts, ",") != ",reading,walks" {
+		t.Errorf("tag options = %v, want live tags only", opts)
+	}
+
+	doc = s.Get(t, s.Alice, "/journal/?tag=secret")
+	doc.MustHave(".journal-empty")
+	if cards(doc) != 0 {
+		t.Error("cards for a trashed-only tag")
+	}
+}
+
+func TestOlderEntriesPage(t *testing.T) {
+	s := newServer(t)
+	base := localAt(2026, 10, 1, 9, 0)
+	var ids []int64 // newest first
+	for i := 0; i < 35; i++ {
+		e := write(t, s, s.Alice.User.ID, base.Add(time.Duration(34-i)*24*time.Hour), "", fmt.Sprintf("entry %d", i), "x")
+		ids = append(ids, e.ID)
+	}
+	doc := s.Get(t, s.Alice, "/journal/?tag=x")
+	if got := cards(doc); got != 30 {
+		t.Fatalf("first page cards = %d, want 30", got)
+	}
+	link := doc.MustHave("a.journal-older")
+	href, _ := htmlassert.Attr(link, "href")
+	hx, _ := htmlassert.Attr(link, "hx-get")
+	if href != hx {
+		t.Errorf("href %q != hx-get %q", href, hx)
+	}
+	if htmlassert.Text(link) != "Older entries" {
+		t.Errorf("link text = %q", htmlassert.Text(link))
+	}
+	u, err := url.Parse(href)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	last := ids[29]
+	lastDate := base.Add(time.Duration(34-29) * 24 * time.Hour).Format("2006-01-02")
+	if q.Get("before") != fmt.Sprint(last) || q.Get("day") != lastDate || q.Get("tag") != "x" {
+		t.Errorf("link query = %v", q)
+	}
+
+	doc = s.Get(t, s.Alice, href)
+	if got := cards(doc); got != 5 {
+		t.Errorf("second page cards = %d, want 5", got)
+	}
+	doc.MustNotHave("a.journal-older")
+}
+
+func TestTrashedNoticeOffersUndo(t *testing.T) {
+	s := newServer(t)
+	ctx := context.Background()
+	mine := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 0), "", "Mine.")
+	live := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 8, 0), "", "Live.")
+	theirs := write(t, s, s.Bob.User.ID, localAt(2026, 12, 1, 9, 0), "", "Theirs.")
+	for _, e := range []journal.Entry{mine} {
+		if err := s.Store.Trash(ctx, s.Alice.User.ID, e.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.Store.Trash(ctx, s.Bob.User.ID, theirs.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	doc := s.Get(t, s.Alice, fmt.Sprintf("/journal/?trashed=%d", mine.ID))
+	n := doc.MustHave(".journal-notice")
+	if !strings.Contains(htmlassert.Text(n), "Entry moved to trash") {
+		t.Errorf("notice = %q", htmlassert.Text(n))
+	}
+	f := doc.MustHave(fmt.Sprintf(`form[action="/journal/restore/%d"]`, mine.ID))
+	if m, _ := htmlassert.Attr(f, "method"); !strings.EqualFold(m, "post") {
+		t.Errorf("method = %q", m)
+	}
+	for _, q := range []string{fmt.Sprint(live.ID), fmt.Sprint(theirs.ID), "junk", "0"} {
+		s.Get(t, s.Alice, "/journal/?trashed="+q).MustNotHave(".journal-notice")
 	}
 }

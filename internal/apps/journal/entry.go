@@ -95,8 +95,6 @@ func wordCount(body string) int { return len(strings.Fields(body)) }
 
 // isShort reports whether an entry shows in full on the timeline: no title
 // and a body of at most 400 runes.
-//
-//lint:ignore U1000 first called by the timeline view (J1, Task 7)
 func isShort(title, body string) bool {
 	return title == "" && utf8.RuneCountInString(body) <= shortRunes
 }

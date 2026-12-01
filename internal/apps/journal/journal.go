@@ -55,6 +55,7 @@ func (a *App) Mount(r *app.Router, deps app.Deps) {
 		a.store.SetClock(deps.Now)
 	}
 	r.HandleFunc("GET /{$}", a.index)
+	r.HandleFunc("POST /quick", a.quick)
 	r.HandleFunc("GET /journal.js", a.script("journal.js"))
 }
 
