@@ -64,3 +64,31 @@ func TestPickPrompt(t *testing.T) {
 		t.Errorf("out-of-range excludes → %d, want 0", got)
 	}
 }
+
+func TestStarters(t *testing.T) {
+	want := []journal.Starter{
+		{Key: "evening", Name: "Evening Check-in", Body: "## What went well\n\n\n## What challenged me\n\n\n## One thing for tomorrow\n"},
+		{Key: "morning", Name: "Morning Pages", Body: "## What's on my mind\n\n\n## Top focus for today\n"},
+		{Key: "three-good-things", Name: "Three Good Things", Body: "Three good things from today, and why they happened.\n\n1. \n2. \n3. \n"},
+		{Key: "weekly", Name: "Weekly Reflection", Body: "## Highlights\n\n\n## Lessons\n\n\n## Looking ahead\n"},
+	}
+	got := journal.Starters()
+	if len(got) != len(want) {
+		t.Fatalf("len = %d, want %d", len(got), len(want))
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("starter %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+	got[0].Name = "changed"
+	if journal.Starters()[0].Name == "changed" {
+		t.Error("Starters returns the shared list, not a copy")
+	}
+	if s, ok := journal.StarterByKey("weekly"); !ok || s.Name != "Weekly Reflection" {
+		t.Errorf("StarterByKey(weekly) = %+v, %v", s, ok)
+	}
+	if _, ok := journal.StarterByKey("nope"); ok {
+		t.Error("StarterByKey(nope) found something")
+	}
+}

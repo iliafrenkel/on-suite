@@ -112,3 +112,29 @@ func PickPrompt(exclude []int, intn func(int) int) int {
 	}
 	return avail[intn(len(avail))]
 }
+
+// Starter is one of the four built-in templates: fixed text, no tags, never
+// stored.
+type Starter struct{ Key, Name, Body string }
+
+var starters = [...]Starter{
+	{"evening", "Evening Check-in", "## What went well\n\n\n## What challenged me\n\n\n## One thing for tomorrow\n"},
+	{"morning", "Morning Pages", "## What's on my mind\n\n\n## Top focus for today\n"},
+	{"three-good-things", "Three Good Things", "Three good things from today, and why they happened.\n\n1. \n2. \n3. \n"},
+	{"weekly", "Weekly Reflection", "## Highlights\n\n\n## Lessons\n\n\n## Looking ahead\n"},
+}
+
+// Starters returns a copy of the built-in templates, in display order.
+func Starters() []Starter {
+	return append([]Starter(nil), starters[:]...)
+}
+
+// StarterByKey finds a built-in template by its key.
+func StarterByKey(key string) (Starter, bool) {
+	for _, s := range starters {
+		if s.Key == key {
+			return s, true
+		}
+	}
+	return Starter{}, false
+}

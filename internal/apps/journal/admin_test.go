@@ -73,3 +73,27 @@ func TestAdminStatsCountsPhotos(t *testing.T) {
 	}
 	t.Errorf("no Photos stat in %v", stats)
 }
+
+func TestAdminStatsCountsTemplates(t *testing.T) {
+	st, alice, bob := newStore(t)
+	ctx := context.Background()
+	pin(st, at(2026, 12, 1, 3))
+	for _, u := range []int64{alice, alice, bob} {
+		if _, err := st.CreateTemplate(ctx, u, journal.TemplateFields{Name: "Secret name", Body: "confidential text"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stats, err := st.AdminStats(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, s := range stats {
+		if s.Label == "Custom templates" {
+			if s.Value != "3" || i == 0 || stats[i-1].Label != "Photos" {
+				t.Errorf("Custom templates = %q after %q, want 3 after Photos", s.Value, stats[i-1].Label)
+			}
+			return
+		}
+	}
+	t.Errorf("no Custom templates stat in %v", stats)
+}
