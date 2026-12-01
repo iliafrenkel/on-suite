@@ -1,0 +1,49 @@
+package journal_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/iliafrenkel/on-suite/internal/apps/journal"
+)
+
+func TestAdminStatsCountsOnly(t *testing.T) {
+	st, alice, bob := newStore(t)
+	ctx := context.Background()
+	pin(st, at(2026, 12, 1, 3))
+	mk := func(user int64, title, body string, words int) journal.Entry {
+		e, err := st.Create(ctx, user, journal.EntryFields{Title: title, Body: body, At: at(2026, 12, 1, 3), Words: words})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	mk(alice, "Secret title one", "confidential body alpha", 10)
+	mk(alice, "Secret title two", "confidential body beta", 20)
+	mk(bob, "Secret title three", "confidential body gamma", 5)
+	gone := mk(bob, "Secret title four", "confidential body delta", 100)
+	if err := st.Trash(ctx, bob, gone.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	stats, err := st.AdminStats(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, s := range stats {
+		got[s.Label] = s.Value
+		for _, text := range []string{s.Value, s.Hint} {
+			if strings.Contains(strings.ToLower(text), "secret") || strings.Contains(text, "confidential") {
+				t.Errorf("stat %q leaks content: %q", s.Label, text)
+			}
+		}
+	}
+	want := map[string]string{"Users writing": "2", "Entries": "3", "In trash": "1", "Words": "35"}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s = %q, want %q (all: %v)", k, got[k], v, got)
+		}
+	}
+}
