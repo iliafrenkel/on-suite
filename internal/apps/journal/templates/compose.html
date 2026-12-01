@@ -22,6 +22,7 @@
 			<button type="button" data-md="olist" aria-label="Numbered list" title="Numbered list">1.</button>
 			<button type="button" data-md="link" aria-label="Link" title="Link">Link</button>
 		</div>
+		{{with .Prompt}}{{template "journal-prompt" .}}{{end}}
 		<label class="visually-hidden" for="journal-title">Title</label>
 		<input type="text" id="journal-title" class="journal-title-input" name="title" value="{{.In.Title}}" placeholder="Title, if you like" maxlength="200" dir="auto" autocomplete="off">
 		{{with .Errors.title}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
@@ -103,5 +104,15 @@
 		<button type="button" class="journal-icon-btn" data-photo-move="-1" aria-label="Move earlier" title="Move earlier">{{ticon "arrow-left"}}</button>
 		<button type="button" class="journal-icon-btn" data-photo-move="1" aria-label="Move later" title="Move later">{{ticon "arrow-right"}}</button>
 		<button type="button" class="journal-icon-btn" data-photo-remove aria-label="Remove photo" title="Remove photo">{{ticon "close"}}</button>
+	</span>
+</div>{{end}}
+
+{{/* journal-prompt is the quiet line above the title; the buttons need script. */}}
+{{define "journal-prompt"}}<div class="journal-prompt" id="journal-prompt">
+	<p class="journal-prompt-text" dir="auto">{{.Text}}</p>
+	<span class="journal-prompt-actions">
+		<button type="button" class="journal-icon-btn" data-prompt-use aria-label="Use this prompt" title="Use this prompt" hidden>{{ticon "plus"}}</button>
+		<button type="button" class="journal-icon-btn" aria-label="Another prompt" title="Another prompt" hx-get="/journal/prompt?exclude={{.Exclude}}" hx-target="#journal-prompt" hx-swap="outerHTML" hidden>{{ticon "shuffle"}}</button>
+		<button type="button" class="journal-icon-btn" data-prompt-dismiss aria-label="Dismiss prompt" title="Dismiss prompt" hidden>{{ticon "close"}}</button>
 	</span>
 </div>{{end}}

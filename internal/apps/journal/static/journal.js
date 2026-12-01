@@ -344,6 +344,52 @@
 		});
 	}
 
+	// ---- prompt -------------------------------------------------------------
+	// The quiet line above the title. Its buttons need script, so they start
+	// hidden. Dismiss is remembered for the rest of the day (local date); Use
+	// puts the prompt at the top of the body as a quote.
+	var PROMPT_KEY = "journal:prompt-dismissed";
+
+	function today() {
+		var d = new Date();
+		return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+	}
+
+	function promptLine() {
+		var form = $("form.journal-compose");
+		var body = form && form.elements.body;
+		var line = $("#journal-prompt");
+		if (!line || !body) return;
+		var gone = store(function () { return localStorage.getItem(PROMPT_KEY); }) === today();
+		if (gone || /\S/.test(body.value)) { line.hidden = true; return; }
+
+		function show(root) {
+			Array.prototype.forEach.call(root.querySelectorAll("button"), function (b) { b.hidden = false; });
+		}
+		show(line);
+		// A shuffle swaps in a fresh block (buttons hidden again): htmx:load
+		// fires for it, and the clicks are delegated so nothing is re-wired.
+		document.body.addEventListener("htmx:load", function (e) {
+			var t = e.target;
+			if (t && t.id === "journal-prompt") show(t);
+		});
+		document.addEventListener("click", function (e) {
+			var el = e.target && e.target.closest ? e.target.closest("[data-prompt-use], [data-prompt-dismiss]") : null;
+			var cur = $("#journal-prompt");
+			if (!el || !cur) return;
+			if (el.hasAttribute("data-prompt-use")) {
+				var text = $(".journal-prompt-text", cur).textContent.trim();
+				body.value = "> " + text + "\n\n" + body.value;
+				body.dispatchEvent(new Event("input", { bubbles: true }));
+				body.focus();
+				body.setSelectionRange(text.length + 4, text.length + 4);
+			} else {
+				store(function () { localStorage.setItem(PROMPT_KEY, today()); });
+			}
+			cur.hidden = true;
+		});
+	}
+
 	// ---- photos -------------------------------------------------------------
 	var MAX_PHOTOS = 10, MAX_PHOTO_BYTES = 20 * 1024 * 1024;
 	var PHOTO_LIMIT = "An entry can have up to 10 photos.";
@@ -710,6 +756,7 @@
 		fullScreen();
 		drafts();
 		moodChips();
+		promptLine();
 		savedDraft();
 		metaLine();
 		detailsSummary();

@@ -3,6 +3,7 @@ package journal
 import (
 	"embed"
 	"io/fs"
+	"math/rand/v2"
 	"net/http"
 
 	"github.com/iliafrenkel/on-suite/internal/platform/app"
@@ -27,6 +28,9 @@ type App struct {
 
 	// photoSem limits how many photos are decoded at once.
 	photoSem chan struct{}
+
+	// intn picks the prompts; tests replace it.
+	intn func(int) int
 }
 
 // New returns the app for registration in cmd/onsuite.
@@ -55,6 +59,7 @@ func (a *App) Mount(r *app.Router, deps app.Deps) {
 	a.deps = deps
 	a.store = NewStore(deps.DB)
 	a.photoSem = make(chan struct{}, 2)
+	a.intn = rand.IntN
 	if deps.Now != nil {
 		a.store.SetClock(deps.Now)
 	}
@@ -65,6 +70,7 @@ func (a *App) Mount(r *app.Router, deps app.Deps) {
 	r.HandleFunc("GET /edit/{id}", a.composeEdit)
 	r.HandleFunc("POST /edit/{id}", a.updateEntry)
 	r.HandleFunc("POST /preview", a.preview)
+	r.HandleFunc("GET /prompt", a.prompt)
 	r.HandleFunc("GET /e/{id}", a.read)
 	r.HandleFunc("POST /trash/{id}", a.trashEntry)
 	r.HandleFunc("POST /restore/{id}", a.restore)

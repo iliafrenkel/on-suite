@@ -21,6 +21,11 @@ var toolbarIcons = map[string]template.HTML{
 	"plus": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
 		<path d="M12 5v14M5 12h14"/>
 	</svg>`,
+	"shuffle": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+		<path d="M3 7h3.5c4 0 6 10 10 10H21"/>
+		<path d="M3 17h3.5c1.6 0 2.8-1.6 3.8-3.5M13.7 10.5c1-1.9 2.2-3.5 3.8-3.5H21"/>
+		<path d="M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/>
+	</svg>`,
 	"refresh": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
 		<path d="M20 11a8 8 0 1 0-2.3 5.7"/>
 		<path d="M20 5v6h-6"/>

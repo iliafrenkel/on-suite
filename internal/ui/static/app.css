@@ -5832,3 +5832,23 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 	.journal-details-grid { grid-template-columns: minmax(0, 1fr); }
 	.journal-quick-foot .journal-chips { flex: 1 1 100%; }
 }
+
+/* ON Journal: the rotating prompt above the title. */
+.journal-prompt {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 14px;
+}
+.journal-prompt[hidden] { display: none; }
+.journal-prompt-text {
+	margin: 0;
+	font-family: var(--font-body);
+	font-size: 16px;
+	line-height: 1.4;
+	font-style: italic;
+	color: var(--c-text-dim);
+}
+.journal-prompt-actions { display: flex; margin-left: 4px; }
+.journal-prompt-actions .journal-icon-btn { width: 26px; height: 26px; }
+.journal-prompt-actions .journal-icon-btn .toolbar-icon { width: 15px; height: 15px; }

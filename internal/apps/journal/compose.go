@@ -30,6 +30,50 @@ type composeView struct {
 	// place's "lat, lng" for display, blank when there are none.
 	Photos []photoTile
 	Coords string
+	// Prompt is the quiet line above the title, set only on a new entry.
+	Prompt *promptView
+}
+
+// promptView is the rotating prompt. Exclude is the comma-separated indexes
+// already shown, this one included, for the next shuffle.
+type promptView struct {
+	Index   int
+	Text    string
+	Exclude string
+}
+
+// newPrompt picks a prompt that is not in exclude and records it in Exclude,
+// keeping at most the last 59 indexes so a shuffle always has somewhere to go.
+func (a *App) newPrompt(exclude []int) *promptView {
+	i := PickPrompt(exclude, a.intn)
+	shown := append(append([]int(nil), exclude...), i)
+	if len(shown) > len(prompts)-1 {
+		shown = shown[len(shown)-(len(prompts)-1):]
+	}
+	parts := make([]string, len(shown))
+	for k, n := range shown {
+		parts[k] = strconv.Itoa(n)
+	}
+	return &promptView{Index: i, Text: prompts[i], Exclude: strings.Join(parts, ",")}
+}
+
+// prompt answers the shuffle button with another prompt.
+func (a *App) prompt(w http.ResponseWriter, r *http.Request) {
+	if _, ok := a.userID(w, r); !ok {
+		return
+	}
+	var exclude []int
+	for _, f := range strings.Split(r.URL.Query().Get("exclude"), ",") {
+		if len(exclude) == len(prompts) {
+			break
+		}
+		if n, err := strconv.Atoi(f); err == nil {
+			exclude = append(exclude, n)
+		}
+	}
+	if err := a.deps.Render.Fragment(w, http.StatusOK, "journal/compose", "journal-prompt", a.newPrompt(exclude)); err != nil {
+		a.deps.Errors.Internal(w, r, err)
+	}
 }
 
 // DraftKey is the localStorage key journal.js keeps this form's draft under.
@@ -123,6 +167,7 @@ func (a *App) composeNew(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
+	v.Prompt = a.newPrompt(nil)
 	a.renderCompose(w, r, http.StatusOK, v)
 }
 

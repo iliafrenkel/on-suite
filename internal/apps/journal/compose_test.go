@@ -59,7 +59,6 @@ func TestNewFormIsPaper(t *testing.T) {
 	if v, _ := htmlassert.Attr(doc.MustHave(`input[name="title"]`), "placeholder"); v != "Title, if you like" {
 		t.Errorf("title placeholder = %q", v)
 	}
-	doc.MustNotHave(".journal-prompt")
 	tags := doc.MustHave(`details.journal-details input[name="tags"]`)
 	if v, _ := htmlassert.Attr(tags, "list"); v != "journal-tag-options" {
 		t.Errorf("tags list = %q", v)
@@ -532,5 +531,69 @@ func TestCreateWithMood(t *testing.T) {
 			t.Errorf("mood %q error = %q", bad, got)
 		}
 		doc.MustHave(`details[open]`)
+	}
+}
+
+func TestNewEntryShowsAPrompt(t *testing.T) {
+	s := newServer(t)
+	doc := s.Get(t, s.Alice, "/journal/new")
+	text := htmlassert.Text(doc.MustHave(`#journal-prompt .journal-prompt-text`))
+	found := false
+	for _, p := range journal.Prompts() {
+		if p == strings.TrimSpace(text) {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("prompt text %q is not one of Prompts()", text)
+	}
+	labels := map[string]bool{}
+	for _, b := range doc.QueryAll(`#journal-prompt button`) {
+		if _, ok := htmlassert.Attr(b, "hidden"); !ok {
+			t.Error("a prompt button is not hidden until script")
+		}
+		l, _ := htmlassert.Attr(b, "aria-label")
+		labels[l] = true
+		if l == "Another prompt" {
+			if hx, _ := htmlassert.Attr(b, "hx-get"); !strings.HasPrefix(hx, "/journal/prompt?exclude=") {
+				t.Errorf("hx-get = %q", hx)
+			}
+		}
+	}
+	if len(labels) != 3 || !labels["Use this prompt"] || !labels["Another prompt"] || !labels["Dismiss prompt"] {
+		t.Errorf("button labels = %v", labels)
+	}
+	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "", "Pillow fort.")
+	s.Get(t, s.Alice, "/journal/edit/"+strconv.FormatInt(e.ID, 10)).MustNotHave(`#journal-prompt`)
+}
+
+func TestAnotherPrompt(t *testing.T) {
+	s := newServer(t)
+	var ex []string
+	for i := 0; i < 60; i++ {
+		if i != 12 {
+			ex = append(ex, strconv.Itoa(i))
+		}
+	}
+	doc := s.Get(t, s.Alice, "/journal/prompt?exclude="+strings.Join(ex, ","))
+	if got := strings.TrimSpace(htmlassert.Text(doc.MustHave(`.journal-prompt-text`))); got != journal.Prompts()[12] {
+		t.Errorf("text = %q, want %q", got, journal.Prompts()[12])
+	}
+	for _, q := range []string{
+		func() string {
+			var all []string
+			for i := 0; i < 60; i++ {
+				all = append(all, strconv.Itoa(i))
+			}
+			return strings.Join(all, ",")
+		}(),
+		"a,,-1,999",
+		"",
+	} {
+		s.Get(t, s.Alice, "/journal/prompt?exclude="+q).MustHave(`#journal-prompt .journal-prompt-text`)
+	}
+	rec := s.Do(t, nil, httptest.NewRequest("GET", "/journal/prompt?exclude=", nil))
+	if rec.Code != http.StatusSeeOther {
+		t.Errorf("anonymous = %d, want 303", rec.Code)
 	}
 }
