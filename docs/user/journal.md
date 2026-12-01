@@ -22,15 +22,53 @@ to leave without saving.
 
 ### Details
 
-Click **Details** under the title to set when the entry is about and to tag
-it:
+Click **Details** under the title to set when the entry is about, to tag
+it, and to add a place and photos:
 
 - **When** — the date and time. It starts as now; change it to write about
   an earlier day.
 - **Tags** — short labels separated by commas, such as `family, walks`.
   Tags you have used before are suggested as you type.
 
+- **Place** — see [Place](#place) below.
+- **Photos** — see [Photos](#photos) below.
+
 When Details is closed, it shows how many tags the entry has.
+
+### Photos
+
+Click the image icon in the bottom bar, or the **+** tile under
+**Details → Photos**, to add photos. You can pick several at once. Each
+one appears as a thumbnail with a **Caption** field and the buttons **Move
+earlier**, **Move later** and **Remove photo**. Changes to photos (the
+order, captions and removals) apply when you press **Save entry**;
+**Cancel** leaves the entry as it was. If you reload the composer, your
+draft text comes back, but photos added since the last save do not.
+
+An entry can have up to 10 photos, each up to 20 MB, in JPEG, PNG, WebP or
+GIF form (an animated GIF becomes a still picture). ON Journal stores a
+smaller copy of each photo, at most 2048 pixels on the long side and about
+1 MB. The original isn't kept, and the location and camera details inside
+the file are removed from the stored image.
+
+When a photo carries the date it was taken, or where, the composer offers
+**Photo has date & place — Apply**. It sets the entry's date and time and
+its coordinates; it doesn't fill in the place name.
+
+In **Quick capture**, the image icon attaches one photo to the note.
+
+Photos you add but never save with an entry are deleted after a day.
+
+### Place
+
+Under **Details → Place**, type a name, up to 120 characters, such as
+`Home` or `Train home`. The place name is searchable.
+
+The pin button (**Use current location**) asks your browser for your
+position. Your browser has to give permission, and only allows it on an
+`https` address or on `localhost`. The coordinates then show next to the
+name; **Clear coordinates** removes them. Coordinates are kept for a
+future map, and nothing is sent anywhere.
 
 ### Formatting
 
@@ -70,7 +108,12 @@ day. A short entry with no title is shown in full; a longer one shows its
 title and the first few lines, with a **Read entry →** link. Click
 **Older entries** to go further back.
 
-Click an entry's time to open it in the reading view. There, the pencil
+An entry with photos appears as a card with a thumbnail.
+
+Click an entry's time to open it in the reading view. One photo shows
+large, with its caption; several show as a grid. Click or tap any photo to
+see it full size, and press **Esc** or the close button to close it. In the
+reading view, the pencil
 icon (**Edit**) opens the composer, and the bin icon (**Move to trash**)
 removes the entry.
 
@@ -79,7 +122,7 @@ removes the entry.
 Tags are short labels, like `family` or `commute`. Click a tag on an entry,
 or pick one from **All tags** at the top, to see only the entries that
 carry it. The search box (**Search entries…**) looks through titles,
-entries and tags. You can search within a tag, too.
+entries, tags and place names. You can search within a tag, too.
 
 ## The trash
 

@@ -20,7 +20,7 @@ on-suite/
 │   │   │   ├── migrations/
 │   │   │   ├── static/           home.js
 │   │   │   └── templates/
-│   │   ├── journal/              ON Journal: a private daily journal — entries, composer, timeline, tags, search, trash
+│   │   ├── journal/              ON Journal: a private daily journal — entries, composer, photos and place, timeline, tags, search, trash
 │   │   │   ├── migrations/
 │   │   │   ├── static/           journal.js
 │   │   │   └── templates/
