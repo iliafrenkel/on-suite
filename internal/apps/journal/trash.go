@@ -3,6 +3,7 @@ package journal
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -119,7 +120,7 @@ func (st *Store) TrashedEntry(ctx context.Context, userID, id int64) (Entry, err
 	e, err := scanEntry(st.db.QueryRowContext(ctx,
 		`SELECT `+entryColumns+` FROM journal_entries
 		  WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL`, id, userID).Scan)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return Entry{}, ErrNotFound
 	}
 	return e, err

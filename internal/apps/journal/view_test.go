@@ -72,3 +72,11 @@ func TestGroupTimelineContinuesAcrossPages(t *testing.T) {
 		t.Error("first page continues nothing")
 	}
 }
+
+func TestDaysLeftLabel(t *testing.T) {
+	for days, want := range map[int]string{0: "Deleted forever today", 1: "Deleted forever in 1 day", 20: "Deleted forever in 20 days"} {
+		if got := daysLeftLabel(days); got != want {
+			t.Errorf("daysLeftLabel(%d) = %q, want %q", days, got, want)
+		}
+	}
+}

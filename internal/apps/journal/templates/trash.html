@@ -1,7 +1,8 @@
 {{define "content"}}
-<div class="journal-page stack">
-	{{template "journal-head" (dict)}}
+<div class="journal-page stack {{appColor "journal"}}">
+	{{template "journal-head" (dict "Plain" true)}}
 	{{with .Data}}
+	<h1 class="journal-trash-title">Trash</h1>
 	<div class="journal-trash">
 		<div class="journal-trash-note">
 			<p>Entries in the trash are deleted forever after 20 days.</p>
@@ -15,8 +16,7 @@
 		{{range .Rows}}
 		<div class="journal-trash-row">
 			<span class="journal-trash-date">{{.Date}}</span>
-			<span class="journal-trash-text"><b dir="auto">{{if .Title}}{{.Title}}{{else}}Untitled{{end}}</b><span dir="auto">{{.Excerpt}}</span></span>
-			<span class="journal-trash-left">{{.Left}}</span>
+			<span class="journal-trash-text"><b dir="auto">{{if .Title}}{{.Title}}{{else}}Untitled{{end}}</b><span class="journal-trash-excerpt" dir="auto">{{.Excerpt}}</span><span class="journal-trash-left">{{.Left}}</span></span>
 			<span class="journal-trash-actions">
 				<form method="post" action="/journal/restore/{{.ID}}">
 					<input type="hidden" name="{{csrfField}}" value="{{$.Data.Shell.CSRFToken}}">

@@ -1,8 +1,8 @@
 {{define "head"}}<script src="/journal/journal.js" defer></script>{{end}}
 
 {{define "content"}}
-<div class="journal-page stack">
-	{{template "journal-head" (dict "Filters" .Data)}}
+<div class="journal-page stack {{appColor "journal"}}">
+	{{template "journal-head" (dict "Filters" .Data "Current" true)}}
 	{{with .Data}}
 	{{if .Trashed}}
 	<div class="journal-notice" role="status">

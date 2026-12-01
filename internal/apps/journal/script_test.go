@@ -19,7 +19,7 @@ func TestJournalScriptIsServed(t *testing.T) {
 		t.Errorf("Content-Type = %q", ct)
 	}
 	body := rec.Body.String()
-	for _, fn := range []string{"autoGrow", "formattingBar", "fullScreen", "drafts", "detailsSummary", "preview", "notices"} {
+	for _, fn := range []string{"autoGrow", "formattingBar", "fullScreen", "drafts", "metaLine", "detailsSummary", "preview", "notices"} {
 		if !strings.Contains(body, "function "+fn) {
 			t.Errorf("journal.js lacks function %s", fn)
 		}
@@ -43,6 +43,7 @@ func TestComposerHooksForTheScript(t *testing.T) {
 		t.Errorf("#journal-time aria-label = %q", v)
 	}
 	doc.MustHave(`.journal-wordcount`)
+	doc.MustHave(`#journal-metaline`)
 	if v, _ := htmlassert.Attr(doc.MustHave(`form.journal-compose`), "autocomplete"); v != "off" {
 		t.Errorf("form autocomplete = %q", v)
 	}

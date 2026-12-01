@@ -37,10 +37,11 @@ func (a *App) read(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	at := e.At.In(time.Local)
-	page := a.deps.Page(r, "ON Journal")
-	if e.Title != "" {
-		page.Title = e.Title + " · ON Journal"
+	title := e.Title
+	if title == "" {
+		title = at.Format("Monday 2 Jan 2006")
 	}
+	page := a.deps.Page(r, title)
 	page.Data = entryView{
 		ID: e.ID, Heading: e.Title, Day: at.Format("Monday 2 Jan 2006"), Time: at.Format("15:04"),
 		Body: markdown.RenderSimple(e.Body), Tags: e.Tags, Words: wordsLabel(e.Words), Shell: page.Shell,
@@ -109,6 +110,17 @@ func (a *App) emptyTrash(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/journal/trash", http.StatusSeeOther)
 }
 
+// daysLeftLabel is the trash countdown: "today" on the last day.
+func daysLeftLabel(days int) string {
+	switch {
+	case days <= 0:
+		return "Deleted forever today"
+	case days == 1:
+		return "Deleted forever in 1 day"
+	}
+	return "Deleted forever in " + itoa(int64(days)) + " days"
+}
+
 // trashRow is one line of the trash page.
 type trashRow struct {
 	ID      int64
@@ -136,16 +148,13 @@ func (a *App) trash(w http.ResponseWriter, r *http.Request) {
 	}
 	v := trashView{}
 	for _, e := range list {
-		left := "Deleted forever in " + itoa(int64(e.DaysLeft)) + " days"
-		if e.DaysLeft == 1 {
-			left = "Deleted forever in 1 day"
-		}
+		left := daysLeftLabel(e.DaysLeft)
 		v.Rows = append(v.Rows, trashRow{
 			ID: e.ID, Date: strings.ToUpper(e.At.In(time.Local).Format("2 Jan 2006")),
 			Title: e.Title, Excerpt: markdown.Excerpt(e.Body, 120), Left: left,
 		})
 	}
-	page := a.deps.Page(r, "Trash · ON Journal")
+	page := a.deps.Page(r, "Trash")
 	v.Shell = page.Shell
 	page.Data = v
 	if err := a.deps.Render.Page(w, http.StatusOK, "journal/trash", page); err != nil {

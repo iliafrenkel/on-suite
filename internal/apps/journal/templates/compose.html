@@ -2,7 +2,7 @@
 
 {{define "content"}}
 {{with .Data}}
-<div class="journal-page journal-composer">
+<div class="journal-page journal-composer {{appColor "journal"}}">
 	<input type="checkbox" id="journal-fs" class="visually-hidden" aria-label="Full screen">
 	<h1 class="visually-hidden">{{if .ID}}Edit entry{{else}}New entry{{end}}</h1>
 	<form class="journal-compose" method="post" action="{{if .ID}}/journal/edit/{{.ID}}{{else}}/journal/new{{end}}" data-draft-key="{{.DraftKey}}" autocomplete="off">
@@ -26,7 +26,7 @@
 		<input type="text" id="journal-title" class="journal-title-input" name="title" value="{{.In.Title}}" placeholder="Title, if you like" maxlength="200" dir="auto" autocomplete="off">
 		{{with .Errors.title}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
 		<div class="journal-compose-meta">
-			<span>{{.MetaLine}}</span>
+			<span id="journal-metaline">{{.MetaLine}}</span>
 			<details class="journal-details"{{if .DetailsOpen}} open{{end}}>
 				<summary><span>Details ▸</span></summary>
 				<div class="journal-details-grid">

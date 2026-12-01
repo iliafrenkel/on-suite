@@ -5236,13 +5236,41 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .journal-notice form { margin: 0; }
 .journal-filters {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--s-2);
-	margin-left: auto;
+	margin: 0 0 0 auto;
 	padding-bottom: var(--s-2);
 }
-.journal-filters input[type="search"] { flex: 1 1 10rem; min-width: 0; }
+/* One compact row, as the books toolbar: a small search box and a small
+ * select on one ~30px height. The global field rule makes a select full
+ * width, so both are set here. */
+.journal-filters input[type="search"] {
+	flex: 0 1 9rem;
+	width: 9rem;
+	min-width: 0;
+	padding: var(--s-1) var(--s-2);
+	background: var(--c-bg-inset);
+	color: var(--c-text);
+	border: 1px solid var(--c-border-firm);
+	border-radius: var(--radius);
+	font: inherit;
+	font-size: var(--fs-sm);
+	line-height: 1.4;
+}
+.journal-filters select {
+	flex: none;
+	width: auto;
+	max-width: 9rem;
+	padding: var(--s-1) var(--s-2);
+	font-size: var(--fs-sm);
+	line-height: 1.4;
+}
+.journal-filters input[type="search"]:focus { border-color: var(--c-accent); }
+@media (max-width: 40rem) {
+	/* Under the tab, the full width; the menu stays beside the tab. */
+	.journal-filters { order: 3; flex: 1 0 100%; margin: 0; }
+	.journal-filters input[type="search"] { flex: 1 1 auto; width: auto; }
+}
 .journal-filters + .journal-menu { margin-left: 0; }
 .journal-empty { color: var(--c-text-faint); }
 .journal-kicker {
@@ -5394,9 +5422,10 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .journal-trash-note p { margin: 0; }
 .journal-trash-note form,
 .journal-trash-actions form { margin: 0; }
+.journal-trash-title { margin: var(--s-3) 0; }
 .journal-trash-row {
 	display: grid;
-	grid-template-columns: 6.5rem minmax(0, 1fr) auto auto;
+	grid-template-columns: 6.5rem minmax(0, 1fr) auto;
 	align-items: center;
 	gap: var(--s-3);
 	padding: var(--s-3) 0;
@@ -5405,16 +5434,22 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .journal-trash-date,
 .journal-trash-left {
 	font: 0.6875rem/1.4 var(--font-mono);
-	color: var(--c-text-faint);
 }
-.journal-trash-text { display: flex; flex-direction: column; min-width: 0; }
-.journal-trash-text span {
+.journal-trash-date { color: var(--c-text-faint); }
+.journal-trash-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.journal-trash-excerpt {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--c-text-dim);
 }
+.journal-trash-left { color: var(--c-danger); }
 .journal-trash-actions { display: flex; gap: var(--s-2); }
+@media (max-width: 40rem) {
+	/* The date over the text, the actions under both. */
+	.journal-trash-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
+	.journal-trash-actions { flex-wrap: wrap; }
+}
 .journal-danger { color: var(--c-danger); }
 
 /* The composer: a paper canvas on the subtle surface, borderless title and
@@ -5524,8 +5559,11 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .journal-wordcount { display: none; font-size: 12px; color: var(--c-text-faint); margin-right: var(--s-2); }
 #journal-fs:checked ~ .journal-compose .journal-wordcount { display: inline; }
 .journal-cancel { color: var(--c-text-dim); font-size: var(--fs-sm); margin-right: var(--s-2); text-decoration: none; }
-.journal-fbar { display: none; align-items: center; gap: 2px; padding: 0 0 var(--s-2); margin-bottom: var(--s-3); border-bottom: 1px solid var(--c-border); }
-.journal-compose:focus-within .journal-fbar:not([hidden]) { display: flex; animation: journal-fade 150ms ease-out; }
+/* The bar always takes its height (visibility, not display) so showing it
+ * moves nothing. [hidden] still removes it, for a page without JS. */
+.journal-fbar { display: flex; align-items: center; gap: 2px; padding: 0 0 var(--s-2); margin-bottom: var(--s-3); border-bottom: 1px solid var(--c-border); visibility: hidden; opacity: 0; transition: opacity 150ms ease-out, visibility 150ms; }
+.journal-fbar[hidden] { display: none; }
+.journal-compose:focus-within .journal-fbar { visibility: visible; opacity: 1; }
 .journal-fbar button {
 	border: 0;
 	background: none;
@@ -5536,9 +5574,8 @@ main:has(.books-home) { max-width: none; padding: 0; }
 }
 .journal-fbar button:hover,
 .journal-fbar button:focus-visible { color: var(--c-text); }
-@keyframes journal-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-	.journal-compose:focus-within .journal-fbar:not([hidden]) { animation: none; }
+	.journal-fbar { transition: none; }
 }
 
 /* Full screen: a checkbox state, so it works without JS. As for the Later

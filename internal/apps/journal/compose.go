@@ -66,9 +66,9 @@ func (a *App) composeView(r *http.Request, userID, id int64, in EntryInput, errs
 }
 
 func (a *App) renderCompose(w http.ResponseWriter, r *http.Request, status int, v composeView) {
-	title := "New entry · ON Journal"
+	title := "New entry"
 	if v.ID != 0 {
-		title = "Edit entry · ON Journal"
+		title = "Edit entry"
 	}
 	page := a.deps.Page(r, title)
 	v.Shell = page.Shell

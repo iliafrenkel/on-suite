@@ -180,6 +180,36 @@
 		}
 	}
 
+	// ---- meta line ----------------------------------------------------------
+	// The line over the body (TUE 1 DEC 2026 · 21:12) is rendered by the
+	// server from the entry's date and time. A restored draft or an edit of
+	// When changes them, so the line is rebuilt from the fields.
+	var DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+	var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+	function metaLabel(date, time) {
+		var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date), t = /^(\d{2}):(\d{2})/.exec(time);
+		if (!d || !t) return null;
+		var at = new Date(+d[1], +d[2] - 1, +d[3]);
+		if (at.getMonth() !== +d[2] - 1) return null;
+		return DAYS[at.getDay()] + " " + at.getDate() + " " + MONTHS[at.getMonth()] + " " + at.getFullYear() +
+			" \u00b7 " + t[1] + ":" + t[2];
+	}
+
+	function metaLine() {
+		var line = $("#journal-metaline"), date = $("#journal-date"), time = $("#journal-time");
+		if (!line || !date || !time) return;
+		function update() {
+			var label = metaLabel(date.value, time.value);
+			if (label) line.textContent = label;
+		}
+		date.addEventListener("input", update);
+		date.addEventListener("change", update);
+		time.addEventListener("input", update);
+		time.addEventListener("change", update);
+		update();
+	}
+
 	// ---- details summary ----------------------------------------------------
 	// countTags mirrors the server's ParseTags: comma-separated, trimmed,
 	// leading # dropped, blanks skipped, duplicates ignored (lower case).
@@ -261,6 +291,7 @@
 		formattingBar();
 		fullScreen();
 		drafts();
+		metaLine();
 		detailsSummary();
 		preview();
 		notices();
