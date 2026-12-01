@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/iliafrenkel/on-suite/internal/apps/journal"
 	"github.com/iliafrenkel/on-suite/internal/apptest"
 	"github.com/iliafrenkel/on-suite/internal/htmlassert"
 )
@@ -17,7 +18,7 @@ func TestReadingView(t *testing.T) {
 	s := newServer(t)
 	at := localAt(2026, 12, 1, 7, 42)
 	e := write(t, s, s.Alice.User.ID, at, "A quiet morning", "First *light* on the water.", "reading")
-	id := itoaID(e.ID)
+	id := idStr(e.ID)
 
 	doc := s.Get(t, s.Alice, "/journal/e/"+id)
 	kicker := htmlassert.Text(doc.MustHave(".journal-kicker"))
@@ -31,8 +32,8 @@ func TestReadingView(t *testing.T) {
 		t.Error("prose lacks the body")
 	}
 	doc.MustHave(`.journal-foot a[href="/journal/?tag=reading"]`)
-	if !strings.Contains(htmlassert.Text(doc.MustHave(".journal-foot")), "1 words") && !strings.Contains(htmlassert.Text(doc.MustHave(".journal-foot")), "1 word") {
-		t.Errorf("footer lacks the word count: %q", htmlassert.Text(doc.MustHave(".journal-foot")))
+	if foot := htmlassert.Text(doc.MustHave(".journal-foot")); !strings.Contains(foot, "· 1 word") || strings.Contains(foot, "1 words") {
+		t.Errorf("footer = %q, want \"1 word\"", foot)
 	}
 	edit := doc.MustHave(`a[href="/journal/edit/` + id + `"]`)
 	if v, _ := htmlassert.Attr(edit, "aria-label"); v != "Edit" {
@@ -44,16 +45,26 @@ func TestReadingView(t *testing.T) {
 		t.Errorf("trash aria-label = %q", v)
 	}
 
+	many, err := s.Store.Create(t.Context(), s.Alice.User.ID, journal.EntryFields{
+		Body: "Lots of words.", At: at.UTC(), Date: at.Format("2006-01-02"), Words: 214,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if foot := htmlassert.Text(s.Get(t, s.Alice, "/journal/e/"+idStr(many.ID)).MustHave(".journal-foot")); !strings.Contains(foot, "· 214 words") {
+		t.Errorf("footer = %q, want 214 words", foot)
+	}
+
 	u := write(t, s, s.Alice.User.ID, at.Add(time.Hour), "", "No title here.")
-	s.Get(t, s.Alice, "/journal/e/"+itoaID(u.ID)).MustNotHave("h1")
+	s.Get(t, s.Alice, "/journal/e/"+idStr(u.ID)).MustNotHave("h1")
 }
 
-func itoaID(id int64) string { return fmt.Sprint(id) }
+func idStr(id int64) string { return fmt.Sprint(id) }
 
 func TestEntryActionsAreIconOnly(t *testing.T) {
 	s := newServer(t)
 	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "T", "Body.")
-	id := itoaID(e.ID)
+	id := idStr(e.ID)
 	doc := s.Get(t, s.Alice, "/journal/e/"+id)
 	for _, sel := range []string{`a[href="/journal/edit/` + id + `"]`, `form[action="/journal/trash/` + id + `"] button`} {
 		n := doc.MustHave(sel)
@@ -79,8 +90,8 @@ func TestReadingViewIs404(t *testing.T) {
 		path string
 		who  *apptest.Session
 	}{
-		"someone else's": {"/journal/e/" + itoaID(e.ID), nil},
-		"trashed":        {"/journal/e/" + itoaID(gone.ID), s.Alice},
+		"someone else's": {"/journal/e/" + idStr(e.ID), nil},
+		"trashed":        {"/journal/e/" + idStr(gone.ID), s.Alice},
 		"not a number":   {"/journal/e/abc", s.Alice},
 		"zero":           {"/journal/e/0", s.Alice},
 	} {
@@ -99,7 +110,7 @@ func TestTrashFlow(t *testing.T) {
 	s := newServer(t)
 	s.Clock.Set(time.Date(2026, 12, 1, 3, 0, 0, 0, time.UTC))
 	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "Tram test", "Testing the tram.")
-	id := itoaID(e.ID)
+	id := idStr(e.ID)
 
 	s.Submit(t, s.Alice, "/journal/trash/"+id, url.Values{}, "/journal/?trashed="+id)
 	if rec := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/e/"+id, nil)); rec.Code != http.StatusNotFound {
@@ -122,13 +133,19 @@ func TestTrashFlow(t *testing.T) {
 func TestTrashRoutesAreOwnerScoped(t *testing.T) {
 	s := newServer(t)
 	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "", "Alice's.")
-	id := itoaID(e.ID)
-	for _, p := range []string{"/journal/trash/", "/journal/restore/", "/journal/delete/"} {
+	id := idStr(e.ID)
+	if rec := s.Post(t, s.Bob, "/journal/trash/"+id, url.Values{}); rec.Code != http.StatusNotFound {
+		t.Errorf("Bob POST /journal/trash/ = %d, want 404", rec.Code)
+	}
+	s.Submit(t, s.Alice, "/journal/trash/"+id, url.Values{}, "/journal/?trashed="+id)
+	for _, p := range []string{"/journal/restore/", "/journal/delete/"} {
 		if rec := s.Post(t, s.Bob, p+id, url.Values{}); rec.Code != http.StatusNotFound {
 			t.Errorf("Bob POST %s = %d, want 404", p, rec.Code)
 		}
 	}
-	s.Submit(t, s.Alice, "/journal/trash/"+id, url.Values{}, "/journal/?trashed="+id)
+	if !strings.Contains(s.Get(t, s.Alice, "/journal/trash").Text(), "Alice's.") {
+		t.Error("Bob's restore or delete touched Alice's trashed entry")
+	}
 	s.Submit(t, s.Bob, "/journal/empty-trash", url.Values{}, "/journal/trash")
 	if !strings.Contains(s.Get(t, s.Alice, "/journal/trash").Text(), "Alice's.") {
 		t.Error("Bob's Empty trash touched Alice's trash")
@@ -138,7 +155,7 @@ func TestTrashRoutesAreOwnerScoped(t *testing.T) {
 func TestDeleteForeverAndEmptyTrashConfirm(t *testing.T) {
 	s := newServer(t)
 	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "", "Bye.")
-	id := itoaID(e.ID)
+	id := idStr(e.ID)
 	s.Submit(t, s.Alice, "/journal/trash/"+id, url.Values{}, "/journal/?trashed="+id)
 	doc := s.Get(t, s.Alice, "/journal/trash")
 	for sel, want := range map[string]string{
@@ -156,5 +173,47 @@ func TestDeleteForeverAndEmptyTrashConfirm(t *testing.T) {
 	s.Submit(t, s.Alice, "/journal/delete/"+id, url.Values{}, "/journal/trash")
 	if strings.Contains(s.Get(t, s.Alice, "/journal/trash").Text(), "Bye.") {
 		t.Error("entry survived Delete forever")
+	}
+}
+
+func TestPostFormsCarryTheCSRFToken(t *testing.T) {
+	s := newServer(t)
+	live := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "", "Live.")
+	gone := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 8, 42), "", "Gone.")
+	if err := s.Store.Trash(t.Context(), s.Alice.User.ID, gone.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{"/journal/", "/journal/?trashed=" + idStr(gone.ID), "/journal/e/" + idStr(live.ID), "/journal/trash"} {
+		doc := s.Get(t, s.Alice, p)
+		forms := doc.QueryAll(`form[method="post"]`)
+		if len(forms) == 0 {
+			t.Errorf("%s: no post forms found", p)
+		}
+		inputs := doc.QueryAll(`input[name="csrf_token"]`)
+		if len(inputs) < len(forms) {
+			t.Errorf("%s: %d forms but %d csrf inputs", p, len(forms), len(inputs))
+		}
+		for _, in := range inputs {
+			if v, _ := htmlassert.Attr(in, "value"); v == "" {
+				t.Errorf("%s: a csrf_token input is empty", p)
+			}
+		}
+	}
+}
+
+// The token rendered in the page, not the harness's own, must be accepted.
+func TestRenderedTrashFormTokenWorks(t *testing.T) {
+	s := newServer(t)
+	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "", "Live.")
+	id := idStr(e.ID)
+	doc := s.Get(t, s.Alice, "/journal/e/"+id)
+	tok, _ := htmlassert.Attr(doc.MustHave(`form[action="/journal/trash/`+id+`"] input[name="csrf_token"]`), "value")
+	if tok == "" {
+		t.Fatal("empty token")
+	}
+	req := httptest.NewRequest("POST", "/journal/trash/"+id, strings.NewReader(url.Values{"csrf_token": {tok}}.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if rec := s.Do(t, s.Alice, req); rec.Code != http.StatusSeeOther {
+		t.Errorf("POST with the rendered token = %d, want 303", rec.Code)
 	}
 }

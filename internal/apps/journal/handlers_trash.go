@@ -43,7 +43,7 @@ func (a *App) read(w http.ResponseWriter, r *http.Request) {
 	}
 	page.Data = entryView{
 		ID: e.ID, Heading: e.Title, Day: at.Format("Monday 2 Jan 2006"), Time: at.Format("15:04"),
-		Body: markdown.RenderSimple(e.Body), Tags: e.Tags, Words: wordsLabel(e.Words),
+		Body: markdown.RenderSimple(e.Body), Tags: e.Tags, Words: wordsLabel(e.Words), Shell: page.Shell,
 	}
 	if err := a.deps.Render.Page(w, http.StatusOK, "journal/entry", page); err != nil {
 		a.deps.Errors.Internal(w, r, err)
