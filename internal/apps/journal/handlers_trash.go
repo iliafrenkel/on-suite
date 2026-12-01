@@ -18,6 +18,7 @@ type entryView struct {
 	Body             template.HTML
 	Tags             []string
 	Place            string
+	Mood, MoodLabel  string
 	Photos           []Photo
 	Words            string
 	Shell            render.Shell
@@ -46,7 +47,7 @@ func (a *App) read(w http.ResponseWriter, r *http.Request) {
 	page := a.deps.Page(r, title)
 	page.Data = entryView{
 		ID: e.ID, Heading: e.Title, Day: at.Format("Monday 2 Jan 2006"), Time: at.Format("15:04"),
-		Body: markdown.RenderSimple(e.Body), Tags: e.Tags, Place: e.Place, Photos: e.Photos, Words: wordsLabel(e.Words), Shell: page.Shell,
+		Body: markdown.RenderSimple(e.Body), Tags: e.Tags, Place: e.Place, Mood: e.Mood, MoodLabel: MoodLabel(e.Mood), Photos: e.Photos, Words: wordsLabel(e.Words), Shell: page.Shell,
 	}
 	if err := a.deps.Render.Page(w, http.StatusOK, "journal/entry", page); err != nil {
 		a.deps.Errors.Internal(w, r, err)

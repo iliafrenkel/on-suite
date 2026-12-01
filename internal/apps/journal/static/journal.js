@@ -106,7 +106,7 @@
 	// ---- drafts -------------------------------------------------------------
 	// DRAFT_KEYS are the fields a draft keeps. Photos are not among them:
 	// a reload restores the words, place and coordinates only.
-	var DRAFT_KEYS = ["title", "body", "date", "time", "tags", "place", "lat", "lng"];
+	var DRAFT_KEYS = ["title", "body", "date", "time", "tags", "place", "lat", "lng", "mood"];
 
 	function fields(form) {
 		var f = {};
@@ -118,6 +118,22 @@
 		var d = {};
 		DRAFT_KEYS.forEach(function (k) { d[k] = f[k] ? f[k].value : ""; });
 		return d;
+	}
+
+	// setField puts a saved value back. A radio group is a RadioNodeList whose
+	// value setter checks the matching radio but, for "", checks nothing and
+	// clears nothing: so the group is cleared by hand.
+	function setField(el, value) {
+		if (typeof RadioNodeList !== "undefined" && el instanceof RadioNodeList) {
+			var picked = "";
+			Array.prototype.forEach.call(el, function (r) {
+				r.checked = r.value === value;
+				if (r.checked) picked = r.value;
+			});
+			if (el[0] && el[0].closest(".journal-chips")) el[0].closest(".journal-chips").dataset.mood = picked;
+			return;
+		}
+		el.value = value;
 	}
 
 	// changed tells the form's listeners (draft, details summary) that the
@@ -189,7 +205,7 @@
 			});
 			if (differs) {
 				DRAFT_KEYS.forEach(function (k) {
-					if (f[k] && typeof d[k] === "string") f[k].value = d[k];
+					if (f[k] && typeof d[k] === "string") setField(f[k], d[k]);
 				});
 				showCoords(form);
 				if (notice) notice.hidden = false;
@@ -274,7 +290,13 @@
 
 	function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
-	// The closed summary names what is set: Home · 2 tags · 1 photo ▸.
+	// checkedMood is the label of the chosen mood chip in root, "" for none.
+	function checkedMood(root) {
+		var r = $('input[name="mood"]:checked', root), l = r && r.id ? $('label[for="' + r.id + '"]', root) : null;
+		return l ? l.textContent.trim() : "";
+	}
+
+	// The closed summary names what is set: Steady · Home · 2 tags · 1 photo ▸.
 	function detailsSummary() {
 		var det = $("details.journal-details");
 		if (!det) return;
@@ -282,7 +304,8 @@
 		var tags = $("#journal-tags"), place = $("#journal-place"), box = $("#journal-photos");
 		function update() {
 			if (det.open) { label.textContent = "Details ▾"; return; }
-			var parts = [], n;
+			var parts = [], n, mood = checkedMood(det.closest("form") || det);
+			if (mood) parts.push(mood);
 			if (place && place.value.trim()) parts.push(place.value.trim());
 			n = tags ? countTags(tags.value) : 0;
 			if (n) parts.push(plural(n, "tag", "tags"));
@@ -295,6 +318,30 @@
 		// the form as input events.
 		(det.closest("form") || det).addEventListener("input", update);
 		update();
+	}
+
+	// ---- mood chips ---------------------------------------------------------
+	// A radio group can't be cleared by the person using it, so clicking the
+	// chosen chip again unchecks it. The group remembers its last choice in
+	// data-mood; a group that has none (swapped in fresh) had nothing chosen.
+	function moodChips() {
+		document.addEventListener("click", function (e) {
+			var r = e.target;
+			if (!r || r.tagName !== "INPUT" || r.type !== "radio" || r.name !== "mood") return;
+			var group = r.closest(".journal-chips");
+			if (!group) return;
+			if (r.checked && group.dataset.mood === r.value) {
+				r.checked = false;
+				group.dataset.mood = "";
+				changed(r);
+				return;
+			}
+			group.dataset.mood = r.checked ? r.value : "";
+		});
+		Array.prototype.forEach.call(document.querySelectorAll(".journal-chips"), function (g) {
+			var on = $('input[name="mood"]:checked', g);
+			g.dataset.mood = on ? on.value : "";
+		});
 	}
 
 	// ---- photos -------------------------------------------------------------
@@ -662,6 +709,7 @@
 		formattingBar();
 		fullScreen();
 		drafts();
+		moodChips();
 		savedDraft();
 		metaLine();
 		detailsSummary();

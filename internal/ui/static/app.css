@@ -5218,8 +5218,10 @@ main:has(.books-home) { max-width: none; padding: 0; }
 }
 .journal-quick-foot {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
+	gap: var(--s-2);
 	border-top: 1px solid var(--c-border);
 	padding-top: var(--s-2);
 }
@@ -5584,6 +5586,60 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .journal-icon-btn[hidden] { display: none; }
 /* The Photos row is tall: its label sits at the top, by the first tile. */
 .journal-details-label { align-self: start; }
+
+/* Mood: a row of chips (radios behind them), a pill on cards and in the
+ * reading view, and the timeline's filter chip. */
+.journal-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.journal-quick-foot .journal-chips { flex: 1 1 auto; }
+.journal-chip {
+	display: inline-block;
+	border: 1px solid var(--c-border-firm);
+	border-radius: 999px;
+	padding: 2px 10px;
+	font: 11px/1.5 var(--font-ui);
+	color: var(--c-text-dim);
+	background: transparent;
+	cursor: pointer;
+	user-select: none;
+}
+.journal-chip:hover { color: var(--c-text); }
+input:checked + .journal-chip {
+	border-color: var(--swatch-line);
+	background: var(--swatch-soft);
+	color: var(--swatch-line);
+}
+input:focus-visible + .journal-chip {
+	outline: var(--ring);
+	outline-offset: 2px;
+}
+.journal-mood {
+	display: inline-block;
+	border-radius: 999px;
+	padding: 0 8px;
+	background: var(--swatch-soft);
+	color: var(--swatch-line);
+	font: 11px/1.5 var(--font-ui);
+	letter-spacing: 0;
+	text-transform: none;
+	text-decoration: none;
+}
+.journal-meta .journal-mood:hover,
+.journal-meta .journal-mood:focus-visible,
+.journal-mood:hover,
+.journal-mood:focus-visible { color: var(--swatch-line); text-decoration: underline; }
+.journal-mood-filter {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--s-1);
+	border-radius: 999px;
+	padding: 1px 4px 1px 10px;
+	background: var(--swatch-soft);
+	color: var(--swatch-line);
+	font: 11px/1.5 var(--font-ui);
+	white-space: nowrap;
+}
+.journal-mood-filter a { display: inline-flex; color: inherit; }
+.journal-mood-filter svg { width: 14px; height: 14px; }
 .journal-place { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .journal-place input[name="place"] { flex: 1 1 12rem; max-width: 20rem; }
 .journal-place .journal-field-error { flex: 1 1 100%; margin: 0; }
@@ -5773,4 +5829,5 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 	.journal-compose { padding-inline: var(--s-3); }
 	.journal-compose .journal-title-input { font-size: 1.625rem; }
 	.journal-details-grid { grid-template-columns: minmax(0, 1fr); }
+	.journal-quick-foot .journal-chips { flex: 1 1 100%; }
 }

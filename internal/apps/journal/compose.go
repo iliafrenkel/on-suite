@@ -80,7 +80,7 @@ func (a *App) composeView(r *http.Request, userID, id int64, in EntryInput, errs
 	}
 	return composeView{
 		ID: id, In: in, Errors: errs, TagOptions: tags,
-		DetailsOpen: errs["date"] != "" || errs["time"] != "" || errs["place"] != "" || errs["coords"] != "" || errs["photos"] != "",
+		DetailsOpen: errs["date"] != "" || errs["time"] != "" || errs["place"] != "" || errs["coords"] != "" || errs["photos"] != "" || errs["mood"] != "",
 		MetaLine:    metaLine(in, a.store.Now()),
 		Photos:      tiles,
 		Coords:      coordsText(in.Lat, in.Lng),
@@ -164,7 +164,7 @@ func (a *App) composeEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	at := e.At.In(time.Local)
-	in := EntryInput{Title: e.Title, Body: e.Body, Date: at.Format("2006-01-02"), Time: at.Format("15:04"), Tags: strings.Join(e.Tags, ", "), Place: e.Place}
+	in := EntryInput{Title: e.Title, Body: e.Body, Date: at.Format("2006-01-02"), Time: at.Format("15:04"), Tags: strings.Join(e.Tags, ", "), Place: e.Place, Mood: e.Mood}
 	if e.Lat != nil && e.Lng != nil {
 		in.Lat = strconv.FormatFloat(*e.Lat, 'f', -1, 64)
 		in.Lng = strconv.FormatFloat(*e.Lng, 'f', -1, 64)
@@ -218,7 +218,7 @@ func (a *App) formInput(w http.ResponseWriter, r *http.Request) (EntryInput, boo
 	in := EntryInput{
 		Title: r.PostFormValue("title"), Body: r.PostFormValue("body"),
 		Date: r.PostFormValue("date"), Time: r.PostFormValue("time"), Tags: r.PostFormValue("tags"),
-		Place: r.PostFormValue("place"), Lat: r.PostFormValue("lat"), Lng: r.PostFormValue("lng"),
+		Place: r.PostFormValue("place"), Mood: r.PostFormValue("mood"), Lat: r.PostFormValue("lat"), Lng: r.PostFormValue("lng"),
 	}
 	seen := map[int64]bool{}
 	for _, raw := range r.PostForm["photo"] {

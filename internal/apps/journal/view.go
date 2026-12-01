@@ -16,15 +16,17 @@ const excerptRunes = 280
 // Card is one entry on the timeline. A short entry carries its rendered
 // Body; any other carries an Excerpt of its text.
 type Card struct {
-	ID      int64
-	Time    string
-	Title   string
-	Short   bool
-	Body    template.HTML
-	Excerpt string
-	Place   string
-	Lead    int64 // the lead photo's id, 0 for none
-	Tags    []string
+	ID        int64
+	Time      string
+	Title     string
+	Short     bool
+	Body      template.HTML
+	Excerpt   string
+	Place     string
+	Lead      int64 // the lead photo's id, 0 for none
+	Tags      []string
+	Mood      string
+	MoodLabel string
 }
 
 // DayGroup is the entries of one local day. Continued marks a day that began
@@ -79,7 +81,7 @@ func groupTimeline(entries []Entry, prevDate, today string) []MonthGroup {
 }
 
 func newCard(e Entry) Card {
-	c := Card{ID: e.ID, Time: e.At.In(time.Local).Format("15:04"), Title: e.Title, Tags: e.Tags, Place: e.Place, Lead: e.LeadPhoto}
+	c := Card{ID: e.ID, Time: e.At.In(time.Local).Format("15:04"), Title: e.Title, Tags: e.Tags, Place: e.Place, Lead: e.LeadPhoto, Mood: e.Mood, MoodLabel: MoodLabel(e.Mood)}
 	if c.Short = isShort(e.Title, e.Body, e.PhotoCount); c.Short {
 		c.Body = markdown.RenderSimple(e.Body)
 	} else {
@@ -94,8 +96,11 @@ type indexView struct {
 	Title  string
 	Shell  render.Shell
 	Q, Tag string
-	Tags   []string // the tags of live entries, for the filter
-	Months []MonthGroup
+	// Mood is the mood filter, "" for none; MoodLabel is its label and
+	// MoodClearURL the timeline without it.
+	Mood, MoodLabel, MoodClearURL string
+	Tags                          []string // the tags of live entries, for the filter
+	Months                        []MonthGroup
 	// OlderURL is the next page's address, "" on the last page.
 	OlderURL string
 	Filtered bool
@@ -105,6 +110,22 @@ type indexView struct {
 	Trashed int64
 	// OOB makes the quick-capture form an out-of-band swap.
 	OOB bool
+}
+
+// timelineURL is the timeline's address with the search and tag filters,
+// the mood filter left off.
+func timelineURL(q, tag string) string {
+	v := url.Values{}
+	if q != "" {
+		v.Set("q", q)
+	}
+	if tag != "" {
+		v.Set("tag", tag)
+	}
+	if len(v) == 0 {
+		return "/journal/"
+	}
+	return "/journal/?" + v.Encode()
 }
 
 // olderURL is the address of the page after the one ending at last.

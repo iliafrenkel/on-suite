@@ -443,3 +443,94 @@ func TestBadCoordsOpenDetails(t *testing.T) {
 		t.Error("coords error missing")
 	}
 }
+
+func TestComposerHasMoodChips(t *testing.T) {
+	s := newServer(t)
+	doc := s.Get(t, s.Alice, "/journal/new")
+	doc.MustHave(`.journal-chips`)
+	if v, _ := htmlassert.Attr(doc.MustHave(`.journal-chips`), "role"); v != "radiogroup" {
+		t.Errorf("role = %q", v)
+	}
+	if v, _ := htmlassert.Attr(doc.MustHave(`.journal-chips`), "aria-label"); v != "Mood" {
+		t.Errorf("aria-label = %q", v)
+	}
+	radios := doc.QueryAll(`details.journal-details input[name="mood"]`)
+	want := []string{"great", "good", "steady", "low", "rough"}
+	labels := []string{"Great", "Good", "Steady", "Low", "Rough"}
+	if len(radios) != 5 {
+		t.Fatalf("radios = %d, want 5", len(radios))
+	}
+	for i, r := range radios {
+		if v, _ := htmlassert.Attr(r, "value"); v != want[i] {
+			t.Errorf("radio %d value = %q", i, v)
+		}
+		if v, _ := htmlassert.Attr(r, "type"); v != "radio" {
+			t.Errorf("radio %d type = %q", i, v)
+		}
+		if _, ok := htmlassert.Attr(r, "checked"); ok {
+			t.Errorf("radio %d is checked on a new entry", i)
+		}
+		if v, _ := htmlassert.Attr(r, "id"); v != "journal-mood-"+want[i] {
+			t.Errorf("radio %d id = %q", i, v)
+		}
+	}
+	for i, l := range doc.QueryAll(`.journal-chips label.journal-chip`) {
+		if got := htmlassert.Text(l); got != labels[i] {
+			t.Errorf("label %d = %q", i, got)
+		}
+		if v, _ := htmlassert.Attr(l, "for"); v != "journal-mood-"+want[i] {
+			t.Errorf("label %d for = %q", i, v)
+		}
+	}
+	var found bool
+	for _, n := range doc.QueryAll(`.journal-details-label`) {
+		if htmlassert.Text(n) == "Mood" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("no Mood label in the details grid")
+	}
+
+	e, err := s.Store.Create(context.Background(), s.Alice.User.ID, journal.EntryFields{Body: "x", At: localAt(2026, 12, 1, 9, 0).UTC(), Date: "2026-12-01", Mood: "low", Words: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit := s.Get(t, s.Alice, "/journal/edit/"+idStr(e.ID))
+	if _, ok := htmlassert.Attr(edit.MustHave(`#journal-mood-low`), "checked"); !ok {
+		t.Error("low is not checked on the edit form")
+	}
+	checked := 0
+	for _, r := range edit.QueryAll(`input[name="mood"]`) {
+		if _, ok := htmlassert.Attr(r, "checked"); ok {
+			checked++
+		}
+	}
+	if checked != 1 {
+		t.Errorf("checked radios = %d, want 1", checked)
+	}
+}
+
+func TestCreateWithMood(t *testing.T) {
+	s := newServer(t)
+	rec := s.Post(t, s.Alice, "/journal/new", composeForm("Bright.", nil, url.Values{"mood": {"great"}}))
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	list, _, err := s.Store.List(context.Background(), s.Alice.User.ID, journalListAll)
+	if err != nil || len(list) != 1 || list[0].Mood != "great" {
+		t.Fatalf("list = %+v, %v", list, err)
+	}
+
+	for _, bad := range []string{"happy", "GREAT", " good"} {
+		rec = s.Post(t, s.Alice, "/journal/new", composeForm("Odd.", nil, url.Values{"mood": {bad}}))
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("mood %q status = %d, want 422", bad, rec.Code)
+		}
+		doc := parse(t, rec)
+		if got := htmlassert.Text(doc.MustHave(".journal-field-error")); got != "Pick one of the moods." {
+			t.Errorf("mood %q error = %q", bad, got)
+		}
+		doc.MustHave(`details[open]`)
+	}
+}

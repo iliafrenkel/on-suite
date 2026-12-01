@@ -37,6 +37,11 @@
 						{{with .Errors.date}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
 						{{with .Errors.time}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
 					</div>
+					<span class="journal-details-label">Mood</span>
+					<div>
+						{{template "journal-mood-chips" (dict "Name" "mood" "Current" .In.Mood "IDPrefix" "journal-mood")}}
+						{{with .Errors.mood}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
+					</div>
 					<label for="journal-tags">Tags</label>
 					<div>
 						<input type="text" id="journal-tags" name="tags" value="{{.In.Tags}}" list="journal-tag-options" autocomplete="off">

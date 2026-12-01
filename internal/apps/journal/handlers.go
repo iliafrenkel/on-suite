@@ -62,10 +62,17 @@ func (a *App) timeline(r *http.Request, userID int64, f ListFilter, prevDate str
 	if err != nil {
 		return indexView{}, err
 	}
-	v := indexView{Q: f.Q, Tag: f.Tag, Tags: tags, Filtered: f.Q != "" || f.Tag != "",
+	mood := f.Mood
+	if !validMood(mood) {
+		mood = ""
+	}
+	v := indexView{Q: f.Q, Tag: f.Tag, Tags: tags, Mood: mood, MoodLabel: MoodLabel(mood), Filtered: f.Q != "" || f.Tag != "" || mood != "",
 		Months: groupTimeline(entries, prevDate, a.today())}
+	if mood != "" {
+		v.MoodClearURL = timelineURL(f.Q, f.Tag)
+	}
 	if more {
-		v.OlderURL = olderURL(f.Q, f.Tag, "", entries[len(entries)-1])
+		v.OlderURL = olderURL(f.Q, f.Tag, mood, entries[len(entries)-1])
 	}
 	return v, nil
 }
@@ -86,7 +93,7 @@ func (a *App) index(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	qs := r.URL.Query()
-	f := ListFilter{Q: strings.TrimSpace(qs.Get("q")), Tag: strings.TrimSpace(qs.Get("tag"))}
+	f := ListFilter{Q: strings.TrimSpace(qs.Get("q")), Tag: strings.TrimSpace(qs.Get("tag")), Mood: qs.Get("mood")}
 	f.Before, _ = strconv.ParseInt(qs.Get("before"), 10, 64)
 	prev := ""
 	if f.Before > 0 {
@@ -123,7 +130,7 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 	}
 	now := a.store.Now().In(time.Local)
 	body := r.PostFormValue("body")
-	f, err := EntryInput{Body: body, Date: now.Format("2006-01-02"), Time: now.Format("15:04")}.Parse(time.Local)
+	f, err := EntryInput{Body: body, Mood: r.PostFormValue("mood"), Date: now.Format("2006-01-02"), Time: now.Format("15:04")}.Parse(time.Local)
 	var photo ProcessedPhoto
 	if err == nil && msg == "" && data != nil {
 		var pe *PhotoError

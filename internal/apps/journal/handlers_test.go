@@ -390,3 +390,132 @@ func TestQuickFormMultipart(t *testing.T) {
 	}
 	doc.MustHave(`form#journal-quick label.journal-quick-photo`)
 }
+
+// writeMood is write with a mood.
+func writeMood(t *testing.T, s *server, at time.Time, body, mood string, tags ...string) journal.Entry {
+	t.Helper()
+	e, err := s.Store.Create(context.Background(), s.Alice.User.ID, journal.EntryFields{
+		Body: body, At: at.UTC(), Date: at.In(time.Local).Format("2006-01-02"), Tags: tags, Mood: mood, Words: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+func TestQuickWithMood(t *testing.T) {
+	s := newServer(t)
+	s.Clock.Set(time.Date(2026, 12, 1, 3, 4, 0, 0, time.UTC))
+	doc := s.Get(t, s.Alice, "/journal/")
+	if got := len(doc.QueryAll(`form.journal-quick input[name="mood"]`)); got != 5 {
+		t.Fatalf("quick chips = %d, want 5", got)
+	}
+	doc.MustHave(`form.journal-quick #journal-quick-mood-good`)
+
+	rec := s.PostHX(t, s.Alice, "/journal/quick", url.Values{"body": {"Fine day."}, "mood": {"good"}})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	list, _, err := s.Store.List(context.Background(), s.Alice.User.ID, journal.ListFilter{})
+	if err != nil || len(list) != 1 || list[0].Mood != "good" {
+		t.Fatalf("list = %+v, %v", list, err)
+	}
+	form := parse(t, rec)
+	form.MustHave(`form.journal-quick input[name="mood"]`)
+	for _, r := range form.QueryAll(`form.journal-quick input[name="mood"]`) {
+		if _, ok := htmlassert.Attr(r, "checked"); ok {
+			t.Error("a chip is checked after the swap")
+		}
+	}
+
+	rec = s.PostHX(t, s.Alice, "/journal/quick", url.Values{"body": {"Odd."}, "mood": {"happy"}})
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("bad mood status = %d, want 422", rec.Code)
+	}
+}
+
+func TestMoodPills(t *testing.T) {
+	s := newServer(t)
+	great := writeMood(t, s, localAt(2026, 12, 1, 9, 0), "Sunny.", "great")
+	plain := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 8, 0), "", "Plain.")
+
+	doc := s.Get(t, s.Alice, "/journal/")
+	pill := doc.MustHave(".journal-card .journal-meta a.journal-mood")
+	if v, _ := htmlassert.Attr(pill, "href"); v != "/journal/?mood=great" {
+		t.Errorf("card pill href = %q", v)
+	}
+	if got := htmlassert.Text(pill); got != "Great" {
+		t.Errorf("card pill = %q", got)
+	}
+	if got := len(doc.QueryAll(".journal-card .journal-mood")); got != 1 {
+		t.Errorf("pills on the timeline = %d, want 1", got)
+	}
+
+	doc = s.Get(t, s.Alice, "/journal/e/"+idStr(great.ID))
+	pill = doc.MustHave(".journal-read-kicker a.journal-mood")
+	if v, _ := htmlassert.Attr(pill, "href"); v != "/journal/?mood=great" {
+		t.Errorf("reading pill href = %q", v)
+	}
+	if got := htmlassert.Text(pill); got != "Great" {
+		t.Errorf("reading pill = %q", got)
+	}
+
+	s.Get(t, s.Alice, "/journal/e/"+idStr(plain.ID)).MustNotHave(".journal-mood")
+}
+
+func TestTimelineMoodFilter(t *testing.T) {
+	s := newServer(t)
+	writeMood(t, s, localAt(2026, 12, 1, 9, 0), "Good one.", "good", "x")
+	writeMood(t, s, localAt(2026, 12, 1, 8, 0), "Low one.", "low", "x")
+	write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 0), "", "No mood.")
+
+	doc := s.Get(t, s.Alice, "/journal/?mood=good")
+	if cards(doc) != 1 || !strings.Contains(doc.Text(), "Good one.") {
+		t.Errorf("mood=good: cards = %d", cards(doc))
+	}
+	chip := doc.MustHave(".journal-subnav .journal-mood-filter")
+	if got := htmlassert.Text(chip); !strings.Contains(got, "Mood: Good") {
+		t.Errorf("chip = %q", got)
+	}
+	clear := doc.MustHave(".journal-mood-filter a[aria-label]")
+	if v, _ := htmlassert.Attr(clear, "aria-label"); v != "Clear mood filter" {
+		t.Errorf("aria-label = %q", v)
+	}
+	if v, _ := htmlassert.Attr(clear, "title"); v != "Clear mood filter" {
+		t.Errorf("title = %q", v)
+	}
+	if v, _ := htmlassert.Attr(clear, "href"); v != "/journal/" {
+		t.Errorf("clear href = %q", v)
+	}
+	if v, _ := htmlassert.Attr(doc.MustHave(`.journal-filters input[name="mood"]`), "value"); v != "good" {
+		t.Errorf("hidden mood = %q", v)
+	}
+
+	doc = s.Get(t, s.Alice, "/journal/?mood=good&tag=x")
+	clear = doc.MustHave(".journal-mood-filter a[aria-label]")
+	if v, _ := htmlassert.Attr(clear, "href"); v != "/journal/?tag=x" {
+		t.Errorf("clear href with tag = %q", v)
+	}
+
+	doc = s.Get(t, s.Alice, "/journal/?mood=happy")
+	if cards(doc) != 3 {
+		t.Errorf("mood=happy: cards = %d, want 3", cards(doc))
+	}
+	doc.MustNotHave(".journal-mood-filter")
+	doc.MustNotHave(`.journal-filters input[name="mood"]`)
+
+	s.Get(t, s.Alice, "/journal/").MustNotHave(".journal-mood-filter")
+}
+
+func TestOlderEntriesKeepMood(t *testing.T) {
+	s := newServer(t)
+	base := localAt(2026, 10, 1, 9, 0)
+	for i := 0; i < 35; i++ {
+		writeMood(t, s, base.Add(time.Duration(i)*24*time.Hour), fmt.Sprintf("entry %d", i), "good")
+	}
+	doc := s.Get(t, s.Alice, "/journal/?mood=good")
+	href, _ := htmlassert.Attr(doc.MustHave("a.journal-older"), "href")
+	if !strings.Contains(href, "mood=good") {
+		t.Errorf("older link = %q, lacks mood=good", href)
+	}
+}

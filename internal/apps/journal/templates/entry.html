@@ -4,7 +4,7 @@
 	{{template "journal-head" (dict "Plain" true)}}
 	{{with .Data}}
 	<article class="journal-read-view">
-		<div class="journal-kicker journal-read-kicker"><span>{{.Day}}</span><span>{{.Time}}</span>{{if .Place}}<span dir="auto">{{.Place}}</span>{{end}}</div>
+		<div class="journal-kicker journal-read-kicker"><span>{{.Day}}</span><span>{{.Time}}</span>{{if .Mood}}<a class="journal-mood" href="/journal/?mood={{.Mood}}">{{.MoodLabel}}</a>{{end}}{{if .Place}}<span dir="auto">{{.Place}}</span>{{end}}</div>
 		{{if .Heading}}<h1 class="journal-read-title" dir="auto">{{.Heading}}</h1>{{end}}
 		{{if eq (len .Photos) 1}}{{with index .Photos 0}}<figure class="journal-hero">
 			<a data-lightbox data-caption="{{.Caption}}" href="/journal/photo/{{.ID}}"><img src="/journal/photo/{{.ID}}" width="{{.Width}}" height="{{.Height}}" alt="{{if .Caption}}{{else}}Photo{{end}}"></a>
