@@ -176,7 +176,7 @@
 		var form = $("form.journal-compose");
 		if (!form || !form.dataset.draftKey) return;
 		var key = form.dataset.draftKey, f = fields(form);
-		var notice = $(".journal-draft", form), count = $(".journal-wordcount", form);
+		var notice = $(".journal-draft:not(.journal-draft-offer)", form), offer = $(".journal-draft-offer", form), count = $(".journal-wordcount", form);
 		var timer = null, savedAt = "";
 
 		function remove() { store(function () { localStorage.removeItem(key); }); }
@@ -193,6 +193,15 @@
 			updateCount();
 		}
 
+		function applyDraft(d) {
+			DRAFT_KEYS.forEach(function (k) {
+				if (f[k] && typeof d[k] === "string") restoreField(f[k], d[k]);
+			});
+			showCoords(form);
+			if (notice) notice.hidden = false;
+			if (f.body) f.body.dispatchEvent(new Event("input", { bubbles: true }));
+		}
+
 		// Back on the form means the last save did not land.
 		store(function () { sessionStorage.removeItem(PENDING); });
 
@@ -203,13 +212,18 @@
 			DRAFT_KEYS.forEach(function (k) {
 				if (typeof d[k] === "string" && d[k] !== cur[k]) differs = true;
 			});
-			if (differs) {
-				DRAFT_KEYS.forEach(function (k) {
-					if (f[k] && typeof d[k] === "string") restoreField(f[k], d[k]);
-				});
-				showCoords(form);
-				if (notice) notice.hidden = false;
-				if (f.body) f.body.dispatchEvent(new Event("input", { bubbles: true }));
+			if (differs && form.dataset.prefilled && offer) {
+				// Written from a template: the draft waits for a click.
+				offer.hidden = false;
+				var restore = $("[data-draft-restore]", offer);
+				if (restore) {
+					restore.addEventListener("click", function () {
+						offer.hidden = true;
+						applyDraft(d);
+					});
+				}
+			} else if (differs) {
+				applyDraft(d);
 			}
 		}
 		updateCount();

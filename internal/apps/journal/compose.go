@@ -35,6 +35,9 @@ type composeView struct {
 	// Starters and Custom fill the template picker: the built-ins and the
 	// user's own.
 	Starters, Custom []pickerOption
+	// Prefilled marks a form filled from ?template=, so script offers a
+	// leftover draft instead of restoring it over the template.
+	Prefilled bool
 }
 
 // promptView is the rotating prompt. Exclude is the comma-separated indexes
@@ -186,6 +189,8 @@ func (a *App) composeNew(w http.ResponseWriter, r *http.Request) {
 	}
 	if key == "" {
 		v.Prompt = a.newPrompt(nil)
+	} else {
+		v.Prefilled = true
 	}
 	a.renderCompose(w, r, http.StatusOK, v)
 }

@@ -670,6 +670,19 @@ func TestNewFromTemplate(t *testing.T) {
 		t.Errorf("body = %q", got)
 	}
 	doc.MustNotHave(`#journal-prompt`)
+	if v, _ := htmlassert.Attr(doc.MustHave(`form.journal-compose`), "data-prefilled"); v != "template" {
+		t.Errorf("data-prefilled = %q, want template", v)
+	}
+	doc.MustHave(`.journal-draft-offer [data-draft-restore]`)
+	mustHidden(t, doc, `.journal-draft-offer`)
+	if got := htmlassert.Text(doc.MustHave(`.journal-draft-offer`)); got != "Unsaved draft · Restore" {
+		t.Errorf("offer = %q", got)
+	}
+	blank := s.Get(t, s.Alice, "/journal/new")
+	if _, ok := htmlassert.Attr(blank.MustHave(`form.journal-compose`), "data-prefilled"); ok {
+		t.Error("blank form has data-prefilled")
+	}
+	blank.MustNotHave(`[data-draft-restore]`)
 
 	mine := mkTemplate(t, s, s.Alice.User.ID, "Gratitude", "Thanks for\nmore", "grateful, calm")
 	doc = s.Get(t, s.Alice, "/journal/new?template="+idStr(mine.ID))
