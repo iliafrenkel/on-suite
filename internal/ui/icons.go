@@ -37,6 +37,11 @@ var icons = map[string]template.HTML{
 		<circle cx="12" cy="13.5" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
 		<path d="M12 13.5V11M10.5 6.5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
 	</svg>`,
+	// A journal: a bound page with a ribbon marker.
+	"journal": `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+		<path d="M7.5 5.5h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9z M9.5 5.5v13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+		<path d="M14 5.5v5l1.25-1 1.25 1v-5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+	</svg>`,
 	"admin": `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
 		<path d="M12 6l5 2.2v3.4c0 3-2.1 5.2-5 6.4-2.9-1.2-5-3.4-5-6.4V8.2L12 6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
 	</svg>`,
@@ -73,14 +78,15 @@ func IconFor(id string) template.HTML {
 // Gray is reserved for Admin and anything without an entry. See
 // docs/superpowers/specs/2026-10-13-app-identity-colours-design.md.
 var appColors = map[string]string{
-	"notes":  "amber",
-	"paste":  "blue",
-	"reader": "coral",
-	"later":  "purple",
-	"books":  "green",
-	"flash":  "pink",
-	"focus":  "teal",
-	"admin":  "gray",
+	"notes":   "amber",
+	"paste":   "blue",
+	"reader":  "coral",
+	"later":   "purple",
+	"books":   "green",
+	"flash":   "pink",
+	"focus":   "teal",
+	"journal": "wine",
+	"admin":   "gray",
 }
 
 // AppColorClass returns the swatch-c-<name> class carrying an app's colour,

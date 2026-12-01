@@ -1,0 +1,17 @@
+{{/* ON Journal's shared blocks. The timeline's blocks arrive with the
+     timeline (J1, Task 3). */}}
+{{define "journal-head"}}
+<div class="journal-head">
+	<h1><span class="journal-badge {{appColor "journal"}}">{{icon "journal"}}</span>Journal</h1>
+	<a class="button primary" href="/journal/new">New entry</a>
+</div>
+<nav class="journal-subnav" aria-label="Journal">
+	<a href="/journal/" aria-current="page">Journal</a>
+	<details class="journal-menu">
+		<summary aria-label="More" title="More">⋯</summary>
+		<div class="journal-menu-panel stack">
+			<a href="/journal/trash">Trash</a>
+		</div>
+	</details>
+</nav>
+{{end}}

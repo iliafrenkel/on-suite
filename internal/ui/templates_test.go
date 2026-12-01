@@ -10,8 +10,8 @@ import (
 )
 
 // appClassPattern matches a class name owned by one app's CSS section in
-// app.css (reader-*, notes-*, paste-*, flash-*, later-*, focus-*, books-*).
-var appClassPattern = regexp.MustCompile(`^(reader|notes|paste|flash|later|focus|books)-`)
+// app.css (reader-*, notes-*, paste-*, flash-*, later-*, focus-*, books-*, journal-*).
+var appClassPattern = regexp.MustCompile(`^(reader|notes|paste|flash|later|focus|books|journal)-`)
 
 var classAttrPattern = regexp.MustCompile(`class="([^"]*)"`)
 

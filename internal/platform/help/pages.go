@@ -39,6 +39,7 @@ var order = []struct{ Slug, Label string }{
 	{"books", "ON Books"},
 	{"flash", "ON Flash"},
 	{"focus", "ON Focus"},
+	{"journal", "ON Journal"},
 	{"ai-assistants", "AI assistants"},
 	{"admin", "Administration"},
 	{"changelog", "What's new"},

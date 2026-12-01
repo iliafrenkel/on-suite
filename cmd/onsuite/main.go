@@ -15,6 +15,7 @@ import (
 	"github.com/iliafrenkel/on-suite/internal/apps/books"
 	"github.com/iliafrenkel/on-suite/internal/apps/flash"
 	"github.com/iliafrenkel/on-suite/internal/apps/focus"
+	"github.com/iliafrenkel/on-suite/internal/apps/journal"
 	"github.com/iliafrenkel/on-suite/internal/apps/later"
 	"github.com/iliafrenkel/on-suite/internal/apps/notes"
 	"github.com/iliafrenkel/on-suite/internal/apps/paste"
@@ -86,6 +87,7 @@ func registeredApps() []app.App {
 		books.New(),
 		flash.New(),
 		focus.New(),
+		journal.New(),
 		later.New(),
 		notes.New(),
 		paste.New(),

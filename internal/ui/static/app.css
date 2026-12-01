@@ -3068,6 +3068,7 @@ input.outline-note:focus { outline: none; }
 .swatch-c-amber  { --swatch: #BA7517; --swatch-soft: #FAEEDA; --swatch-line: #A76813; }
 .swatch-c-green  { --swatch: #639922; --swatch-soft: #EAF3DE; --swatch-line: #558A1C; }
 .swatch-c-gray   { --swatch: #888780; --swatch-soft: #F1EFE8; --swatch-line: #7A7973; }
+.swatch-c-wine   { --swatch: #8C3348; --swatch-soft: #F6E6EA; --swatch-line: #8C3348; }
 :root[data-theme="dark"] .swatch-c-teal   { --swatch-soft: #085041; --swatch-line: #5DCAA5; }
 :root[data-theme="dark"] .swatch-c-blue   { --swatch-soft: #0C447C; --swatch-line: #85B7EB; }
 :root[data-theme="dark"] .swatch-c-purple { --swatch-soft: #3C3489; --swatch-line: #AFA9EC; }
@@ -3076,6 +3077,7 @@ input.outline-note:focus { outline: none; }
 :root[data-theme="dark"] .swatch-c-amber  { --swatch-soft: #633806; --swatch-line: #EF9F27; }
 :root[data-theme="dark"] .swatch-c-green  { --swatch-soft: #27500A; --swatch-line: #97C459; }
 :root[data-theme="dark"] .swatch-c-gray   { --swatch-soft: #444441; --swatch-line: #B4B2A9; }
+:root[data-theme="dark"] .swatch-c-wine   { --swatch-soft: #5A1E2D; --swatch-line: #D97C91; }
 
 /* ---- ON Flash: home screen (UI overhaul U1) ------------------------------
  * Spec: docs/superpowers/specs/2026-09-23-on-flash-ui-overhaul-design.md. */
@@ -5158,3 +5160,50 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .books-import-count { font-weight: 600; }
 .books-import-skipped { margin: 0 0 var(--s-2); padding-left: var(--s-4); overflow-wrap: anywhere; }
 .books-import-form input[type="file"] { max-width: 100%; }
+
+/* ---- ON Journal (spec docs/superpowers/specs/2026-12-01-on-journal-design.md) ----
+ * The timeline's shell: header, sub-navigation, quick capture and the empty
+ * state. The badge takes its colour from a swatch-c-* class. */
+.journal-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-3);
+}
+.journal-head h1 {
+	display: flex;
+	align-items: center;
+	gap: var(--s-2);
+	margin: 0;
+}
+.journal-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	background: var(--swatch-soft);
+	color: var(--swatch-line);
+}
+.journal-subnav {
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+	border-bottom: 1px solid var(--c-border);
+}
+.journal-subnav [aria-current="page"] { font-weight: 600; }
+.journal-menu { margin-left: auto; }
+.journal-menu summary { cursor: pointer; list-style: none; }
+.journal-menu-panel {
+	position: absolute;
+	background: var(--c-bg-subtle);
+	border: 1px solid var(--c-border);
+	padding: var(--s-2);
+}
+.journal-quick textarea { width: 100%; }
+.journal-quick-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.journal-empty { color: var(--c-text-faint); }

@@ -6,8 +6,8 @@ can't see it in ON Suite unless you choose to share it.
 
 ## What ON Suite is
 
-ON Suite is one place for your notes, snippets, news feeds, study cards, focus timers, saved articles and a reading log.
-You sign in once and move freely between seven apps:
+ON Suite is one place for your notes, snippets, news feeds, study cards, focus timers, saved articles, a reading log and a journal.
+You sign in once and move freely between eight apps:
 
 - **[ON Notes](notes.md)** — organise notes and to-do lists in one outline.
 - **[ON Paste](paste.md)** — keep and share snippets of text or code.
@@ -16,6 +16,7 @@ You sign in once and move freely between seven apps:
 - **[ON Books](books.md)** — a private reading log: what you're reading, what you've read and what's next.
 - **[ON Flash](flash.md)** — make flash card decks and study them.
 - **[ON Focus](focus.md)** — focus timers you set up once and reuse.
+- **[ON Journal](journal.md)** — a private daily journal you'll enjoy reading back.
 
 ## Signing in
 
@@ -128,6 +129,7 @@ These guides explain everything each app can do:
 - [ON Books](books.md) — keeping track of your reading.
 - [ON Flash](flash.md) — making decks and studying cards.
 - [ON Focus](focus.md) — making and running focus timers.
+- [ON Journal](journal.md) — writing entries and reading them back.
 - [AI assistants](ai-assistants.md) — connecting an AI assistant, such as
   Claude or ChatGPT, to your ON Suite.
 - [Admin](admin.md) — managing accounts and the server (for admins only).

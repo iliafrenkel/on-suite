@@ -8,7 +8,7 @@ import (
 )
 
 func TestIconForKnownApps(t *testing.T) {
-	for _, id := range []string{"paste", "notes", "reader", "flash", "admin", "later", "focus", "books"} {
+	for _, id := range []string{"paste", "notes", "reader", "flash", "admin", "later", "focus", "books", "journal"} {
 		got := string(ui.IconFor(id))
 		if !strings.Contains(got, "<svg") {
 			t.Errorf("IconFor(%q) = %q, want it to contain <svg", id, got)
@@ -32,7 +32,7 @@ func TestIconForUnknownAppFallsBackToTile(t *testing.T) {
 
 func TestIconForIsDistinctPerApp(t *testing.T) {
 	seen := map[string]bool{}
-	for _, id := range []string{"paste", "notes", "reader", "flash", "admin", "later", "focus", "books"} {
+	for _, id := range []string{"paste", "notes", "reader", "flash", "admin", "later", "focus", "books", "journal"} {
 		svg := string(ui.IconFor(id))
 		if seen[svg] {
 			t.Errorf("icon for %q duplicates an earlier icon", id)
@@ -42,7 +42,7 @@ func TestIconForIsDistinctPerApp(t *testing.T) {
 }
 
 func TestIconStrokeWidthIsConsistent(t *testing.T) {
-	for _, id := range []string{"paste", "notes", "reader", "admin", "flash", "later", "focus", "books"} {
+	for _, id := range []string{"paste", "notes", "reader", "admin", "flash", "later", "focus", "books", "journal"} {
 		got := string(ui.IconFor(id))
 		if strings.Contains(got, `stroke-width="1.8"`) {
 			t.Errorf("IconFor(%q) still uses stroke-width 1.8, want the shared 1.5 line-icon weight", id)
@@ -55,14 +55,15 @@ func TestIconStrokeWidthIsConsistent(t *testing.T) {
 
 func TestAppColorClassForKnownApps(t *testing.T) {
 	want := map[string]string{
-		"notes":  "swatch-c-amber",
-		"paste":  "swatch-c-blue",
-		"reader": "swatch-c-coral",
-		"later":  "swatch-c-purple",
-		"books":  "swatch-c-green",
-		"flash":  "swatch-c-pink",
-		"focus":  "swatch-c-teal",
-		"admin":  "swatch-c-gray",
+		"notes":   "swatch-c-amber",
+		"paste":   "swatch-c-blue",
+		"reader":  "swatch-c-coral",
+		"later":   "swatch-c-purple",
+		"books":   "swatch-c-green",
+		"flash":   "swatch-c-pink",
+		"focus":   "swatch-c-teal",
+		"journal": "swatch-c-wine",
+		"admin":   "swatch-c-gray",
 	}
 	for id, w := range want {
 		if got := ui.AppColorClass(id); got != w {
@@ -81,7 +82,7 @@ func TestAppColorClassFallsBackToGray(t *testing.T) {
 // so none may hard-code the suite accent any more. var(--c-accent-bg) as a
 // CSS fallback is fine; the bare accent is not.
 func TestIconsDrawInCurrentColor(t *testing.T) {
-	for _, id := range []string{"paste", "notes", "reader", "flash", "admin", "later", "focus", "books", "some-future-app"} {
+	for _, id := range []string{"paste", "notes", "reader", "flash", "admin", "later", "focus", "books", "journal", "some-future-app"} {
 		got := string(ui.IconFor(id))
 		if strings.Contains(got, "var(--c-accent)") {
 			t.Errorf("IconFor(%q) still uses var(--c-accent)", id)

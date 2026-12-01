@@ -647,6 +647,7 @@ func TestAppsReadTheirStoreClock(t *testing.T) {
 		"internal/apps/books/store.go",
 		"internal/apps/flash/store.go",
 		"internal/apps/focus/store.go",
+		"internal/apps/journal/store.go",
 		"internal/apps/later/store.go",
 		"internal/apps/notes/store.go",
 		"internal/apps/paste/store.go",
