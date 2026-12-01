@@ -72,6 +72,7 @@ func (a *App) Mount(r *app.Router, deps app.Deps) {
 	r.HandleFunc("POST /delete/{id}", a.deleteForever)
 	r.HandleFunc("POST /empty-trash", a.emptyTrash)
 	r.RegisterBodyLimit("POST /photos", maxPhotoBytes+1<<20)
+	r.RegisterBodyLimit("POST /quick", maxPhotoBytes+1<<20)
 	r.HandleFunc("POST /photos", a.uploadPhoto)
 	r.HandleFunc("GET /photo/{id}", a.servePhoto)
 	r.HandleFunc("GET /thumb/{id}", a.serveThumb)

@@ -580,6 +580,33 @@
 		box.addEventListener("close", function () { img.removeAttribute("src"); });
 	}
 
+	// ---- quick capture's photo --------------------------------------------------
+	// Shows the chosen file's name with a button that drops it. A save swaps
+	// the form out of band (new input, empty name), so the listeners sit on
+	// the document and look the form up each time.
+	function quickPhoto() {
+		function show() {
+			var form = $("#journal-quick");
+			var input = form && $("input[type=file]", form);
+			var out = form && $(".journal-quick-file", form);
+			var name = out && $(".journal-quick-file-name", out);
+			if (!input || !name) return;
+			var file = input.files && input.files[0];
+			name.textContent = file ? file.name : "";
+			out.hidden = !file;
+		}
+		document.addEventListener("change", function (evt) {
+			if (evt.target.closest && evt.target.closest("#journal-quick") && evt.target.type === "file") show();
+		});
+		document.addEventListener("click", function (evt) {
+			var x = evt.target.closest && evt.target.closest("#journal-quick .journal-quick-file button");
+			if (!x) return;
+			var input = $("#journal-quick input[type=file]");
+			if (input) input.value = "";
+			show();
+		});
+	}
+
 	// ---- notices ------------------------------------------------------------
 	var ERR_ID = "journal-error";
 
@@ -589,6 +616,11 @@
 		if (elt.closest(".journal-preview-btn")) return "preview";
 		if (elt.closest("#journal-quick")) return "quick";
 		return null;
+	}
+
+	function isText(xhr) {
+		var ct = xhr.getResponseHeader && xhr.getResponseHeader("Content-Type");
+		return !!ct && ct.indexOf("text/plain") === 0 && !!xhr.responseText;
 	}
 
 	function notices() {
@@ -602,6 +634,10 @@
 				msg = offline ? "You're offline: couldn't show the preview. Try again once you're back online." : "Couldn't show the preview. Try again.";
 			} else if (offline) {
 				msg = "You're offline: that couldn't be saved. Try again once you're back online.";
+			} else if (status === 413 && kind === "quick") {
+				msg = "Photos can be up to 20 MB.";
+			} else if (status === 422 && kind === "quick" && isText(evt.detail.xhr)) {
+				msg = evt.detail.xhr.responseText;
 			} else {
 				msg = status >= 500 ? "Something went wrong. Try again." : "Couldn't save that. Check it and try again.";
 			}
@@ -623,6 +659,7 @@
 		metaLine();
 		detailsSummary();
 		photos();
+		quickPhoto();
 		place();
 		preview();
 		lightbox();

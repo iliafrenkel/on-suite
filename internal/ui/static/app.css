@@ -5223,6 +5223,29 @@ main:has(.books-home) { max-width: none; padding: 0; }
 	border-top: 1px solid var(--c-border);
 	padding-top: var(--s-2);
 }
+.journal-quick-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--s-2);
+}
+.journal-quick-file {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--s-1);
+	max-width: 12rem;
+	font-size: 0.875rem;
+	color: var(--c-text-dim);
+}
+.journal-quick-file[hidden] { display: none; }
+.journal-quick-file-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.journal-quick-photo:focus-within {
+	outline: var(--ring);
+	outline-offset: 2px;
+}
 .journal-error { color: var(--c-danger); margin: 0; }
 .journal-notice {
 	display: flex;

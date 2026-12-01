@@ -1,8 +1,10 @@
 package journal_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +15,7 @@ import (
 	"github.com/iliafrenkel/on-suite/internal/apps/journal"
 	"github.com/iliafrenkel/on-suite/internal/apptest"
 	"github.com/iliafrenkel/on-suite/internal/htmlassert"
+	"github.com/iliafrenkel/on-suite/internal/platform/web"
 )
 
 type server = apptest.Server[*journal.Store]
@@ -265,4 +268,125 @@ func TestTrashedNoticeOffersUndo(t *testing.T) {
 	for _, q := range []string{fmt.Sprint(live.ID), fmt.Sprint(theirs.ID), "junk", "0"} {
 		s.Get(t, s.Alice, "/journal/?trashed="+q).MustNotHave(".journal-notice")
 	}
+}
+
+// postMultipart posts fields and, when file is not nil, a "photo" part, with
+// the session's CSRF token; htmx sets HX-Request.
+func postMultipart(t *testing.T, s *server, sess *apptest.Session, path string, fields url.Values, file []byte, htmx bool) *httptest.ResponseRecorder {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	if err := mw.WriteField(web.CSRFFormField, s.CSRFToken(t, sess)); err != nil {
+		t.Fatal(err)
+	}
+	for k, vs := range fields {
+		for _, v := range vs {
+			if err := mw.WriteField(k, v); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if file != nil {
+		part, err := mw.CreateFormFile("photo", "p.jpg")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := part.Write(file); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := mw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, path, &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	if htmx {
+		req.Header.Set("HX-Request", "true")
+	}
+	return s.Do(t, sess, req)
+}
+
+func TestQuickWithPhoto(t *testing.T) {
+	s, handle := newPhotoServer(t)
+	rec := postMultipart(t, s, s.Alice, "/journal/quick", url.Values{"body": {"Pillow fort."}}, quadrantJPEG(t, 64, 48), false)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	list, _, err := s.Store.List(context.Background(), s.Alice.User.ID, journal.ListFilter{})
+	if err != nil || len(list) != 1 {
+		t.Fatalf("list = %v, %v", list, err)
+	}
+	if photoRows(t, handle) != 1 {
+		t.Errorf("photo rows = %d, want 1", photoRows(t, handle))
+	}
+	var attached int
+	if err := handle.QueryRow(`SELECT count(*) FROM journal_photos WHERE entry_id = ?`, list[0].ID).Scan(&attached); err != nil || attached != 1 {
+		t.Errorf("photos on the entry = %d, %v", attached, err)
+	}
+	doc := s.Get(t, s.Alice, "/journal/")
+	doc.MustHave(".journal-card")
+	doc.MustNotHave(".journal-card-short")
+}
+
+func TestQuickWithoutPhotoStillWorks(t *testing.T) {
+	s := newServer(t)
+	rec := postMultipart(t, s, s.Alice, "/journal/quick", url.Values{"body": {"Just words."}}, nil, true)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("multipart no photo: %d: %s", rec.Code, rec.Body.String())
+	}
+	s.Submit(t, s.Alice, "/journal/quick", url.Values{"body": {"More words."}}, "/journal/")
+	list, _, _ := s.Store.List(context.Background(), s.Alice.User.ID, journal.ListFilter{})
+	if len(list) != 2 {
+		t.Errorf("entries = %d, want 2", len(list))
+	}
+}
+
+func TestQuickBadPhoto(t *testing.T) {
+	s, handle := newPhotoServer(t)
+	const msg = "That file isn't a JPEG, PNG, WebP or GIF image."
+	fields := url.Values{"body": {"Keep this text."}}
+	text := []byte("not an image at all, just words")
+
+	rec := postMultipart(t, s, s.Alice, "/journal/quick", fields, text, false)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("plain status = %d", rec.Code)
+	}
+	doc := htmlassert.Parse(t, rec.Body.String())
+	if got := htmlassert.Text(doc.MustHave(".journal-error")); got != msg {
+		t.Errorf("error = %q", got)
+	}
+	if got := htmlassert.Text(doc.MustHave("form.journal-quick textarea")); got != "Keep this text." {
+		t.Errorf("draft = %q", got)
+	}
+
+	rec = postMultipart(t, s, s.Alice, "/journal/quick", fields, text, true)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("htmx status = %d", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {
+		t.Errorf("Content-Type = %q", ct)
+	}
+	if rec.Body.String() != msg {
+		t.Errorf("body = %q", rec.Body.String())
+	}
+	list, _, _ := s.Store.List(context.Background(), s.Alice.User.ID, journal.ListFilter{})
+	if len(list) != 0 || photoRows(t, handle) != 0 {
+		t.Errorf("entries = %d, photo rows = %d, want none", len(list), photoRows(t, handle))
+	}
+}
+
+func TestQuickFormMultipart(t *testing.T) {
+	s := newServer(t)
+	doc := s.Get(t, s.Alice, "/journal/")
+	form := doc.MustHave("form#journal-quick")
+	for _, a := range []string{"enctype", "hx-encoding"} {
+		if v, _ := htmlassert.Attr(form, a); v != "multipart/form-data" {
+			t.Errorf("%s = %q", a, v)
+		}
+	}
+	file := doc.MustHave(`form#journal-quick input[name="photo"]`)
+	if v, _ := htmlassert.Attr(file, "type"); v != "file" {
+		t.Errorf("photo input type = %q", v)
+	}
+	doc.MustHave(`form#journal-quick label.journal-quick-photo`)
 }

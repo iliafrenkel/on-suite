@@ -116,6 +116,7 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	data, msg := readPhotoPart(w, r)
 	if err := r.ParseForm(); err != nil {
 		a.deps.Errors.Status(w, r, http.StatusBadRequest)
 		return
@@ -123,10 +124,34 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 	now := a.store.Now().In(time.Local)
 	body := r.PostFormValue("body")
 	f, err := EntryInput{Body: body, Date: now.Format("2006-01-02"), Time: now.Format("15:04")}.Parse(time.Local)
-	if err == nil {
-		_, err = a.store.Create(r.Context(), userID, f)
+	var photo ProcessedPhoto
+	if err == nil && msg == "" && data != nil {
+		var pe *PhotoError
+		photo, err = a.processPhoto(r.Context(), data)
+		if errors.As(err, &pe) {
+			msg, err = pe.Message, nil
+		}
+	}
+	if err == nil && msg == "" {
+		err = a.store.Do(r.Context(), func(o *Ops) error {
+			e, err := o.Create(r.Context(), userID, f)
+			if err != nil || data == nil {
+				return err
+			}
+			_, err = o.AddPhoto(r.Context(), userID, e.ID, photo)
+			return err
+		})
 	}
 	var verr *ValidationError
+	if msg != "" {
+		// A photo that can't be used: htmx gets the reason as text for the
+		// script to show; plain posts get the timeline with it and the draft.
+		if web.IsHTMX(r) {
+			a.photoRejected(w, msg)
+			return
+		}
+		err = &ValidationError{Fields: FieldErrors{"body": msg}}
+	}
 	if errors.As(err, &verr) {
 		if web.IsHTMX(r) {
 			a.deps.Errors.Status(w, r, http.StatusUnprocessableEntity)

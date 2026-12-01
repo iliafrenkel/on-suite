@@ -38,6 +38,41 @@ func (a *App) processPhoto(ctx context.Context, data []byte) (ProcessedPhoto, er
 	return ProcessPhoto(data, time.Local)
 }
 
+// readPhotoPart reads the optional multipart part "photo": its bytes, or nil
+// when the request has none (not multipart, no part, or an empty file picker).
+// A non-empty msg is the reason the part can't be used.
+func readPhotoPart(w http.ResponseWriter, r *http.Request) (data []byte, msg string) {
+	if err := r.ParseMultipartForm(1 << 20); err != nil {
+		var tooLarge *http.MaxBytesError
+		switch {
+		case errors.Is(err, http.ErrNotMultipart):
+			return nil, ""
+		case errors.As(err, &tooLarge):
+			return nil, photoTooBig
+		}
+		return nil, photoNotRead
+	}
+	file, header, err := r.FormFile("photo")
+	if errors.Is(err, http.ErrMissingFile) {
+		return nil, ""
+	}
+	if err != nil {
+		return nil, photoNotRead
+	}
+	defer func() { _ = file.Close() }()
+	if header.Size == 0 && header.Filename == "" {
+		return nil, ""
+	}
+	if header.Size > maxPhotoBytes {
+		return nil, photoTooBig
+	}
+	data, err = io.ReadAll(http.MaxBytesReader(w, file, maxPhotoBytes))
+	if err != nil {
+		return nil, photoTooBig
+	}
+	return data, ""
+}
+
 // uploadPhoto takes one photo in field "photo", processes it, stages it and
 // answers with its composer tile.
 func (a *App) uploadPhoto(w http.ResponseWriter, r *http.Request) {
@@ -45,28 +80,12 @@ func (a *App) uploadPhoto(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := r.ParseMultipartForm(1 << 20); err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			a.photoRejected(w, photoTooBig)
-			return
-		}
-		a.photoRejected(w, photoNotRead)
-		return
+	data, msg := readPhotoPart(w, r)
+	if msg == "" && data == nil {
+		msg = photoNotRead
 	}
-	file, header, err := r.FormFile("photo")
-	if err != nil {
-		a.photoRejected(w, photoNotRead)
-		return
-	}
-	defer func() { _ = file.Close() }()
-	if header.Size > maxPhotoBytes {
-		a.photoRejected(w, photoTooBig)
-		return
-	}
-	data, err := io.ReadAll(http.MaxBytesReader(w, file, maxPhotoBytes))
-	if err != nil {
-		a.photoRejected(w, photoTooBig)
+	if msg != "" {
+		a.photoRejected(w, msg)
 		return
 	}
 
