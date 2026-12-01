@@ -43,6 +43,12 @@ func TestComposerHooksForTheScript(t *testing.T) {
 		t.Errorf("#journal-time aria-label = %q", v)
 	}
 	doc.MustHave(`.journal-wordcount`)
+	if v, _ := htmlassert.Attr(doc.MustHave(`form.journal-compose`), "autocomplete"); v != "off" {
+		t.Errorf("form autocomplete = %q", v)
+	}
+	if v, _ := htmlassert.Attr(doc.MustHave(`.journal-preview-btn`), "hx-trigger"); v != "journal-preview" {
+		t.Errorf("preview hx-trigger = %q", v)
+	}
 }
 
 func TestNoInlineScriptOrStyle(t *testing.T) {

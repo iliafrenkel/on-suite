@@ -34,6 +34,7 @@
 	function prefixLines(ta, how) {
 		var v = ta.value, a = ta.selectionStart, b = ta.selectionEnd;
 		var start = v.lastIndexOf("\n", a - 1) + 1;
+		if (b > a && v.charAt(b - 1) === "\n") b--;
 		var end = v.indexOf("\n", b);
 		if (end === -1) end = v.length;
 		var lines = v.slice(start, end).split("\n");
@@ -135,7 +136,8 @@
 		function remove() { store(function () { localStorage.removeItem(key); }); }
 		function updateCount() {
 			if (!count || !f.body) return;
-			count.textContent = words(f.body.value) + " words" + (savedAt ? " · draft saved " + savedAt : "");
+			var w = words(f.body.value);
+			count.textContent = w + (w === 1 ? " word" : " words") + (savedAt ? " · draft saved " + savedAt : "");
 		}
 		function save() {
 			var d = snapshot(f), now = new Date();
@@ -179,13 +181,24 @@
 	}
 
 	// ---- details summary ----------------------------------------------------
+	// countTags mirrors the server's ParseTags: comma-separated, trimmed,
+	// leading # dropped, blanks skipped, duplicates ignored (lower case).
+	function countTags(text) {
+		var seen = {}, n = 0;
+		text.split(",").forEach(function (t) {
+			t = t.trim().replace(/^#+/, "").trim().toLowerCase();
+			if (t && !seen[t]) { seen[t] = true; n++; }
+		});
+		return n;
+	}
+
 	function detailsSummary() {
 		var det = $("details.journal-details");
 		if (!det) return;
 		var label = $("summary span", det) || $("summary", det);
 		var tags = $("#journal-tags");
 		function update() {
-			var n = tags ? tags.value.split(/[\s,]+/).filter(function (t) { return t.replace(/^#/, ""); }).length : 0;
+			var n = tags ? countTags(tags.value) : 0;
 			if (det.open) label.textContent = "Details ▾";
 			else label.textContent = n ? n + (n === 1 ? " tag" : " tags") + " ▸" : "Details ▸";
 		}
@@ -205,36 +218,42 @@
 			btn.setAttribute("aria-pressed", on ? "true" : "false");
 			pane.hidden = !on;
 			ta.hidden = on;
+			if (on && window.htmx) window.htmx.trigger(btn, "journal-preview");
 		});
 	}
 
 	// ---- notices ------------------------------------------------------------
 	var ERR_ID = "journal-error";
 
-	function noticeAnchor(elt) {
-		return elt && elt.closest ? (elt.closest("form") || elt) : null;
-	}
-
-	function isOurs(evt) {
+	function ours(evt) {
 		var elt = evt.detail && evt.detail.elt;
-		return !!(elt && elt.closest && (elt.closest("#journal-quick") || elt.closest(".journal-preview-btn")));
+		if (!elt || !elt.closest) return null;
+		if (elt.closest(".journal-preview-btn")) return "preview";
+		if (elt.closest("#journal-quick")) return "quick";
+		return null;
 	}
 
 	function notices() {
 		var n = window.OnSuite && window.OnSuite.notices;
 		if (!n) return;
-		function fail(evt, message) {
-			if (!isOurs(evt)) return;
-			n.show(noticeAnchor(evt.detail.elt), ERR_ID, message);
+		function fail(evt, offline) {
+			var kind = ours(evt);
+			if (!kind) return;
+			var status = evt.detail.xhr && evt.detail.xhr.status, msg;
+			if (kind === "preview") {
+				msg = offline ? "You're offline: couldn't show the preview. Try again once you're back online." : "Couldn't show the preview. Try again.";
+			} else if (offline) {
+				msg = "You're offline: that couldn't be saved. Try again once you're back online.";
+			} else {
+				msg = status >= 500 ? "Something went wrong. Try again." : "Couldn't save that. Check it and try again.";
+			}
+			n.show(evt.detail.elt.closest("form") || evt.detail.elt, ERR_ID, msg);
 		}
-		document.body.addEventListener("htmx:responseError", function (evt) {
-			var status = evt.detail && evt.detail.xhr && evt.detail.xhr.status;
-			fail(evt, status >= 500 ? "Something went wrong. Try again." : "Couldn't save that. Check it and try again.");
+		document.body.addEventListener("htmx:responseError", function (evt) { fail(evt, false); });
+		document.body.addEventListener("htmx:sendError", function (evt) { fail(evt, true); });
+		document.body.addEventListener("htmx:afterRequest", function (evt) {
+			if (ours(evt) && evt.detail.successful) n.clear(ERR_ID);
 		});
-		document.body.addEventListener("htmx:sendError", function (evt) {
-			fail(evt, "You're offline: that couldn't be saved. Try again once you're back online.");
-		});
-		document.body.addEventListener("htmx:afterSwap", function () { n.clear(ERR_ID); });
 	}
 
 	function init() {

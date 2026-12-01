@@ -5510,6 +5510,7 @@ main:has(.books-home) { max-width: none; padding: 0; }
 }
 .journal-compose .journal-body:focus,
 .journal-compose .journal-title-input:focus { outline: none; }
+.journal-compose .journal-body[hidden] { display: none; }
 .journal-preview { margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px dashed var(--c-border-firm); }
 .journal-compose-bar {
 	display: flex;

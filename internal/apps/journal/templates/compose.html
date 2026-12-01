@@ -5,7 +5,7 @@
 <div class="journal-page journal-composer">
 	<input type="checkbox" id="journal-fs" class="visually-hidden" aria-label="Full screen">
 	<h1 class="visually-hidden">{{if .ID}}Edit entry{{else}}New entry{{end}}</h1>
-	<form class="journal-compose" method="post" action="{{if .ID}}/journal/edit/{{.ID}}{{else}}/journal/new{{end}}" data-draft-key="{{.DraftKey}}">
+	<form class="journal-compose" method="post" action="{{if .ID}}/journal/edit/{{.ID}}{{else}}/journal/new{{end}}" data-draft-key="{{.DraftKey}}" autocomplete="off">
 		<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
 		<div class="journal-compose-top">
 			<a class="journal-back" href="{{.CancelURL}}">← {{if .ID}}Entry{{else}}Journal{{end}}</a>
@@ -52,7 +52,7 @@
 		<div id="journal-preview" class="journal-preview" hidden></div>
 		<div class="journal-compose-bar">
 			<button type="button" class="journal-icon-btn journal-preview-btn" aria-label="Preview" title="Preview"
-			        hx-post="/journal/preview" hx-target="#journal-preview" hx-include="closest form" hidden>{{ticon "eye"}}</button>
+			        hx-post="/journal/preview" hx-trigger="journal-preview" hx-target="#journal-preview" hx-include="closest form" hidden>{{ticon "eye"}}</button>
 			<span class="journal-foot-sp"></span>
 			<span class="journal-wordcount" aria-live="off"></span>
 			<a class="journal-cancel" href="{{.CancelURL}}">Cancel</a>
