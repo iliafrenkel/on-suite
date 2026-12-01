@@ -215,15 +215,19 @@ func TestPurgeTrashBoundary(t *testing.T) {
 	}
 }
 
-func TestJobsDescribesThePurge(t *testing.T) {
+func TestJobsDescribesThePurges(t *testing.T) {
 	jobs := journal.New().Jobs(app.Deps{})
-	if len(jobs) != 1 {
-		t.Fatalf("jobs = %d, want 1", len(jobs))
+	want := []struct{ name, desc string }{
+		{"purge journal trash", "Permanently deletes journal entries that have been in the trash for more than 20 days."},
+		{"purge unsaved journal photos", "Deletes photos added in the journal composer but never saved with an entry, a day after they were added."},
 	}
-	j := jobs[0]
-	if j.Name != "purge journal trash" ||
-		j.Description != "Permanently deletes journal entries that have been in the trash for more than 20 days." ||
-		j.Every != 24*time.Hour || j.Run == nil {
-		t.Errorf("job = %+v", j)
+	if len(jobs) != len(want) {
+		t.Fatalf("jobs = %d, want %d", len(jobs), len(want))
+	}
+	for i, w := range want {
+		j := jobs[i]
+		if j.Name != w.name || j.Description != w.desc || j.Every != 24*time.Hour || j.Run == nil {
+			t.Errorf("job %d = %+v", i, j)
+		}
 	}
 }

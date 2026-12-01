@@ -24,6 +24,9 @@ var scriptFiles embed.FS
 type App struct {
 	store *Store
 	deps  app.Deps
+
+	// photoSem limits how many photos are decoded at once.
+	photoSem chan struct{}
 }
 
 // New returns the app for registration in cmd/onsuite.
@@ -51,6 +54,7 @@ func (a *App) Templates() fs.FS {
 func (a *App) Mount(r *app.Router, deps app.Deps) {
 	a.deps = deps
 	a.store = NewStore(deps.DB)
+	a.photoSem = make(chan struct{}, 2)
 	if deps.Now != nil {
 		a.store.SetClock(deps.Now)
 	}
@@ -67,6 +71,10 @@ func (a *App) Mount(r *app.Router, deps app.Deps) {
 	r.HandleFunc("GET /trash", a.trash)
 	r.HandleFunc("POST /delete/{id}", a.deleteForever)
 	r.HandleFunc("POST /empty-trash", a.emptyTrash)
+	r.RegisterBodyLimit("POST /photos", maxPhotoBytes+1<<20)
+	r.HandleFunc("POST /photos", a.uploadPhoto)
+	r.HandleFunc("GET /photo/{id}", a.servePhoto)
+	r.HandleFunc("GET /thumb/{id}", a.serveThumb)
 	r.HandleFunc("GET /journal.js", a.script("journal.js"))
 }
 

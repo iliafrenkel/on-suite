@@ -190,6 +190,20 @@ func (a *App) Jobs(deps app.Deps) []app.Job {
 			}
 			return nil
 		},
+	}, {
+		Name:        "purge unsaved journal photos",
+		Description: "Deletes photos added in the journal composer but never saved with an entry, a day after they were added.",
+		Every:       24 * time.Hour,
+		Run: func(ctx context.Context) error {
+			n, err := a.store.PurgeStagedPhotos(ctx)
+			if err != nil {
+				return err
+			}
+			if n > 0 {
+				a.log().Info("journal purged unsaved photos", "photos", n)
+			}
+			return nil
+		},
 	}}
 }
 

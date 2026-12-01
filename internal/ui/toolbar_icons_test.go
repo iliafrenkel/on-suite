@@ -19,6 +19,7 @@ func TestToolbarIconForKnownNames(t *testing.T) {
 		"user", "log-out", "settings", "help",
 		"arrow-down", "arrow-up", "grid", "list",
 		"book-open", "tablet", "headphones", "eye", "collapse",
+		"image", "pin", "arrow-right",
 	}
 	seen := map[string]bool{}
 	for _, name := range names {
@@ -93,5 +94,19 @@ func TestEveryTiconCallResolves(t *testing.T) {
 	}
 	if len(seen) == 0 {
 		t.Fatal("found no {{ticon \"...\"}} calls in any .html file; the scan is broken")
+	}
+}
+
+func TestJournalPhotoIconsUseTheSharedStroke(t *testing.T) {
+	for _, name := range []string{"image", "pin", "arrow-right"} {
+		got := string(ui.ToolbarIconFor(name))
+		if !strings.Contains(got, "<svg") {
+			t.Errorf("ToolbarIconFor(%q) has no <svg", name)
+		}
+		// image and pin set the stroke on their own group; arrow-right
+		// inherits it from the shared .toolbar-icon rule like arrow-left.
+		if name != "arrow-right" && !strings.Contains(got, `stroke-width="1.5"`) {
+			t.Errorf("ToolbarIconFor(%q) has no stroke-width=1.5", name)
+		}
 	}
 }

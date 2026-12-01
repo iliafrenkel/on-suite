@@ -143,6 +143,16 @@ var toolbarIcons = map[string]template.HTML{
 		<path d="M19 12H5"/>
 		<path d="M12 19l-7-7 7-7"/>
 	</svg>`,
+	"arrow-right": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+		<path d="M5 12h14"/>
+		<path d="M12 19l7-7-7-7"/>
+	</svg>`,
+	"image": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+		<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="1"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 2.5-2 4.5 4"/></g>
+	</svg>`,
+	"pin": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+		<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></g>
+	</svg>`,
 	"chevron-down": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
 		<path d="M6 9l6 6 6-6"/>
 	</svg>`,
