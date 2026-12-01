@@ -42,6 +42,27 @@
 						<input type="text" id="journal-tags" name="tags" value="{{.In.Tags}}" list="journal-tag-options" autocomplete="off">
 						<datalist id="journal-tag-options">{{range .TagOptions}}<option value="{{.}}"></option>{{end}}</datalist>
 					</div>
+					<label for="journal-place">Place</label>
+					<div class="journal-place">
+						<input type="text" id="journal-place" name="place" value="{{.In.Place}}" maxlength="120" dir="auto">
+						<button type="button" class="journal-icon-btn" data-geo aria-label="Use current location" title="Use current location" hidden>{{ticon "pin"}}</button>
+						<input type="hidden" name="lat" value="{{.In.Lat}}">
+						<input type="hidden" name="lng" value="{{.In.Lng}}">
+						<span class="journal-coords"{{if not .Coords}} hidden{{end}}><span data-coords-text>{{.Coords}}</span> · <button type="button" class="journal-link-btn" data-coords-clear hidden>Clear coordinates</button></span>
+						<span class="journal-geo-status" role="status"></span>
+						{{with .Errors.place}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
+						{{with .Errors.coords}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
+					</div>
+					<span class="journal-details-label">Photos</span>
+					<div>
+						<div class="journal-photos" id="journal-photos">
+							{{range .Photos}}{{template "journal-photo-tile" .}}{{end}}
+							<label for="journal-photo-input" class="journal-photo-add" aria-label="Add photo" title="Add photo" hidden>{{ticon "plus"}}</label>
+						</div>
+						<input type="file" id="journal-photo-input" class="visually-hidden" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+						<div class="journal-exif" hidden><span data-exif-text></span> <button type="button" class="journal-link-btn" data-exif-apply>Apply</button> <span class="journal-exif-detail"></span></div>
+						{{with .Errors.photos}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
+					</div>
 				</div>
 			</details>
 			<span class="journal-draft" hidden>Draft restored · <button type="button" class="journal-link-btn" data-draft-discard>Discard</button></span>
@@ -51,6 +72,7 @@
 		{{with .Errors.body}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
 		<div id="journal-preview" class="journal-preview" hidden></div>
 		<div class="journal-compose-bar">
+			<label for="journal-photo-input" class="journal-icon-btn journal-photo-btn" aria-label="Add photo" title="Add photo" hidden>{{ticon "image"}}</label>
 			<button type="button" class="journal-icon-btn journal-preview-btn" aria-label="Preview" title="Preview"
 			        hx-post="/journal/preview" hx-trigger="journal-preview" hx-target="#journal-preview" hx-include="closest form" hidden>{{ticon "eye"}}</button>
 			<span class="journal-foot-sp"></span>

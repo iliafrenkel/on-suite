@@ -2,8 +2,10 @@ package journal
 
 import (
 	"errors"
+	"fmt"
 	"html/template"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,6 +26,10 @@ type composeView struct {
 	// MetaLine is the quiet date line under the title, like
 	// "TUE 1 DEC 2026 · 21:12".
 	MetaLine string
+	// Photos are the entry's photos as tiles, in order; Coords is the
+	// place's "lat, lng" for display, blank when there are none.
+	Photos []photoTile
+	Coords string
 }
 
 // DraftKey is the localStorage key journal.js keeps this form's draft under.
@@ -58,11 +64,38 @@ func (a *App) composeView(r *http.Request, userID, id int64, in EntryInput, errs
 	if err != nil {
 		return composeView{}, err
 	}
+	ids := make([]int64, len(in.Photos))
+	captions := make(map[int64]string, len(in.Photos))
+	for i, p := range in.Photos {
+		ids[i] = p.ID
+		captions[p.ID] = p.Caption
+	}
+	attachable, err := a.store.Attachable(r.Context(), userID, id, ids)
+	if err != nil {
+		return composeView{}, err
+	}
+	tiles := make([]photoTile, len(attachable))
+	for i, p := range attachable {
+		tiles[i] = newPhotoTile(p, captions[p.ID])
+	}
 	return composeView{
 		ID: id, In: in, Errors: errs, TagOptions: tags,
-		DetailsOpen: errs["date"] != "" || errs["time"] != "",
+		DetailsOpen: errs["date"] != "" || errs["time"] != "" || errs["place"] != "" || errs["coords"] != "" || errs["photos"] != "",
 		MetaLine:    metaLine(in, a.store.Now()),
+		Photos:      tiles,
+		Coords:      coordsText(in.Lat, in.Lng),
 	}, nil
+}
+
+// coordsText is "lat, lng" to four places, or "" when either is blank or
+// not a number.
+func coordsText(lat, lng string) string {
+	la, err1 := strconv.ParseFloat(strings.TrimSpace(lat), 64)
+	ln, err2 := strconv.ParseFloat(strings.TrimSpace(lng), 64)
+	if err1 != nil || err2 != nil {
+		return ""
+	}
+	return fmt.Sprintf("%.4f, %.4f", la, ln)
 }
 
 func (a *App) renderCompose(w http.ResponseWriter, r *http.Request, status int, v composeView) {
@@ -131,11 +164,19 @@ func (a *App) composeEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	at := e.At.In(time.Local)
-	in := EntryInput{Title: e.Title, Body: e.Body, Date: at.Format("2006-01-02"), Time: at.Format("15:04"), Tags: strings.Join(e.Tags, ", ")}
+	in := EntryInput{Title: e.Title, Body: e.Body, Date: at.Format("2006-01-02"), Time: at.Format("15:04"), Tags: strings.Join(e.Tags, ", "), Place: e.Place}
+	if e.Lat != nil && e.Lng != nil {
+		in.Lat = strconv.FormatFloat(*e.Lat, 'f', -1, 64)
+		in.Lng = strconv.FormatFloat(*e.Lng, 'f', -1, 64)
+	}
 	v, err := a.composeView(r, userID, id, in, nil)
 	if err != nil {
 		a.fail(w, r, err)
 		return
+	}
+	v.Photos = make([]photoTile, len(e.Photos))
+	for i, p := range e.Photos {
+		v.Photos[i] = newPhotoTile(p, p.Caption)
 	}
 	a.renderCompose(w, r, http.StatusOK, v)
 }
@@ -174,10 +215,21 @@ func (a *App) formInput(w http.ResponseWriter, r *http.Request) (EntryInput, boo
 		a.deps.Errors.Status(w, r, http.StatusBadRequest)
 		return EntryInput{}, false
 	}
-	return EntryInput{
+	in := EntryInput{
 		Title: r.PostFormValue("title"), Body: r.PostFormValue("body"),
 		Date: r.PostFormValue("date"), Time: r.PostFormValue("time"), Tags: r.PostFormValue("tags"),
-	}, true
+		Place: r.PostFormValue("place"), Lat: r.PostFormValue("lat"), Lng: r.PostFormValue("lng"),
+	}
+	seen := map[int64]bool{}
+	for _, raw := range r.PostForm["photo"] {
+		id, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+		if err != nil || id <= 0 || seen[id] {
+			continue
+		}
+		seen[id] = true
+		in.Photos = append(in.Photos, PhotoInput{ID: id, Caption: r.PostFormValue("caption-" + itoa(id))})
+	}
+	return in, true
 }
 
 // composeFailed answers a refused save: a 422 with the form and its

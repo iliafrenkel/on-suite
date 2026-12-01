@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -238,5 +239,207 @@ func TestFullScreenWorksWithoutJS(t *testing.T) {
 	}
 	if got[0] != "Full screen" || got[1] != "Leave full screen" {
 		t.Errorf("aria-labels = %v", got)
+	}
+}
+
+func idStrs(n ...int64) []string {
+	out := make([]string, len(n))
+	for i, v := range n {
+		out[i] = strconv.FormatInt(v, 10)
+	}
+	return out
+}
+
+func TestComposerHasPlaceAndPhotos(t *testing.T) {
+	s := newServer(t)
+	doc := s.Get(t, s.Alice, "/journal/new")
+	for _, sel := range []string{
+		`input#journal-place`, `input[name="lat"]`, `input[name="lng"]`, `button[data-geo]`,
+		`#journal-photo-input`, `label.journal-photo-btn`, `.journal-exif`,
+	} {
+		doc.MustHave(sel)
+	}
+	if v, _ := htmlassert.Attr(doc.MustHave(`input#journal-place`), "name"); v != "place" {
+		t.Errorf("place input name = %q", v)
+	}
+	if _, ok := htmlassert.Attr(doc.MustHave(`#journal-photo-input`), "name"); ok {
+		t.Error("the file input has a name, so it would be posted with the form")
+	}
+}
+
+func composeForm(body string, photos []string, extra url.Values) url.Values {
+	f := url.Values{"body": {body}, "date": {"2026-12-01"}, "time": {"09:30"}, "photo": photos}
+	for k, v := range extra {
+		f[k] = v
+	}
+	return f
+}
+
+func TestCreateWithPhotosAndPlace(t *testing.T) {
+	s := newServer(t)
+	alice := s.Alice.User.ID
+	a, b := stage(t, s.Store, alice), stage(t, s.Store, alice)
+	rec := s.Post(t, s.Alice, "/journal/new", composeForm("Out.", idStrs(b, a), url.Values{
+		fmt.Sprintf("caption-%d", a): {"Low tide"}, "place": {"Home"}, "lat": {"-37.8"}, "lng": {"144.9"},
+	}))
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	list, _, err := s.Store.List(context.Background(), alice, journalListAll)
+	if err != nil || len(list) != 1 {
+		t.Fatalf("list = %v, %v", list, err)
+	}
+	e, err := s.Store.Entry(context.Background(), alice, list[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := photoIDs(e.Photos); !equalIDs(got, []int64{b, a}) {
+		t.Fatalf("photos = %v, want [%d %d]", got, b, a)
+	}
+	if e.Photos[1].Caption != "Low tide" || e.Photos[0].Caption != "" {
+		t.Errorf("captions = %q, %q", e.Photos[0].Caption, e.Photos[1].Caption)
+	}
+	if e.Place != "Home" || e.Lat == nil || e.Lng == nil || *e.Lat != -37.8 || *e.Lng != 144.9 {
+		t.Errorf("place = %q %v %v", e.Place, e.Lat, e.Lng)
+	}
+}
+
+func TestRefusedSaveKeepsPhotos(t *testing.T) {
+	s := newServer(t)
+	alice := s.Alice.User.ID
+	a, b := stage(t, s.Store, alice), stage(t, s.Store, alice)
+	rec := s.Post(t, s.Alice, "/journal/new", composeForm("", idStrs(b, a), url.Values{
+		fmt.Sprintf("caption-%d", a): {"Low tide"},
+	}))
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	doc := parse(t, rec)
+	tiles := doc.QueryAll(".journal-photo")
+	if len(tiles) != 2 {
+		t.Fatalf("tiles = %d, want 2", len(tiles))
+	}
+	if v, _ := htmlassert.Attr(tiles[0], "data-photo"); v != fmt.Sprint(b) {
+		t.Errorf("first tile = %q, want %d", v, b)
+	}
+	cap := doc.MustHave(fmt.Sprintf(`input[name="caption-%d"]`, a))
+	if v, _ := htmlassert.Attr(cap, "value"); v != "Low tide" {
+		t.Errorf("caption = %q", v)
+	}
+	doc.MustNotHave(`details[open]`)
+	if !strings.Contains(doc.Text(), "Write something first.") {
+		t.Error("body error missing")
+	}
+}
+
+func TestEditRemovesPhotoOnSave(t *testing.T) {
+	s := newServer(t)
+	alice := s.Alice.User.ID
+	a, b := stage(t, s.Store, alice), stage(t, s.Store, alice)
+	e := createWithPhotos(t, s.Store, alice, journal.PhotoInput{ID: a}, journal.PhotoInput{ID: b})
+	doc := s.Get(t, s.Alice, fmt.Sprintf("/journal/edit/%d", e.ID))
+	if got := len(doc.QueryAll(".journal-photo")); got != 2 {
+		t.Fatalf("tiles = %d, want 2", got)
+	}
+	rec := s.Post(t, s.Alice, fmt.Sprintf("/journal/edit/%d", e.ID), composeForm("Still here.", idStrs(a), nil))
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	got, err := s.Store.Entry(context.Background(), alice, e.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !equalIDs(photoIDs(got.Photos), []int64{a}) {
+		t.Errorf("photos = %v, want [%d]", photoIDs(got.Photos), a)
+	}
+}
+
+func TestEditSaveKeepsPhotos(t *testing.T) {
+	s := newServer(t)
+	alice := s.Alice.User.ID
+	a, b := stage(t, s.Store, alice), stage(t, s.Store, alice)
+	e := createWithPhotos(t, s.Store, alice, journal.PhotoInput{ID: a, Caption: "One"}, journal.PhotoInput{ID: b, Caption: "Two"})
+	path := fmt.Sprintf("/journal/edit/%d", e.ID)
+	doc := s.Get(t, s.Alice, path)
+	form := url.Values{}
+	fields := append(doc.QueryAll(`form.journal-compose input`), doc.QueryAll(`form.journal-compose textarea`)...)
+	for _, in := range fields {
+		name, _ := htmlassert.Attr(in, "name")
+		if name == "" || strings.Contains(name, "csrf") {
+			continue
+		}
+		v, _ := htmlassert.Attr(in, "value")
+		if in.Data == "textarea" {
+			v = "A changed body."
+		}
+		form.Add(name, v)
+	}
+	if len(form["photo"]) != 2 {
+		t.Fatalf("photo inputs = %v", form["photo"])
+	}
+	rec := s.Post(t, s.Alice, path, form)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	got, err := s.Store.Entry(context.Background(), alice, e.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !equalIDs(photoIDs(got.Photos), []int64{a, b}) || got.Photos[0].Caption != "One" || got.Photos[1].Caption != "Two" {
+		t.Errorf("photos = %+v", got.Photos)
+	}
+	if got.Body != "A changed body." {
+		t.Errorf("body = %q", got.Body)
+	}
+}
+
+func TestSaveIgnoresForeignPhoto(t *testing.T) {
+	s := newServer(t)
+	bobs := stage(t, s.Store, s.Bob.User.ID)
+	rec := s.Post(t, s.Alice, "/journal/new", composeForm("Mine.", idStrs(bobs), nil))
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	list, _, _ := s.Store.List(context.Background(), s.Alice.User.ID, journalListAll)
+	e, err := s.Store.Entry(context.Background(), s.Alice.User.ID, list[0].ID)
+	if err != nil || len(e.Photos) != 0 {
+		t.Fatalf("entry photos = %v, %v", e.Photos, err)
+	}
+	if got, err := s.Store.Attachable(context.Background(), s.Bob.User.ID, 0, []int64{bobs}); err != nil || len(got) != 1 {
+		t.Errorf("Bob's photo no longer staged: %v, %v", got, err)
+	}
+}
+
+func TestSaveAfterStagedPurge(t *testing.T) {
+	s := newServer(t)
+	alice := s.Alice.User.ID
+	t0 := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	s.Clock.Set(t0)
+	id := stage(t, s.Store, alice)
+	s.Clock.Set(t0.Add(48 * time.Hour))
+	if _, err := s.Store.PurgeStagedPhotos(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	rec := s.Post(t, s.Alice, "/journal/new", composeForm("Late.", idStrs(id), nil))
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	list, _, _ := s.Store.List(context.Background(), alice, journalListAll)
+	e, err := s.Store.Entry(context.Background(), alice, list[0].ID)
+	if err != nil || len(list) != 1 || len(e.Photos) != 0 {
+		t.Errorf("entries = %d, photos = %v, %v", len(list), e.Photos, err)
+	}
+}
+
+func TestBadCoordsOpenDetails(t *testing.T) {
+	s := newServer(t)
+	rec := s.Post(t, s.Alice, "/journal/new", composeForm("Here.", nil, url.Values{"lat": {"91"}, "lng": {"0"}}))
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	doc := parse(t, rec)
+	doc.MustHave(`details[open]`)
+	if !strings.Contains(doc.Text(), "Those coordinates don't look right.") {
+		t.Error("coords error missing")
 	}
 }
