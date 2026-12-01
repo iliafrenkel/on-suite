@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"strings"
 	"time"
 
 	"github.com/iliafrenkel/on-suite/internal/platform/db"
@@ -111,18 +112,17 @@ type querier interface {
 
 const entryColumns = `id, user_id, title, body, entry_at, entry_date, word_count, deleted_at, created_at, updated_at`
 
-// loadEntry reads one of userID's live entries and its tags.
-func loadEntry(ctx context.Context, q querier, userID, id int64) (Entry, error) {
+// scanEntry reads one entryColumns row through scan, tags left empty.
+// sql.ErrNoRows passes through unwrapped.
+func scanEntry(scan func(...any) error) (Entry, error) {
 	var (
 		e                    Entry
 		at, created, updated string
 		deleted              sql.NullString
 	)
-	err := q.QueryRowContext(ctx,
-		`SELECT `+entryColumns+` FROM journal_entries WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
-		id, userID).Scan(&e.ID, &e.UserID, &e.Title, &e.Body, &at, &e.Date, &e.Words, &deleted, &created, &updated)
+	err := scan(&e.ID, &e.UserID, &e.Title, &e.Body, &at, &e.Date, &e.Words, &deleted, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Entry{}, ErrNotFound
+		return Entry{}, err
 	}
 	if err != nil {
 		return Entry{}, fmt.Errorf("journal: read entry: %w", err)
@@ -142,6 +142,20 @@ func loadEntry(ctx context.Context, q querier, userID, id int64) (Entry, error) 
 			return Entry{}, fmt.Errorf("journal: deleted_at: %w", err)
 		}
 		e.DeletedAt = &d
+	}
+	return e, nil
+}
+
+// loadEntry reads one of userID's live entries and its tags.
+func loadEntry(ctx context.Context, q querier, userID, id int64) (Entry, error) {
+	e, err := scanEntry(q.QueryRowContext(ctx,
+		`SELECT `+entryColumns+` FROM journal_entries WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
+		id, userID).Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Entry{}, ErrNotFound
+	}
+	if err != nil {
+		return Entry{}, err
 	}
 
 	rows, err := q.QueryContext(ctx,
@@ -227,4 +241,128 @@ func (st *Store) Update(ctx context.Context, userID, id int64, f EntryFields) (E
 	var e Entry
 	err := st.Do(ctx, func(o *Ops) (err error) { e, err = o.Update(ctx, userID, id, f); return })
 	return e, err
+}
+
+// pageSize is how many entries one timeline page holds.
+const pageSize = 30
+
+// ListFilter narrows the timeline. Before is an entry id: the page starts
+// after that entry (0 is the first page). Limit defaults to pageSize.
+type ListFilter struct {
+	Q, Tag string
+	Before int64
+	Limit  int
+}
+
+// List returns one page of userID's live entries, newest first by day, then
+// time, then id, and whether older ones remain. Before is read as a
+// position only; an unknown or foreign id gives the first page. Tags for
+// the whole page come in one extra query.
+func (st *Store) List(ctx context.Context, userID int64, f ListFilter) ([]Entry, bool, error) {
+	limit := f.Limit
+	if limit <= 0 {
+		limit = pageSize
+	}
+
+	var (
+		from  strings.Builder
+		where = []string{"e.user_id = ?", "e.deleted_at IS NULL"}
+		args  []any
+	)
+	from.WriteString(`journal_entries e`)
+	if q := strings.TrimSpace(f.Q); q != "" {
+		from.WriteString(` ` + searchJoin)
+		where = append(where, `journal_search MATCH ?`)
+		args = append(args, ftsQuery(q))
+	}
+	// user_id is the first placeholder in WHERE, ahead of MATCH.
+	args = append([]any{userID}, args...)
+	if f.Tag != "" {
+		where = append(where, `EXISTS (SELECT 1 FROM journal_entry_tags et JOIN journal_tags t ON t.id = et.tag_id
+		   WHERE et.entry_id = e.id AND t.user_id = e.user_id AND t.name = ?)`)
+		args = append(args, f.Tag)
+	}
+	if f.Before > 0 {
+		var date, at string
+		err := st.db.QueryRowContext(ctx,
+			`SELECT entry_date, entry_at FROM journal_entries WHERE id = ? AND user_id = ?`,
+			f.Before, userID).Scan(&date, &at)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+		case err != nil:
+			return nil, false, fmt.Errorf("journal: read page cursor: %w", err)
+		default:
+			where = append(where, `(e.entry_date, e.entry_at, e.id) < (?, ?, ?)`)
+			args = append(args, date, at, f.Before)
+		}
+	}
+	args = append(args, limit+1)
+
+	// Every column is qualified: journal_search shares title and body.
+	cols := "e." + strings.ReplaceAll(entryColumns, ", ", ", e.")
+	rows, err := st.db.QueryContext(ctx,
+		`SELECT `+cols+` FROM `+from.String()+` WHERE `+strings.Join(where, " AND ")+
+			` ORDER BY e.entry_date DESC, e.entry_at DESC, e.id DESC LIMIT ?`, args...)
+	if err != nil {
+		return nil, false, fmt.Errorf("journal: list entries: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	var entries []Entry
+	for rows.Next() {
+		e, err := scanEntry(rows.Scan)
+		if err != nil {
+			return nil, false, err
+		}
+		entries = append(entries, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, fmt.Errorf("journal: list entries: %w", err)
+	}
+	_ = rows.Close()
+
+	more := len(entries) > limit
+	if more {
+		entries = entries[:limit]
+	}
+	if err := st.loadTags(ctx, entries); err != nil {
+		return nil, false, err
+	}
+	return entries, more, nil
+}
+
+// loadTags fills Tags on every entry with one query.
+func (st *Store) loadTags(ctx context.Context, entries []Entry) error {
+	if len(entries) == 0 {
+		return nil
+	}
+	index := make(map[int64]*Entry, len(entries))
+	marks := make([]string, len(entries))
+	args := make([]any, len(entries))
+	for i := range entries {
+		index[entries[i].ID] = &entries[i]
+		marks[i] = "?"
+		args[i] = entries[i].ID
+	}
+	rows, err := st.db.QueryContext(ctx,
+		`SELECT et.entry_id, t.name FROM journal_entry_tags et JOIN journal_tags t ON t.id = et.tag_id
+		  WHERE et.entry_id IN (`+strings.Join(marks, ",")+`) ORDER BY t.name`, args...)
+	if err != nil {
+		return fmt.Errorf("journal: read page tags: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var (
+			id   int64
+			name string
+		)
+		if err := rows.Scan(&id, &name); err != nil {
+			return fmt.Errorf("journal: scan page tag: %w", err)
+		}
+		index[id].Tags = append(index[id].Tags, name)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("journal: read page tags: %w", err)
+	}
+	return nil
 }
