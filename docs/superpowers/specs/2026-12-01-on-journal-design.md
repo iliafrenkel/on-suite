@@ -88,7 +88,7 @@ Tabs appear as their milestone lands; there are no "coming soon" placeholders.
    - Centered `--measure` editorial column in `Source Serif 4`.
    - Top metadata kicker: formatted date, time, mood pill (if set), and location (if set).
    - Photo presentation: 1 photo renders as a full-width editorial hero with caption; 2+ photos render in a crisp `1px` hairline grid of thumbnails. Clicking any photo opens a lightweight built-in `<dialog>` lightbox showing the full (downscaled) image.
-   - Quiet footer with clickable tag pills (filtering the timeline), word count, and **Edit** / **Move to trash** controls. Moving to trash needs no confirmation (it is undoable); the notice offers **Undo**.
+   - Quiet footer with clickable tag pills (filtering the timeline), word count, and two **icon-only** buttons at the right: **Edit** (the suite's `edit` pencil icon) and **Move to trash** (`trash` icon). They stay faint (`--c-text-faint`) until hovered or focused, so they keep out of the way of the reading; each has an `aria-label` and a `title` tooltip. Moving to trash needs no confirmation (it is undoable); the notice offers **Undo**.
 
 3. **Calendar (`/journal/calendar?month=YYYY-MM`) — J4:**
    - Month navigation (`← Prev` / `Today` / `Next →`) and a `1px` hairline 7-column calendar grid (weeks start Monday, as in Focus).
@@ -110,18 +110,30 @@ Tabs appear as their milestone lands; there are no "coming soon" placeholders.
 ## 4. Writing Experience, Simple Markdown & Blank-Page Helpers
 
 ### 4.1 Distraction-Free Composer (`/journal/new` & `/journal/{id}/edit`)
-- Centered `--measure` writing canvas set in `Source Serif 4` with an auto-growing `<textarea>`.
-- **Optional Title:** Single clean heading input (*"Optional title…"*). Never required.
-- **Date & Time:** Editable date (`YYYY-MM-DD`) and time (`HH:MM`) inputs, defaulting to now in server local time (§6, Days). Changing them backdates the entry.
-- **Tags input:** Comma-separated or chip-assisted tag input with `<datalist>` suggestions from the user's existing tags.
-- **Local draft autosave:** `journal.js` saves unsaved composer fields to `localStorage` keyed by `journal:draft:new` or `journal:draft:<id>`. Returning to the composer with an unsaved draft shows a subtle *"Draft restored · Discard"* banner; saving or discarding clears the draft.
+The composer is a sheet of paper: the title and the words are visible, everything else is out of sight until asked for. See mockups §3 for its three states.
+
+- **Paper canvas:** a centred `--measure` column on `--c-bg-subtle`. The title and the body are **borderless** — no boxed inputs — set in `IBM Plex Serif` and `Source Serif 4` (17px, generous line-height). The body is an auto-growing `<textarea>` styled to look like the page itself.
+- **Optional title:** placeholder *"Title, if you like"*. Never required.
+- **Meta line:** under the title, one quiet mono line with the entry's date and time (*"TUE 1 DEC 2026 · 21:12"*) and a **Details ▸** toggle. When the panel is closed and something is set, the toggle shows a summary instead (*"Steady · 2 tags · 1 photo"*). A restored draft adds *"Draft restored · Discard"* to the same line rather than a banner.
+- **Details panel** (collapsed by default; a `<details>` element, so it works without JS): one hairline-bounded label/value grid holding
+  - **When** — editable date (`YYYY-MM-DD`) and time (`HH:MM`), defaulting to now in server local time (§6, Days). Changing them backdates the entry.
+  - **Mood** — the five mood chips (J3).
+  - **Tags** — comma-separated or chip-assisted input with `<datalist>` suggestions.
+  - **Place** — place name plus an icon-only **Use current location** (pin) button (J2).
+  - **Template** — the template picker (J3).
+  - **Photos** — thumbnails, an add tile, and the EXIF *"Photo has date & place — Apply"* chip (J2).
+  The panel opens by itself when a validation error is inside it. On `/journal/{id}/edit` it starts closed too; the summary tells you what is set.
+- **Formatting bar on demand:** hidden at rest. It fades in at the top of the page while the body textarea has focus and fades out when focus leaves the composer (`prefers-reduced-motion`: no fade, just show/hide). On phones it sits just above the on-screen keyboard. Keyboard shortcuts work whether or not it is visible. Without JS the bar is simply not shown — Markdown is typed directly.
+- **Bottom line:** icon-only **Add photo** and **Preview** (eye) buttons on the left; **Cancel** (a quiet link) and the Vermilion **Save entry** on the right. In full-screen mode the left side shows a live word count and when the draft was last saved instead.
+- **Full-screen writing mode:** an icon-only **Full screen** button (the suite's `expand` icon) at the top right. It hides the suite sidebar, header and footer (a class on `<body>`, the same technique as the Focus runner and the Later reader) and leaves only the page. **Esc** or the **Leave full screen** icon returns. The choice is remembered per browser in `localStorage` (`journal:fullscreen`) and is purely presentational — not the browser Fullscreen API, so no permission prompt and nothing breaks on iOS.
+- **Local draft autosave:** `journal.js` saves unsaved composer fields to `localStorage` keyed by `journal:draft:new` or `journal:draft:<id>`. Saving or discarding clears the draft.
 
 ### 4.2 Simple Markdown
 - **Supported syntax:** Headings (`#`, `##`, `###`), **bold**, *italic*, unordered & ordered lists, blockquotes (`>`), inline code, links (`[text](url)`), and horizontal rules (`---`). Raw HTML in input is stripped.
 - **Editing ergonomics:**
-  - Compact formatting bar (`B`, `I`, `H`, `Quote`, `List`, `Link`) that wraps/inserts Markdown at the textarea selection.
+  - On-demand formatting bar (§4.1: `B`, `I`, `H`, `Quote`, `List`, `Numbered list`, `Link`) that wraps/inserts Markdown at the textarea selection.
   - Keyboard shortcuts: `Ctrl/Cmd+B` (bold), `Ctrl/Cmd+I` (italic), `Ctrl/Cmd+K` (link).
-  - **Write / Preview toggle:** Clicking **Preview** posts the raw Markdown via HTMX to `POST /journal/preview` and swaps in the exact server-rendered HTML used by the reading view.
+  - **Preview:** the icon-only **Preview** (eye) button posts the raw Markdown via HTMX to `POST /journal/preview` and swaps in the exact server-rendered HTML used by the reading view; pressing it again returns to writing.
 - **Text direction:** The title input, body textarea, and every rendered block element (`p`, `li`, `blockquote`, headings) carry `dir="auto"`, so a Hebrew paragraph reads right-to-left inside an otherwise English entry. No Hebrew webfont is added; Hebrew uses the system serif fallback.
 - **Backend renderer (`internal/platform/markdown`):** see §8.2. This is a deliberate widening of the goldmark containment rule, recorded here:
   - **Why goldmark, not the Notes renderer:** Notes' hand-written renderer (`internal/apps/notes/markdown.go`) is inline-only — it renders single outline lines. Journal needs block structure (headings, lists, blockquotes, rules) across multi-paragraph essays, which is exactly what goldmark does well. goldmark is already a vetted dependency (`go.mod`, #309). Notes keeps its own renderer; moving Notes over is not part of this work.
@@ -131,7 +143,7 @@ Tabs appear as their milestone lands; there are no "coming soon" placeholders.
 ### 4.3 Blank-Page Helpers (J3)
 1. **Quiet Rotating Prompt:**
    - Curated built-in list of ~60 grounded journaling prompts in `prompts.go` (grouped across observation, reflection, gratitude, memory, and perspective).
-   - Opening `/journal/new` displays one quiet prompt card above the editor with **Use** (inserts the prompt as a `> ` blockquote at the top of the body), **Shuffle** (`GET /journal/prompt?exclude=...` via HTMX), and **Dismiss**.
+   - Opening `/journal/new` shows one prompt above the title as a single **borderless** italic line in `--c-text-dim` — no card, no box. Beside it, three faint **icon-only** buttons, each with an `aria-label` and tooltip: **Use this prompt** (`plus` — inserts the prompt as a `> ` blockquote at the top of the body), **Another prompt** (`shuffle` — `GET /journal/prompt?exclude=...` via HTMX), and **Dismiss prompt** (`close`).
 2. **Reusable Templates (`/journal/templates`):**
    - 4 built-in starter templates (immutable defaults always available in the picker):
      - *Evening Check-in* (What went well / What challenged me / One thing for tomorrow)
@@ -348,7 +360,7 @@ Split into small, focused units:
 - `handlers_archive.go` — Trash view actions, archive export/import.
 - `migrations/` — Per-milestone schema files (§6).
 - `templates/` — `timeline.html`, `entry.html`, `compose.html`, `calendar.html`, `stats.html`, `templates.html`, `trash.html`, `archive.html`, plus HTMX partials (`_entry_card.html`, `_prompt.html`, `_calendar_day.html`, `_photo_list.html`).
-- `static/journal.js` — Progressive-enhancement JS: auto-grow textarea, formatting toolbar & shortcuts, `localStorage` draft autosave, browser geolocation capture, EXIF apply chip, photo lightbox, and HTMX error notices via `OnSuite.notices`.
+- `static/journal.js` — Progressive-enhancement JS: auto-grow textarea, on-demand formatting bar & shortcuts, full-screen mode toggle, Details summary text, `localStorage` draft autosave, browser geolocation capture, EXIF apply chip, photo lightbox, and HTMX error notices via `OnSuite.notices`.
 
 ### 8.2 Shared Platform Leaf (`internal/platform/markdown/`)
 - Minimal leaf package exposing `RenderSimple(src string) template.HTML` using `goldmark` + `bluemonday` with a strict allowlist (`h1`–`h3`, `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, `blockquote`, `code`, `hr`, `a[href]` with `http`/`https`/`mailto` only, links get `rel="noopener noreferrer"`), and `dir="auto"` added to block elements (§4.2).
@@ -357,6 +369,7 @@ Split into small, focused units:
 ### 8.3 Platform Wiring
 - `cmd/onsuite/main.go` — Register `journal.New()` in `registeredApps()`.
 - `internal/ui/icons.go` — `journal` icon and `"journal": "wine"` in `appColors`.
+- `internal/ui/toolbar_icons.go` — Journal reuses `edit`, `trash`, `plus`, `close` and `expand`, and adds `shuffle`, `image`, `eye`, `pin` and `collapse` (drawn in the mockups, same 24-unit grid and 1.5 stroke).
 - `internal/ui/static/app.css` — `swatch-c-wine` (light and dark), and Journal's editorial styles (including `@media (max-width: 640px)` mobile polish and `@media (prefers-reduced-motion: reduce)`).
 - `internal/platform/oauth/` — `journal:read` and `journal:write` in supported scopes and the consent screen grouping (J5).
 - `internal/arch/arch_test.go` — Update `TestGoldmarkIsContained`, add `TestXImageIsContained`, update any pinned app-list tests.
