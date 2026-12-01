@@ -2,7 +2,7 @@
 
 {{define "content"}}
 <div class="journal-page stack {{appColor "journal"}}">
-	{{template "journal-head" (dict "Filters" .Data "Current" true)}}
+	{{template "journal-head" (dict "Filters" .Data "Tab" "journal")}}
 	{{with .Data}}
 	{{if .Trashed}}
 	<div class="journal-notice" role="status">

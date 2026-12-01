@@ -46,6 +46,7 @@ func TestCrumbsDoNotRepeatTheAppName(t *testing.T) {
 }
 
 func TestSubnavMarksOnlyTheTimeline(t *testing.T) {
+	// The sub-nav also links to Templates, which is current only on its own pages.
 	s := newServer(t)
 	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "T", "b")
 	s.Get(t, s.Alice, "/journal/").MustHave(`.journal-subnav a[aria-current="page"]`)

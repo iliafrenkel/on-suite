@@ -1,0 +1,44 @@
+{{define "content"}}
+<div class="journal-page stack {{appColor "journal"}}">
+	{{template "journal-head" (dict "Tab" "templates" "Plain" true)}}
+	{{with .Data}}
+	<div class="journal-templates">
+		<div class="journal-templates-head">
+			<h1 class="journal-trash-title">Templates</h1>
+			<a class="button" href="/journal/templates/new">New template</a>
+		</div>
+		<section class="journal-templates-builtin" aria-labelledby="journal-tpl-builtin">
+			<h2 class="journal-kicker" id="journal-tpl-builtin">Built-in</h2>
+			{{range .Builtin}}
+			<div class="journal-trash-row journal-template-row">
+				<span class="journal-trash-text"><b>{{.Name}}</b><span class="journal-trash-excerpt">{{.FirstLine}}</span></span>
+				<span class="journal-trash-actions">
+					<a class="button quiet" href="/journal/new?template={{.Key}}">Write with this</a>
+					<a class="button quiet" href="/journal/templates/new?from={{.Key}}">Copy</a>
+				</span>
+			</div>
+			{{end}}
+		</section>
+		<section class="journal-templates-yours" aria-labelledby="journal-tpl-yours">
+			<h2 class="journal-kicker" id="journal-tpl-yours">Yours</h2>
+			{{range .Yours}}
+			<div class="journal-trash-row journal-template-row">
+				<span class="journal-trash-text"><b dir="auto">{{.Name}}</b><span class="journal-trash-excerpt" dir="auto">{{.FirstLine}}</span>
+					{{if .Tags}}<ul class="journal-tags">{{range .Tags}}<li><span class="journal-tag">{{.}}</span></li>{{end}}</ul>{{end}}</span>
+				<span class="journal-trash-actions">
+					<a class="button quiet" href="/journal/new?template={{.Key}}">Write with this</a>
+					<a class="button quiet" href="/journal/templates/edit/{{.Key}}">Edit</a>
+					<form method="post" action="/journal/templates/delete/{{.Key}}" data-confirm="Delete this template? Entries written with it stay as they are.">
+						<input type="hidden" name="{{csrfField}}" value="{{$.Data.Shell.CSRFToken}}">
+						<button type="submit" class="quiet journal-danger">Delete</button>
+					</form>
+				</span>
+			</div>
+			{{else}}
+			<p class="journal-empty">No templates of your own yet.</p>
+			{{end}}
+		</section>
+	</div>
+	{{end}}
+</div>
+{{end}}

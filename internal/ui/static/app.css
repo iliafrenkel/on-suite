@@ -5478,6 +5478,25 @@ main:has(.books-home) { max-width: none; padding: 0; }
 }
 .journal-danger { color: var(--c-danger); }
 
+/* Templates page: rows on the Trash page's hairline list. */
+.journal-templates { max-width: 44rem; }
+.journal-templates-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.journal-templates section { margin-top: var(--s-4); }
+.journal-template-row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.journal-template-row .journal-trash-text > b { font-family: var(--font-display); font-weight: 500; }
+.journal-template-row .journal-trash-actions { align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.journal-template-row .journal-tags { margin: var(--s-1) 0 0; }
+.journal-template-form { max-width: 44rem; }
+.journal-template-field { display: flex; flex-direction: column; gap: var(--s-1); }
+.journal-template-field input,
+.journal-template-field textarea { width: 100%; }
+.journal-template-body { font-family: var(--font-body); line-height: 1.6; resize: vertical; }
+.journal-template-actions { display: flex; align-items: center; gap: var(--s-3); }
+@media (max-width: 40rem) {
+	.journal-template-row { grid-template-columns: minmax(0, 1fr); }
+	.journal-template-row .journal-trash-actions { justify-content: flex-start; }
+}
+
 /* The composer: a paper canvas on the subtle surface, borderless title and
  * body. The formatting bar is [hidden] until journal.js removes it, then
  * shows while the form has focus. */
@@ -5824,6 +5843,7 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 	.journal-trash-date,
 	.journal-trash-left { grid-column: 1; }
 	.journal-trash-actions { grid-column: 1 / -1; }
+	.journal-template-row { grid-template-columns: minmax(0, 1fr); }
 	.journal-read-title { font-size: 1.75rem; }
 	.journal-lead.has-thumb { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
 	.journal-lead-thumb { order: -1; max-width: 16rem; }

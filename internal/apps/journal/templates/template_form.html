@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="journal-page stack {{appColor "journal"}}">
+	{{template "journal-head" (dict "Tab" "templates" "Plain" true)}}
+	{{with .Data}}
+	<form class="journal-template-form stack" method="post" action="{{if .ID}}/journal/templates/edit/{{.ID}}{{else}}/journal/templates/new{{end}}" autocomplete="off">
+		<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
+		<h1 class="journal-trash-title">{{if .ID}}Edit template{{else}}New template{{end}}</h1>
+		<div class="journal-template-field">
+			<label for="journal-tpl-name">Name</label>
+			<input type="text" id="journal-tpl-name" name="name" value="{{.In.Name}}" maxlength="80" dir="auto">
+			{{with .Errors.name}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
+		</div>
+		<div class="journal-template-field">
+			<label for="journal-tpl-body">Text</label>
+			<textarea id="journal-tpl-body" class="journal-template-body" name="body" rows="10" dir="auto">{{.In.Body}}</textarea>
+			{{with .Errors.body}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
+		</div>
+		<div class="journal-template-field">
+			<label for="journal-tpl-tags">Tags added</label>
+			<input type="text" id="journal-tpl-tags" name="tags" value="{{.In.Tags}}" list="journal-tpl-tag-options">
+			<datalist id="journal-tpl-tag-options">{{range .TagOptions}}<option value="{{.}}"></option>{{end}}</datalist>
+		</div>
+		<div class="journal-template-actions">
+			<button type="submit" class="primary">Save template</button>
+			<a class="journal-cancel" href="/journal/templates">Cancel</a>
+		</div>
+	</form>
+	{{end}}
+</div>
+{{end}}
