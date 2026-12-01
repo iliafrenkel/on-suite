@@ -390,6 +390,47 @@
 		});
 	}
 
+	// templatePicker fills the body (and tags) from the chosen template. It asks
+	// first when the body already has text, and puts the picker back on Cancel.
+	function templatePicker() {
+		var form = $("form.journal-compose");
+		var sel = $("#journal-template");
+		if (!form || !sel) return;
+		var body = form.elements.body, tags = form.elements.tags;
+		var label = $('label[for="journal-template"]');
+		if (label) label.hidden = false;
+		sel.hidden = false;
+		var prev = sel.value;
+		sel.addEventListener("change", function () {
+			var opt = sel.options[sel.selectedIndex];
+			if (!opt || !opt.value) { prev = ""; return; }
+			if (/\S/.test(body.value) && !window.confirm("Replace what you've written with this template?")) {
+				sel.value = prev;
+				return;
+			}
+			prev = opt.value;
+			body.value = opt.getAttribute("data-body") || "";
+			body.dispatchEvent(new Event("input", { bubbles: true }));
+			var add = (opt.getAttribute("data-tags") || "").split(",");
+			if (tags && add.length) {
+				var have = {};
+				var list = tags.value.split(",").map(function (t) { return t.trim(); }).filter(Boolean);
+				list.forEach(function (t) { have[t.replace(/^#+/, "").trim().toLowerCase()] = true; });
+				add.forEach(function (t) {
+					t = t.trim();
+					var k = t.replace(/^#+/, "").trim().toLowerCase();
+					if (k && !have[k]) { have[k] = true; list.push(t); }
+				});
+				tags.value = list.join(", ");
+				tags.dispatchEvent(new Event("input", { bubbles: true }));
+			}
+			var nl = body.value.indexOf("\n");
+			var at = nl < 0 ? body.value.length : nl;
+			body.focus();
+			body.setSelectionRange(at, at);
+		});
+	}
+
 	// ---- photos -------------------------------------------------------------
 	var MAX_PHOTOS = 10, MAX_PHOTO_BYTES = 20 * 1024 * 1024;
 	var PHOTO_LIMIT = "An entry can have up to 10 photos.";
@@ -757,6 +798,7 @@
 		drafts();
 		moodChips();
 		promptLine();
+		templatePicker();
 		savedDraft();
 		metaLine();
 		detailsSummary();

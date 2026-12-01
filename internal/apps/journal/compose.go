@@ -32,6 +32,9 @@ type composeView struct {
 	Coords string
 	// Prompt is the quiet line above the title, set only on a new entry.
 	Prompt *promptView
+	// Starters and Custom fill the template picker: the built-ins and the
+	// user's own.
+	Starters, Custom []pickerOption
 }
 
 // promptView is the rotating prompt. Exclude is the comma-separated indexes
@@ -162,12 +165,28 @@ func (a *App) composeNew(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := a.store.Now().In(time.Local)
-	v, err := a.composeView(r, userID, 0, EntryInput{Date: now.Format("2006-01-02"), Time: now.Format("15:04")}, nil)
+	in := EntryInput{Date: now.Format("2006-01-02"), Time: now.Format("15:04")}
+	key := r.URL.Query().Get("template")
+	if key != "" {
+		o, err := a.templateOption(r, userID, key)
+		if err != nil {
+			a.fail(w, r, err)
+			return
+		}
+		in.Body, in.Tags = o.Body, o.Tags
+	}
+	v, err := a.composeView(r, userID, 0, in, nil)
 	if err != nil {
 		a.fail(w, r, err)
 		return
 	}
-	v.Prompt = a.newPrompt(nil)
+	if key == "" {
+		v.Prompt = a.newPrompt(nil)
+	}
+	if err := a.fillPicker(r, userID, &v); err != nil {
+		a.fail(w, r, err)
+		return
+	}
 	a.renderCompose(w, r, http.StatusOK, v)
 }
 

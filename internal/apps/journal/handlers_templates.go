@@ -216,3 +216,38 @@ func (a *App) templateDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	http.Redirect(w, r, "/journal/templates", http.StatusSeeOther)
 }
+
+// pickerOption is one choice in the composer's template picker.
+type pickerOption struct{ Value, Name, Body, Tags string }
+
+// templateOption resolves ?template=: a built-in's key, or the id of one of
+// the user's templates. Anything else is ErrNotFound.
+func (a *App) templateOption(r *http.Request, userID int64, key string) (pickerOption, error) {
+	if s, ok := StarterByKey(key); ok {
+		return pickerOption{Value: s.Key, Name: s.Name, Body: s.Body}, nil
+	}
+	id, err := strconv.ParseInt(key, 10, 64)
+	if err != nil || id <= 0 {
+		return pickerOption{}, ErrNotFound
+	}
+	t, err := a.store.Template(r.Context(), userID, id)
+	if err != nil {
+		return pickerOption{}, err
+	}
+	return pickerOption{Value: itoa(t.ID), Name: t.Name, Body: t.Body, Tags: strings.Join(t.Tags, ", ")}, nil
+}
+
+// fillPicker adds the template picker's options to the composer.
+func (a *App) fillPicker(r *http.Request, userID int64, v *composeView) error {
+	mine, err := a.store.ListTemplates(r.Context(), userID)
+	if err != nil {
+		return err
+	}
+	for _, s := range Starters() {
+		v.Starters = append(v.Starters, pickerOption{Value: s.Key, Name: s.Name, Body: s.Body})
+	}
+	for _, t := range mine {
+		v.Custom = append(v.Custom, pickerOption{Value: itoa(t.ID), Name: t.Name, Body: t.Body, Tags: strings.Join(t.Tags, ", ")})
+	}
+	return nil
+}

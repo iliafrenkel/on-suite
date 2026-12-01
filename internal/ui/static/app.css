@@ -5562,6 +5562,9 @@ main:has(.books-home) { max-width: none; padding: 0; }
 	color: var(--c-text-dim);
 }
 .journal-details-grid input[name="tags"] { width: 100%; max-width: 20rem; }
+.journal-details-grid select { max-width: 20rem; }
+.journal-details-grid select[hidden],
+.journal-details-grid label[hidden] { display: none; }
 .journal-draft { font-family: var(--font-body); font-size: 12px; letter-spacing: 0; }
 .journal-draft[hidden] { display: none; }
 .journal-link-btn {

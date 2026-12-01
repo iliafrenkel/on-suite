@@ -59,6 +59,14 @@
 						{{with .Errors.place}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
 						{{with .Errors.coords}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
 					</div>
+					<label for="journal-template" hidden>Template</label>
+					<div>
+						<select id="journal-template" hidden>
+							<option value="">None</option>
+							<optgroup label="Built-in">{{range .Starters}}<option value="{{.Value}}" data-body="{{.Body}}" data-tags="{{.Tags}}">{{.Name}}</option>{{end}}</optgroup>
+							{{if .Custom}}<optgroup label="Yours">{{range .Custom}}<option value="{{.Value}}" data-body="{{.Body}}" data-tags="{{.Tags}}">{{.Name}}</option>{{end}}</optgroup>{{end}}
+						</select>
+					</div>
 					<span class="journal-details-label">Photos</span>
 					<div>
 						<div class="journal-photos" id="journal-photos">

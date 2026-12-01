@@ -597,3 +597,94 @@ func TestAnotherPrompt(t *testing.T) {
 		t.Errorf("anonymous = %d, want 303", rec.Code)
 	}
 }
+
+func TestComposerTemplatePicker(t *testing.T) {
+	s := newServer(t)
+	doc := s.Get(t, s.Alice, "/journal/new")
+	sel := doc.MustHave(`#journal-template`)
+	if sel.Data != "select" {
+		t.Errorf("#journal-template is a %s", sel.Data)
+	}
+	if _, ok := htmlassert.Attr(sel, "name"); ok {
+		t.Error("the picker has a name, so it would reach the server")
+	}
+	if _, ok := htmlassert.Attr(sel, "hidden"); !ok {
+		t.Error("the picker is not hidden until script")
+	}
+	lbl := doc.MustHave(`label[for="journal-template"]`)
+	if _, ok := htmlassert.Attr(lbl, "hidden"); !ok {
+		t.Error("the label is not hidden until script")
+	}
+	if got := htmlassert.Text(lbl); got != "Template" {
+		t.Errorf("label = %q", got)
+	}
+	opts := doc.QueryAll(`#journal-template option`)
+	if len(opts) != 1+len(journal.Starters()) || htmlassert.Text(opts[0]) != "None" {
+		t.Fatalf("options = %d, first %q", len(opts), htmlassert.Text(opts[0]))
+	}
+	if v, _ := htmlassert.Attr(opts[0], "value"); v != "" {
+		t.Errorf("None value = %q", v)
+	}
+	built := doc.QueryAll(`optgroup[label="Built-in"] option`)
+	starters := journal.Starters()
+	if len(built) != len(starters) {
+		t.Fatalf("%d built-in options, want %d", len(built), len(starters))
+	}
+	for i, o := range built {
+		if v, _ := htmlassert.Attr(o, "value"); v != starters[i].Key {
+			t.Errorf("option %d value = %q", i, v)
+		}
+		if b, _ := htmlassert.Attr(o, "data-body"); b != starters[i].Body {
+			t.Errorf("option %d data-body = %q", i, b)
+		}
+	}
+	doc.MustNotHave(`optgroup[label="Yours"]`)
+
+	mine := mkTemplate(t, s, s.Alice.User.ID, "Gratitude", "Thanks for\nmore", "grateful, calm")
+	mkTemplate(t, s, s.Bob.User.ID, "Bobs secret", "x", "")
+	doc = s.Get(t, s.Alice, "/journal/new")
+	yours := doc.QueryAll(`optgroup[label="Yours"] option`)
+	if len(yours) != 1 {
+		t.Fatalf("%d options under Yours, want 1", len(yours))
+	}
+	o := yours[0]
+	if v, _ := htmlassert.Attr(o, "value"); v != idStr(mine.ID) {
+		t.Errorf("value = %q", v)
+	}
+	if b, _ := htmlassert.Attr(o, "data-body"); b != "Thanks for\nmore" {
+		t.Errorf("data-body = %q", b)
+	}
+	if g, _ := htmlassert.Attr(o, "data-tags"); g != "grateful, calm" {
+		t.Errorf("data-tags = %q", g)
+	}
+	if strings.Contains(doc.Text(), "Bobs secret") {
+		t.Error("Bob's template is in Alice's picker")
+	}
+}
+
+func TestNewFromTemplate(t *testing.T) {
+	s := newServer(t)
+	doc := s.Get(t, s.Alice, "/journal/new?template=weekly")
+	w, _ := journal.StarterByKey("weekly")
+	if got := htmlassert.Text(doc.MustHave(`textarea.journal-body`)); got != strings.Join(strings.Fields(w.Body), " ") {
+		t.Errorf("body = %q", got)
+	}
+	doc.MustNotHave(`#journal-prompt`)
+
+	mine := mkTemplate(t, s, s.Alice.User.ID, "Gratitude", "Thanks for\nmore", "grateful, calm")
+	doc = s.Get(t, s.Alice, "/journal/new?template="+idStr(mine.ID))
+	if got := htmlassert.Text(doc.MustHave(`textarea.journal-body`)); got != "Thanks for more" {
+		t.Errorf("body = %q", got)
+	}
+	if v, _ := htmlassert.Attr(doc.MustHave(`#journal-tags`), "value"); v != "grateful, calm" {
+		t.Errorf("tags = %q", v)
+	}
+	doc.MustNotHave(`#journal-prompt`)
+
+	bob := mkTemplate(t, s, s.Bob.User.ID, "Bobs secret", "x", "")
+	for _, bad := range []string{idStr(bob.ID), "nope", "0", "-1", "abc"} {
+		if rec := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/new?template="+bad, nil)); rec.Code != 404 {
+			t.Errorf("template=%s = %d, want 404", bad, rec.Code)
+		}
+	}
+}
