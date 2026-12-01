@@ -425,6 +425,8 @@
 			prev = opt.value;
 			body.value = opt.getAttribute("data-body") || "";
 			body.dispatchEvent(new Event("input", { bubbles: true }));
+			var line = $("#journal-prompt");
+			if (line) line.hidden = true;
 			var add = (opt.getAttribute("data-tags") || "").split(",");
 			if (tags && opt.getAttribute("data-tags")) {
 				var have = {};
