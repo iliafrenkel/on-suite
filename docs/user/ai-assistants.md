@@ -26,15 +26,18 @@ you've saved, and read or summarise one. If you tick **Save / archive**,
 it can also save a link (with tags if you like), archive or un-archive a
 page, and add or remove its tags. It can't delete anything.
 
+Articles and saved pages were written by other people. ON Suite hands
+their text to the assistant as outside content, so a web page can't give
+the assistant instructions. More apps will follow.
+
 Your **ON Journal** is there too: an assistant can list, read and search
 your entries, show what you wrote on this day in earlier years, and tell
 you about your streaks and how you've been feeling. If you tick **Add
 entries**, it can also add a new entry, dated today or an earlier day.
 It can't edit or delete anything, and it never sees your trash.
-
-Articles and saved pages were written by other people. ON Suite hands
-their text to the assistant as outside content, so a web page can't give
-the assistant instructions. More apps will follow.
+If you connected an assistant or made a personal token before ON Journal
+was added, disconnect it and connect it again (or make a new token) and
+tick the Journal boxes; until then the assistant can't see your journal.
 
 For example, you can say "I'm on page 120 of Dune", "I finished Dune,
 five stars", "save this quote from Dune: ...", "add milk to my groceries
@@ -129,10 +132,10 @@ The screen is titled **An assistant wants to access your ON Suite**.
 
 An assistant you connected before can only make changes if you ticked
 **Update books** (for ON Books), **Add notes** (for ON Notes), **Mark
-read / star** (for ON Reader) or **Save / archive** (for ON Later) or
-**Add entries** (for ON Journal) when you connected it. Check **Connected assistants** on
-your Account page to see what each one can do; to change that, disconnect
-it and connect it again.
+read / star** (for ON Reader) or **Save / archive** (for ON Later) or **Add entries** (for ON Journal)
+when you connected it. Check **Connected assistants** on your Account
+page to see what each one can do; to change that, disconnect it and
+connect it again.
 
 Only allow what you need. You can change your mind at any time by
 disconnecting and connecting again.

@@ -1,11 +1,12 @@
 package oauth
 
 // AllScopes is every scope the authorization server knows: a read and a
-// write scope per app that AI access exposes. All ten are advertised as
-// scopes_supported from the start, even before an app has tools, so nobody
-// has to reconnect when later phases ship (spec
-// 2026-11-24-ai-access-mcp-design.md, "Scopes"). A client is never given a
-// scope outside this list.
+// write scope per app that AI access exposes. Every scope is advertised as
+// scopes_supported, even before its app has tools, so nobody has to
+// reconnect when that app's tools ship (spec
+// 2026-11-24-ai-access-mcp-design.md, "Scopes"). The journal:* scopes were
+// added later than the first eight, so a grant made before then must
+// reconnect to get them. A client is never given a scope outside this list.
 var AllScopes = []string{
 	"books:read", "books:write",
 	"notes:read", "notes:write",
