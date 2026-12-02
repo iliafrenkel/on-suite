@@ -28,7 +28,7 @@ page, and add or remove its tags. It can't delete anything.
 
 Articles and saved pages were written by other people. ON Suite hands
 their text to the assistant as outside content, so a web page can't give
-the assistant instructions. More apps will follow.
+the assistant instructions.
 
 Your **ON Journal** is there too: an assistant can list, read and search
 your entries, show what you wrote on this day in earlier years, and tell
@@ -38,6 +38,7 @@ It can't edit or delete anything, and it never sees your trash.
 If you connected an assistant or made a personal token before ON Journal
 was added, disconnect it and connect it again (or make a new token) and
 tick the Journal boxes; until then the assistant can't see your journal.
+More apps will follow.
 
 For example, you can say "I'm on page 120 of Dune", "I finished Dune,
 five stars", "save this quote from Dune: ...", "add milk to my groceries
