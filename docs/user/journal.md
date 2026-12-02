@@ -257,3 +257,9 @@ yet; click **Undo** straight afterwards to bring it back. Open **⋯** then
 **Trash** to see what is in there, with how long each entry has left. You
 can **Restore** an entry, **Delete forever**, or **Empty trash**.
 Entries in the trash are deleted forever after 20 days.
+
+## Your assistant and your journal
+
+You can let an AI assistant read your journal, and add entries to it if
+you allow that. It can't edit or delete anything, and it never sees the
+trash. See [AI assistants](ai-assistants.md) for how to connect one.
