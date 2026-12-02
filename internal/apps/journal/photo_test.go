@@ -205,3 +205,38 @@ func TestProcessPhotoRejects(t *testing.T) {
 		})
 	}
 }
+
+func TestRebuildThumb(t *testing.T) {
+	stored := process(t, quadrantJPEG(t, 2048, 1536))
+	got, err := journal.RebuildThumb(stored.JPEG)
+	if err != nil {
+		t.Fatalf("RebuildThumb: %v", err)
+	}
+	if !bytes.Equal(got.JPEG, stored.JPEG) {
+		t.Error("JPEG changed; want it kept byte-for-byte")
+	}
+	if got.Width != 2048 || got.Height != 1536 || got.SHA256 != stored.SHA256 {
+		t.Errorf("size/sha = %dx%d %s, want 2048x1536 %s", got.Width, got.Height, got.SHA256, stored.SHA256)
+	}
+	if b := decodeJPEG(t, got.Thumb).Bounds(); b.Dx() != 640 || b.Dy() != 480 {
+		t.Errorf("thumb = %dx%d, want 640x480", b.Dx(), b.Dy())
+	}
+
+	var pngBuf bytes.Buffer
+	if err := png.Encode(&pngBuf, image.NewRGBA(image.Rect(0, 0, 8, 8))); err != nil {
+		t.Fatal(err)
+	}
+	const msg = "A photo in the archive is missing or isn't valid."
+	for name, data := range map[string][]byte{
+		"png":       pngBuf.Bytes(),
+		"3 MB jpeg": append(quadrantJPEG(t, 8, 8), make([]byte, 3<<20)...),
+		"3000 px":   quadrantJPEG(t, 3000, 8),
+		"truncated": stored.JPEG[:len(stored.JPEG)/2],
+	} {
+		_, err := journal.RebuildThumb(data)
+		var pe *journal.PhotoError
+		if !errors.As(err, &pe) || pe.Message != msg {
+			t.Errorf("%s: err = %v, want PhotoError %q", name, err, msg)
+		}
+	}
+}

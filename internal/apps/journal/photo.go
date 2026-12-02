@@ -118,6 +118,42 @@ func ProcessPhoto(data []byte, loc *time.Location) (ProcessedPhoto, error) {
 	}, nil
 }
 
+// badArchivePhoto is the one message for any archive photo the journal
+// won't take back.
+const badArchivePhoto = "A photo in the archive is missing or isn't valid."
+
+// RebuildThumb takes a photo back from an archive: it must already be what
+// the journal stores (a JPEG of at most 1 MB and 2048 px on the long edge),
+// and is kept byte-for-byte; only its thumbnail is made afresh. Anything
+// else is a *PhotoError.
+func RebuildThumb(jpegData []byte) (ProcessedPhoto, error) {
+	if len(jpegData) > maxStoredBytes || http.DetectContentType(jpegData) != "image/jpeg" {
+		return ProcessedPhoto{}, photoErr(badArchivePhoto)
+	}
+	cfg, err := jpeg.DecodeConfig(bytes.NewReader(jpegData))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || max(cfg.Width, cfg.Height) > storedEdge {
+		return ProcessedPhoto{}, photoErr(badArchivePhoto)
+	}
+	img, err := jpeg.Decode(bytes.NewReader(jpegData))
+	if err != nil {
+		return ProcessedPhoto{}, photoErr(badArchivePhoto)
+	}
+	thumbImg := img
+	if longEdge(img) > thumbEdge {
+		thumbImg = scaleOnto(img, thumbEdge)
+	}
+	var tb bytes.Buffer
+	if err := jpeg.Encode(&tb, thumbImg, &jpeg.Options{Quality: 80}); err != nil {
+		return ProcessedPhoto{}, photoErr(badArchivePhoto)
+	}
+	sum := sha256.Sum256(jpegData)
+	return ProcessedPhoto{
+		JPEG: jpegData, Thumb: tb.Bytes(),
+		Width: cfg.Width, Height: cfg.Height,
+		SHA256: hex.EncodeToString(sum[:]),
+	}, nil
+}
+
 func longEdge(img image.Image) int {
 	b := img.Bounds()
 	return max(b.Dx(), b.Dy())

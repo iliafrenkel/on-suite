@@ -6,12 +6,15 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/iliafrenkel/on-suite/internal/apps/journal"
+	"github.com/iliafrenkel/on-suite/internal/apptest"
 	"github.com/iliafrenkel/on-suite/internal/htmlassert"
+	"github.com/iliafrenkel/on-suite/internal/platform/web"
 )
 
 func unzip(t *testing.T, data []byte) map[string][]byte {
@@ -143,4 +146,78 @@ func TestArchivePage(t *testing.T) {
 		t.Errorf("file input name = %q", v)
 	}
 	s.Get(t, s.Alice, "/journal/").MustHave(`.journal-menu a[href="/journal/archive"]`)
+}
+
+// uploadArchive posts data as the "archive" file (no part when data is nil),
+// with the session's CSRF token unless csrf is false.
+func uploadArchive(t *testing.T, s *server, sess *apptest.Session, data []byte, csrf bool) *httptest.ResponseRecorder {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	if csrf {
+		if err := mw.WriteField(web.CSRFFormField, s.CSRFToken(t, sess)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if data != nil {
+		part, err := mw.CreateFormFile("archive", "journal-export.zip")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := part.Write(data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := mw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/journal/archive/import", &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	return s.Do(t, sess, req)
+}
+
+func TestArchiveImportUpload(t *testing.T) {
+	s := newServer(t)
+	alice, bob := s.Alice.User.ID, s.Bob.User.ID
+	write(t, s, alice, localAt(2026, 12, 1, 12, 0), "One", "First.")
+	write(t, s, alice, localAt(2026, 12, 2, 12, 0), "", "Second.", "tag")
+	mkTemplate(t, s, alice, "Evening", "## Today", "")
+	data := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/archive/export", nil)).Body.Bytes()
+
+	bobEntries := func() int {
+		t.Helper()
+		list, _, err := s.Store.List(context.Background(), bob, journal.ListFilter{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(list)
+	}
+	page := func(rec *httptest.ResponseRecorder, status int, sel, want string) {
+		t.Helper()
+		if rec.Code != status {
+			t.Fatalf("status = %d, want %d: %s", rec.Code, status, rec.Body.String())
+		}
+		doc := htmlassert.Parse(t, rec.Body.String())
+		if got := htmlassert.Text(doc.MustHave(sel)); got != want {
+			t.Errorf("%s = %q, want %q", sel, got, want)
+		}
+		doc.MustHave(`form[action="/journal/archive/import"]`)
+	}
+
+	// Without the token the platform refuses the POST and nothing is imported.
+	if rec := uploadArchive(t, s, s.Bob, data, false); rec.Code != http.StatusForbidden {
+		t.Errorf("without CSRF = %d, want 403", rec.Code)
+	}
+	if n := bobEntries(); n != 0 {
+		t.Errorf("Bob has %d entries after a refused POST", n)
+	}
+
+	page(uploadArchive(t, s, s.Bob, data, true), http.StatusOK, ".journal-notice", "Imported 2 entries and 1 template.")
+	if n := bobEntries(); n != 2 {
+		t.Errorf("Bob has %d entries, want 2", n)
+	}
+	page(uploadArchive(t, s, s.Bob, data, true), http.StatusOK, ".journal-notice",
+		"Imported 0 entries and 0 templates. Skipped 3 already in your journal.")
+	page(uploadArchive(t, s, s.Bob, nil, true), http.StatusUnprocessableEntity, ".journal-field-error", "Choose a Journal archive to import.")
+	page(uploadArchive(t, s, s.Bob, []byte("just some text"), true), http.StatusUnprocessableEntity, ".journal-field-error", "That file isn't a Journal archive.")
 }

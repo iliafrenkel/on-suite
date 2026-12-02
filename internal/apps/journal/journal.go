@@ -82,6 +82,8 @@ func (a *App) Mount(r *app.Router, deps app.Deps) {
 	r.HandleFunc("POST /templates/delete/{id}", a.templateDelete)
 	r.HandleFunc("GET /archive", a.archive)
 	r.HandleFunc("GET /archive/export", a.archiveExport)
+	r.RegisterBodyLimit("POST /archive/import", archiveBodyLimit)
+	r.HandleFunc("POST /archive/import", a.archiveImport)
 	r.HandleFunc("GET /e/{id}", a.read)
 	r.HandleFunc("POST /trash/{id}", a.trashEntry)
 	r.HandleFunc("POST /restore/{id}", a.restore)

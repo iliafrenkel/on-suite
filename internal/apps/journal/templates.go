@@ -116,18 +116,29 @@ func (st *Store) Template(ctx context.Context, userID, id int64) (Template, erro
 	return t, nil
 }
 
-// CreateTemplate stores a new template for userID.
-func (st *Store) CreateTemplate(ctx context.Context, userID int64, f TemplateFields) (Template, error) {
-	now := formatTime(st.now())
-	res, err := st.db.ExecContext(ctx, `INSERT INTO journal_templates
+// CreateTemplate stores a new template for userID and returns its id.
+func (o *Ops) CreateTemplate(ctx context.Context, userID int64, f TemplateFields) (int64, error) {
+	now := formatTime(o.now())
+	res, err := o.tx.ExecContext(ctx, `INSERT INTO journal_templates
 		(user_id, name, body, default_tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
 		userID, f.Name, f.Body, strings.Join(f.Tags, ", "), now, now)
 	if err != nil {
-		return Template{}, fmt.Errorf("journal: create template: %w", err)
+		return 0, fmt.Errorf("journal: create template: %w", err)
 	}
 	id, err := res.LastInsertId()
 	if err != nil {
-		return Template{}, fmt.Errorf("journal: create template: %w", err)
+		return 0, fmt.Errorf("journal: create template: %w", err)
+	}
+	return id, nil
+}
+
+// CreateTemplate is Ops.CreateTemplate in its own transaction, returning the
+// stored template.
+func (st *Store) CreateTemplate(ctx context.Context, userID int64, f TemplateFields) (Template, error) {
+	var id int64
+	err := st.Do(ctx, func(o *Ops) (err error) { id, err = o.CreateTemplate(ctx, userID, f); return })
+	if err != nil {
+		return Template{}, err
 	}
 	return st.Template(ctx, userID, id)
 }

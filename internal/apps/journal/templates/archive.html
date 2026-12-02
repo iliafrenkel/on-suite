@@ -12,11 +12,13 @@
 		<section class="stack" aria-labelledby="journal-import-h">
 			<h2 id="journal-import-h">Import</h2>
 			<p>Bring entries back from a Journal archive. Entries and templates you already have are skipped.</p>
+			{{with .Notice}}<div class="journal-notice" role="status"><span>{{.}}</span></div>{{end}}
 			<form class="stack" method="post" action="/journal/archive/import" enctype="multipart/form-data">
 				<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
 				<div class="field">
 					<label for="journal-archive-file">Journal archive</label>
-					<input id="journal-archive-file" name="archive" type="file" accept=".zip,application/zip">
+					<input id="journal-archive-file" name="archive" type="file" accept=".zip,application/zip"{{if .Error}} aria-invalid="true" aria-describedby="journal-archive-error"{{end}}>
+					{{with .Error}}<p class="journal-field-error" id="journal-archive-error" role="alert">{{.}}</p>{{end}}
 				</div>
 				<div><button class="primary" type="submit">Import</button></div>
 			</form>

@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -107,4 +108,97 @@ func (st *Store) WriteArchive(ctx context.Context, w io.Writer, userID int64) er
 		return fmt.Errorf("journal: close archive: %w", err)
 	}
 	return nil
+}
+
+// maxArchiveJSON bounds journal.json as read back from an archive.
+const maxArchiveJSON = 50 << 20
+
+// ReadArchive opens an archive ZIP and checks all of it — journal.json, every
+// entry and template as their forms would, and every listed photo — before
+// anything is written. Only journal.json and photos/ are read. A problem is
+// an *ImportError with the message to show.
+func ReadArchive(r io.ReaderAt, size int64) (ArchiveImport, error) {
+	zr, err := zip.NewReader(r, size)
+	if err != nil {
+		return ArchiveImport{}, importErr(importNotArchive)
+	}
+	files := make(map[string]*zip.File, len(zr.File))
+	for _, f := range zr.File {
+		if _, seen := files[f.Name]; !seen {
+			files[f.Name] = f
+		}
+	}
+
+	jf := files["journal.json"]
+	if jf == nil {
+		return ArchiveImport{}, importErr(importNotArchive)
+	}
+	raw, err := readZipFile(jf, maxArchiveJSON)
+	if err != nil {
+		return ArchiveImport{}, importErr(importNotArchive)
+	}
+	var payload ExportPayload
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		return ArchiveImport{}, importErr(importNotArchive)
+	}
+	if payload.Version != exportVersion {
+		return ArchiveImport{}, importErr(importNewer)
+	}
+
+	out := ArchiveImport{
+		Entries:   make([]importEntry, 0, len(payload.Entries)),
+		Templates: make([]TemplateFields, 0, len(payload.Templates)),
+	}
+	for i, e := range payload.Entries {
+		f, msg := validateEntry(e)
+		if msg != "" {
+			return ArchiveImport{}, importErr(fmt.Sprintf("Entry %d in the archive isn't valid: %s", i+1, msg))
+		}
+		ie := importEntry{Fields: f}
+		for _, p := range e.Photos {
+			pf := files[p.File]
+			if pf == nil || !strings.HasPrefix(p.File, "photos/") {
+				return ArchiveImport{}, importErr(badArchivePhoto)
+			}
+			data, err := readZipFile(pf, maxStoredBytes)
+			if err != nil {
+				return ArchiveImport{}, importErr(badArchivePhoto)
+			}
+			pp, err := RebuildThumb(data)
+			if err != nil {
+				return ArchiveImport{}, importErr(badArchivePhoto)
+			}
+			ie.Photos = append(ie.Photos, importPhoto{Photo: pp, Caption: strings.TrimSpace(p.Caption)})
+		}
+		out.Entries = append(out.Entries, ie)
+	}
+	for i, t := range payload.Templates {
+		f, msg := validateTemplate(t)
+		if msg != "" {
+			return ArchiveImport{}, importErr(fmt.Sprintf("Template %d in the archive isn't valid: %s", i+1, msg))
+		}
+		out.Templates = append(out.Templates, f)
+	}
+	return out, nil
+}
+
+// errZipFileTooBig is a file in the archive longer than its limit.
+var errZipFileTooBig = errors.New("journal: archive file too big")
+
+// readZipFile reads one file from the archive, refusing it past limit
+// bytes without reading further, whatever its header claims.
+func readZipFile(f *zip.File, limit int64) ([]byte, error) {
+	rc, err := f.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rc.Close() }()
+	data, err := io.ReadAll(io.LimitReader(rc, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, errZipFileTooBig
+	}
+	return data, nil
 }
