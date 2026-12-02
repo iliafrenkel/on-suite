@@ -215,7 +215,7 @@ or pick one from **All tags** at the top, to see only the entries that
 carry it. The search box (**Search entries…**) looks through titles,
 entries, tags and place names. You can search within a tag, too.
 
-To see a single day, add `?date=2026-11-28` to the address of the timeline;
+To see a single day, add `?date=YYYY-MM-DD` to the address of the timeline;
 a **Day: 28 Nov 2026** chip appears, and **Clear day filter** removes it.
 
 ## The trash
