@@ -131,6 +131,12 @@ func TestListTool(t *testing.T) {
 		write(t, tf.s, alice, localAt(2025, 1, 1, 9, 0).AddDate(0, 0, i), "", "entry "+strconv.Itoa(i))
 	}
 	count := func(args string) int { return len(entryIDs(t, tf.ok(t, "journal_list", alice, args))) }
+	if more := tf.ok(t, "journal_list", alice, `{}`)["more"]; more != true {
+		t.Errorf("more with 55 entries, limit 20 = %v, want true", more)
+	}
+	if more := tf.ok(t, "journal_list", alice, `{"limit":50,"from_date":"2025-02-01"}`)["more"]; more != false {
+		t.Errorf("more with fewer than the limit left = %v, want false", more)
+	}
 	if n := count(`{}`); n != 20 {
 		t.Errorf("default = %d, want 20", n)
 	}
@@ -340,6 +346,9 @@ func TestStatsTool(t *testing.T) {
 	writeFields(t, tf.s, bob, localAt(2026, 12, 2, 8, 0), "great", 999)
 
 	got := tf.ok(t, "journal_stats", alice, `{}`)
+	if got["today"] != "2026-12-02" {
+		t.Errorf("today = %v, want 2026-12-02", got["today"])
+	}
 	want := map[string]float64{
 		"current_streak": 4, "longest_streak": 4, "days_written_this_month": 1, "days_written_this_year": 8,
 		"total_entries": 10, "total_words": 30 + 25 + 21 + 1 + 100,

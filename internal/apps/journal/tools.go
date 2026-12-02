@@ -22,16 +22,17 @@ const (
 )
 
 // Tools returns ON Journal's MCP tools (spec 2026-12-01-on-journal-design.md
-// §7, J5): five read-only ones and journal_create. Every call is scoped to the token's
-// user, never to an argument, and trashed entries are invisible to all of
-// them. There is deliberately no edit or delete tool.
+// §7, J5): five read-only ones and journal_create. Every call is scoped to
+// the token's user, never to an argument, and trashed entries are invisible
+// to all of them. There is deliberately no edit or delete tool.
 func (a *App) Tools(deps app.Deps) []app.Tool {
 	return []app.Tool{
 		{
 			Name:  "journal_list",
 			Title: "List journal entries",
 			Description: "List the user's journal entries, newest first, each with a short excerpt. Narrow by from_date and to_date " +
-				"(YYYY-MM-DD, inclusive), tag or mood (great, good, steady, low or rough). Use journal_get for an entry's full text.",
+				"(YYYY-MM-DD, inclusive), tag or mood (great, good, steady, low or rough). Use journal_get for an entry's full text. " +
+				"The result says whether there are more entries; narrow with from_date and to_date to reach older ones.",
 			Scope: "journal:read", ReadOnly: true,
 			Input: listToolArgs{},
 			Call:  a.listTool,
@@ -67,7 +68,8 @@ func (a *App) Tools(deps app.Deps) []app.Tool {
 			Name:  "journal_stats",
 			Title: "Journal stats",
 			Description: "How much the user writes: the current and longest streak of days written, days written this month and " +
-				"this year, total entries and words, and how many entries had each mood over the last 30 days.",
+				"this year, total entries and words, and how many entries had each mood over the last 30 days. " +
+				"The result's today is the day those counts are based on.",
 			Scope: "journal:read", ReadOnly: true,
 			Input: statsToolArgs{},
 			Call:  a.statsTool,
@@ -162,7 +164,7 @@ func (a *App) listTool(ctx context.Context, userID int64, args json.RawMessage) 
 	if !validMood(in.Mood) {
 		return "", app.ToolError{Msg: "mood must be one of great, good, steady, low or rough."}
 	}
-	entries, _, err := a.store.List(ctx, userID, ListFilter{
+	entries, more, err := a.store.List(ctx, userID, ListFilter{
 		From: in.FromDate, To: in.ToDate, Tag: toolTag(in.Tag), Mood: in.Mood, Limit: toolLimit(in.Limit),
 	})
 	if err != nil {
@@ -181,7 +183,8 @@ func (a *App) listTool(ctx context.Context, userID int64, args json.RawMessage) 
 	}
 	out := struct {
 		Entries []item `json:"entries"`
-	}{Entries: []item{}}
+		More    bool   `json:"more"`
+	}{Entries: []item{}, More: more}
 	for _, e := range entries {
 		out.Entries = append(out.Entries, item{
 			ID: e.ID, Date: e.Date, Time: toolTime(e), Title: e.Title, Mood: e.Mood, Tags: e.Tags,
@@ -303,6 +306,7 @@ func (a *App) statsTool(ctx context.Context, userID int64, args json.RawMessage)
 		moods[m] = f.M30[m]
 	}
 	return app.MarshalTool(struct {
+		Today            string         `json:"today"`
 		CurrentStreak    int            `json:"current_streak"`
 		LongestStreak    int            `json:"longest_streak"`
 		DaysWrittenMonth int            `json:"days_written_this_month"`
@@ -311,7 +315,7 @@ func (a *App) statsTool(ctx context.Context, userID int64, args json.RawMessage)
 		TotalWords       int            `json:"total_words"`
 		MoodsLast30Days  map[string]int `json:"moods_last_30_days"`
 	}{
-		CurrentStreak: CurrentStreak(f.Days, f.Today), LongestStreak: LongestStreak(f.Days),
+		Today: f.Today, CurrentStreak: CurrentStreak(f.Days, f.Today), LongestStreak: LongestStreak(f.Days),
 		DaysWrittenMonth: DaysWritten(f.Days, f.MonthStart, f.Today),
 		DaysWrittenYear:  DaysWritten(f.Days, f.YearStart, f.Today),
 		TotalEntries:     f.Totals.Entries, TotalWords: f.Totals.Words, MoodsLast30Days: moods,

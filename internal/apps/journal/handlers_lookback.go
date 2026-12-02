@@ -225,29 +225,28 @@ func (a *App) stats(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
-	today, now, from30, days, totals, m30, mAll := f.Today, f.Now, f.From30, f.Days, f.Totals, f.M30, f.MAll
-	cols := Heatmap(f.Words, today, 52)
+	cols := Heatmap(f.Words, f.Today, 52)
 	first, _ := parseDay(cols[0][0].Date)
 	first26, _ := parseDay(cols[26][0].Date)
-	written := DaysWritten(days, f.MonthStart, today)
+	written := DaysWritten(f.Days, f.MonthStart, f.Today)
 
 	v := StatsView{
-		Streak:     groupDigits(CurrentStreak(days, today)),
-		Longest:    groupDigits(LongestStreak(days)),
+		Streak:     groupDigits(CurrentStreak(f.Days, f.Today)),
+		Longest:    groupDigits(LongestStreak(f.Days)),
 		MonthDays:  groupDigits(written),
-		MonthName:  now.Format("January"),
-		Entries:    groupDigits(totals.Entries),
-		Words:      groupDigits(totals.Words),
+		MonthName:  f.Now.Format("January"),
+		Entries:    groupDigits(f.Totals.Entries),
+		Words:      groupDigits(f.Totals.Words),
 		Columns:    cols,
-		HeatLabel:  heatLabel(DaysWritten(days, cols[0][0].Date, today)),
+		HeatLabel:  heatLabel(DaysWritten(f.Days, cols[0][0].Date, f.Today)),
 		FirstLong:  strings.ToUpper(first.Format("Jan 2006")),
 		FirstShort: strings.ToUpper(first26.Format("Jan 2006")),
-		Last:       strings.ToUpper(now.Format("Jan 2006")),
-		Mood30:     MoodShares(m30),
-		MoodAll:    MoodShares(mAll),
+		Last:       strings.ToUpper(f.Now.Format("Jan 2006")),
+		Mood30:     MoodShares(f.M30),
+		MoodAll:    MoodShares(f.MAll),
 	}
 	v.Has30, v.HasAll = hasMoods(v.Mood30), hasMoods(v.MoodAll)
-	n30 := DaysWritten(days, from30, today)
+	n30 := DaysWritten(f.Days, f.From30, f.Today)
 	switch {
 	case n30 == 0:
 		v.Encourage = "Nothing in the last 30 days — today is a good day to start."

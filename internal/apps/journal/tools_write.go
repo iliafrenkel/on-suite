@@ -32,8 +32,7 @@ func (a *App) createTool(ctx context.Context, userID int64, args json.RawMessage
 	future := false
 	if in.EntryDate != "" {
 		date = in.EntryDate
-		if d, err := time.Parse(dayLayout, in.EntryDate); err == nil {
-			date = d.Format(dayLayout)
+		if _, err := time.Parse(dayLayout, in.EntryDate); err == nil {
 			switch {
 			case date > today:
 				future = true
