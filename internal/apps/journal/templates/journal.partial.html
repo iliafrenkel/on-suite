@@ -1,7 +1,7 @@
 {{/* ON Journal's shared blocks. */}}
 {{/* journal-head takes a dict: Filters, the timeline's view (nil on pages
      without the search and tag filter), Tab, "journal" on the timeline or
-     "templates" on the Templates pages (that sub-nav tab is then the
+     "calendar" on the Calendar page, "templates" on the Templates pages (that sub-nav tab is then the
      current page), and Plain, true on a page whose own
      h1 is the entry (the header then is not a heading). */}}
 {{define "journal-head"}}
@@ -12,6 +12,7 @@
 </div>
 <nav class="journal-subnav" aria-label="Journal">
 	<a href="/journal/"{{if eq .Tab "journal"}} aria-current="page"{{end}}>Journal</a>
+	<a href="/journal/calendar"{{if eq .Tab "calendar"}} aria-current="page"{{end}}>Calendar</a>
 	<a href="/journal/templates"{{if eq .Tab "templates"}} aria-current="page"{{end}}>Templates</a>
 	{{with .Filters}}{{template "journal-filters" .}}{{end}}
 	<details class="journal-menu">

@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="journal-page stack {{appColor "journal"}}">
+	{{template "journal-head" (dict "Tab" "calendar" "Plain" true)}}
+	{{with .Data}}
+	<div class="journal-calendar stack" id="journal-calendar">
+		<div class="journal-calnav">
+			<h1 class="journal-cal-title">{{.Heading}}</h1>
+			<a class="button quiet" href="{{.Prev}}" hx-get="{{.Prev}}" hx-target="#journal-calendar" hx-select="#journal-calendar" hx-swap="outerHTML" hx-push-url="true">← Prev</a>
+			<a class="button quiet" href="/journal/calendar" hx-get="/journal/calendar" hx-target="#journal-calendar" hx-select="#journal-calendar" hx-swap="outerHTML" hx-push-url="true">Today</a>
+			<a class="button quiet" href="{{.Next}}" hx-get="{{.Next}}" hx-target="#journal-calendar" hx-select="#journal-calendar" hx-swap="outerHTML" hx-push-url="true">Next →</a>
+		</div>
+		<div class="journal-cal">
+			{{range .Weekdays}}<span class="wd">{{.}}</span>{{end}}
+			{{range .Grid}}{{range .}}
+			{{if .InMonth}}<a class="journal-cal-day{{if .Count}} has{{end}}{{if .Selected}} sel{{end}}{{if .Today}} td{{end}}" href="{{.URL}}"
+			   hx-get="{{.URL}}" hx-target="#journal-calendar" hx-select="#journal-calendar" hx-swap="outerHTML" hx-push-url="true"
+			   aria-label="{{.Label}}"{{if .Today}} aria-current="date"{{end}}{{if .Count}} data-n="{{.Count}}"{{end}}>{{.Day}}</a>
+			{{else}}<span class="journal-cal-day out" aria-hidden="true"></span>{{end}}
+			{{end}}{{end}}
+		</div>
+		{{if .Selected}}
+		<section class="journal-dayl" aria-labelledby="journal-dayl-k">
+			<h2 class="journal-kicker journal-cal-kicker" id="journal-dayl-k">{{.Kicker}}</h2>
+			{{range .Cards}}{{template "journal-card" .}}{{else}}<p class="journal-empty">Nothing written on this day.</p>{{end}}
+		</section>
+		{{end}}
+	</div>
+	{{end}}
+</div>
+{{end}}

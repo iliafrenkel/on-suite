@@ -5875,3 +5875,50 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 .journal-prompt-actions { display: flex; margin-left: 4px; }
 .journal-prompt-actions .journal-icon-btn { width: 26px; height: 26px; }
 .journal-prompt-actions .journal-icon-btn .toolbar-icon { width: 15px; height: 15px; }
+
+/* ON Journal: the calendar (J4). A month grid, Monday first; days with
+ * entries are tinted and show their count. */
+.journal-calnav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.journal-cal-title { flex: 1 1 auto; margin: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 500; }
+.journal-cal {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	border-top: 1px solid var(--c-border);
+	border-left: 1px solid var(--c-border);
+}
+.journal-cal > * {
+	border-right: 1px solid var(--c-border);
+	border-bottom: 1px solid var(--c-border);
+	min-height: 56px;
+	padding: 5px 6px;
+	font: 0.75rem var(--font-mono);
+	color: var(--c-text-faint);
+	position: relative;
+	text-decoration: none;
+}
+.journal-cal .wd {
+	min-height: 0;
+	font-weight: 500;
+	font-size: 0.625rem;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	background: var(--c-bg-subtle);
+}
+.journal-cal a.journal-cal-day { color: var(--c-text); }
+.journal-cal .has { background: var(--swatch-soft); }
+.journal-cal .has::after {
+	content: attr(data-n);
+	position: absolute;
+	right: 6px;
+	bottom: 5px;
+	font: 500 0.625rem var(--font-mono);
+	color: var(--swatch-line);
+}
+.journal-cal .sel { outline: 2px solid var(--swatch-line); outline-offset: -2px; }
+.journal-cal .td { font-weight: 600; }
+.journal-cal a.journal-cal-day:hover { background: var(--c-bg-subtle); }
+.journal-cal a.has:hover { background: var(--swatch-soft); }
+.journal-dayl { margin-top: var(--s-4); }
+@media (max-width: 480px) {
+	.journal-cal > * { min-height: 44px; padding: 4px; }
+}
