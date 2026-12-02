@@ -3,6 +3,20 @@
 Every ON Suite release, newest first. When your server is updated to a new
 version, a dot on your user menu points here until you've had a look.
 
+## 7.0.0: ON Suite 7.0 - ON Journal
+
+*2 December 2026*
+
+Meet ON Journal, a private diary: write a quick line or a long entry, add
+a mood, tags, photos and where you were, and find it all again on your
+timeline, calendar and search. Prompts and templates help when the page is
+blank, On This Day shows what you wrote in earlier years, and Stats shows
+your streaks and moods. Download your whole journal as one ZIP, with every
+entry as Markdown, and bring it back whenever you like. Your assistant can
+read your journal and, if you allow it, add entries. If you connected an
+assistant or made a personal token before this release, connect it again
+and tick Journal so it can see your journal.
+
 ## 6.6.0: ON Suite - Personal tokens
 
 *26 November 2026*
