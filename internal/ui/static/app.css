@@ -5942,6 +5942,8 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 	text-transform: uppercase;
 	color: var(--c-text-faint);
 }
+/* The label row shares the grid's width, so month labels sit under its ends. */
+.journal-hm { width: max-content; max-width: 100%; }
 .journal-heatmap {
 	display: grid;
 	grid-auto-flow: column;

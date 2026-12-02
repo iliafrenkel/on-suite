@@ -331,3 +331,32 @@ func TestSubnavHasAllTabs(t *testing.T) {
 		t.Errorf("current = %q", h)
 	}
 }
+
+func TestStatsIgnoreFutureEntries(t *testing.T) {
+	s := calendarServer(t)
+	alice := s.Alice.User.ID
+	writeFields(t, s, alice, localAt(2026, 12, 3, 9, 0), "great", 500)
+	writeFields(t, s, alice, localAt(2026, 12, 4, 9, 0), "great", 500)
+	doc := s.Get(t, s.Alice, "/journal/stats")
+	cards := statCards(t, doc)
+	if cards["Day streak"] != "0" || cards["Longest streak"] != "0" || cards["Days written in December"] != "0" {
+		t.Errorf("cards = %v, want no streaks or December days", cards)
+	}
+	if !strings.Contains(doc.Text(), "Nothing in the last 30 days") {
+		t.Error("future entry counted in the last 30 days")
+	}
+	if l, _ := htmlassert.Attr(doc.MustHave(".journal-heatmap"), "aria-label"); !strings.HasSuffix(l, "0 days written") {
+		t.Errorf("aria-label = %q", l)
+	}
+	if n := len(doc.QueryAll(".journal-heatmap i.l3")); n != 0 {
+		t.Errorf("shaded future cells = %d", n)
+	}
+	for _, r := range doc.QueryAll("#journal-mood-30 rect") {
+		if w, _ := htmlassert.Attr(r, "width"); w != "0" {
+			t.Errorf("30-day bar width = %q, want 0", w)
+		}
+	}
+	if !strings.Contains(doc.Text(), "No moods yet") {
+		t.Error("30-day moods should be empty")
+	}
+}

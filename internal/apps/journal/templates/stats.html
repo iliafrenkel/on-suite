@@ -13,10 +13,12 @@
 		</div>
 		<section>
 			<h2 class="journal-sh"><span class="journal-hm-long">The last 12 months</span><span class="journal-hm-short">The last 26 weeks</span></h2>
+			<div class="journal-hm">
 			<div class="journal-heatmap" role="img" aria-label="{{.HeatLabel}}">
 				{{range .Columns}}{{range .}}<i class="{{if .Level}}l{{.Level}}{{end}}{{if .Future}} future{{end}}{{if .Old}} old{{end}}" aria-hidden="true"{{if not .Future}} title="{{.Title}}"{{end}}></i>{{end}}{{end}}
 			</div>
 			<div class="journal-hml"><span class="journal-hm-long">{{.FirstLong}}</span><span class="journal-hm-short">{{.FirstShort}}</span><span>{{.Last}}</span></div>
+			</div>
 		</section>
 		<section id="journal-mood-30" aria-labelledby="journal-mood-30-h">
 			<h2 class="journal-sh" id="journal-mood-30-h">Mood · last 30 days</h2>
