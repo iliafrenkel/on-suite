@@ -312,6 +312,7 @@ func TestImportRejects(t *testing.T) {
 		{"broken json", with("journal.json", []byte("{")), notArchive, 0},
 		{"newer version", edited(func(p *journal.ExportPayload) { p.Version = 2 }), "This archive was made by a newer version of ON Journal.", 0},
 		{"empty body", edited(func(p *journal.ExportPayload) { p.Entries[1].Body = "  " }), "Entry 2 in the archive isn't valid: Write something first.", 0},
+		{"zero entry_at", edited(func(p *journal.ExportPayload) { p.Entries[1].EntryAt = time.Time{} }), "Entry 2 in the archive isn't valid: Pick a valid date.", 0},
 		{"bad mood", edited(func(p *journal.ExportPayload) { p.Entries[0].Mood = "meh" }), "Entry 1 in the archive isn't valid: Pick one of the moods.", 0},
 		{"first bad field wins", edited(func(p *journal.ExportPayload) { p.Entries[2].Body = ""; p.Entries[2].Mood = "meh" }), "Entry 3 in the archive isn't valid: Write something first.", 0},
 		{"template without a name", edited(func(p *journal.ExportPayload) { p.Templates[0].Name = "" }), "Template 1 in the archive isn't valid: Give the template a name.", 0},

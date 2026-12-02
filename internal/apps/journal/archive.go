@@ -67,6 +67,12 @@ func (st *Store) WriteArchive(ctx context.Context, w io.Writer, userID int64) er
 	if err != nil {
 		return err
 	}
+	return st.WriteArchivePayload(ctx, w, userID, payload)
+}
+
+// WriteArchivePayload is WriteArchive for a payload already read with Export,
+// so a caller can fail before it has written anything.
+func (st *Store) WriteArchivePayload(ctx context.Context, w io.Writer, userID int64, payload ExportPayload) error {
 	zw := zip.NewWriter(w)
 	put := func(name string, write func(io.Writer) error) error {
 		f, err := zw.Create(name)
@@ -75,7 +81,7 @@ func (st *Store) WriteArchive(ctx context.Context, w io.Writer, userID int64) er
 		}
 		return write(f)
 	}
-	err = put("journal.json", func(f io.Writer) error {
+	err := put("journal.json", func(f io.Writer) error {
 		enc := json.NewEncoder(f)
 		enc.SetIndent("", "  ")
 		return enc.Encode(payload)
@@ -96,10 +102,12 @@ func (st *Store) WriteArchive(ctx context.Context, w io.Writer, userID int64) er
 			if err != nil {
 				return err
 			}
-			if err := put(p.File, func(f io.Writer) error {
-				_, err := f.Write(data)
-				return err
-			}); err != nil {
+			// A JPEG barely deflates, so it is stored as it is.
+			f, err := zw.CreateHeader(&zip.FileHeader{Name: p.File, Method: zip.Store})
+			if err != nil {
+				return fmt.Errorf("journal: archive %s: %w", p.File, err)
+			}
+			if _, err := f.Write(data); err != nil {
 				return err
 			}
 		}

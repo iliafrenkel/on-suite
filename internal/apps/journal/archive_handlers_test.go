@@ -4,16 +4,19 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
 	"github.com/iliafrenkel/on-suite/internal/apps/journal"
 	"github.com/iliafrenkel/on-suite/internal/apptest"
 	"github.com/iliafrenkel/on-suite/internal/htmlassert"
+	"github.com/iliafrenkel/on-suite/internal/platform/db"
 	"github.com/iliafrenkel/on-suite/internal/platform/web"
 )
 
@@ -93,6 +96,19 @@ func TestWriteArchive(t *testing.T) {
 	}
 	if len(files) != 3 {
 		t.Errorf("files = %v, want journal.json, one entry, one photo", keys(files))
+	}
+	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range zr.File {
+		isPhoto := f.Name == "photos/"+itoa(pid)+".jpg"
+		if isPhoto && f.Method != zip.Store {
+			t.Errorf("%s method = %d, want Store", f.Name, f.Method)
+		}
+		if !isPhoto && f.Method != zip.Deflate {
+			t.Errorf("%s method = %d, want Deflate", f.Name, f.Method)
+		}
 	}
 }
 
@@ -220,4 +236,64 @@ func TestArchiveImportUpload(t *testing.T) {
 		"Imported 0 entries and 0 templates. Skipped 3 already in your journal.")
 	page(uploadArchive(t, s, s.Bob, nil, true), http.StatusUnprocessableEntity, ".journal-field-error", "Choose a Journal archive to import.")
 	page(uploadArchive(t, s, s.Bob, []byte("just some text"), true), http.StatusUnprocessableEntity, ".journal-field-error", "That file isn't a Journal archive.")
+}
+
+// A failed export must not leave the browser with an empty download.
+func TestArchiveExportFailureIsAnErrorPage(t *testing.T) {
+	handle, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = handle.Close() })
+	s := apptest.NewServer(t, journal.New(), journal.NewStore, apptest.WithDatabase(handle))
+	dropEntries(t, handle)
+
+	rec := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/archive/export", nil))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", rec.Code)
+	}
+	if got := rec.Header().Get("Content-Disposition"); got != "" {
+		t.Errorf("Content-Disposition = %q, want none", got)
+	}
+	if got := rec.Header().Get("Content-Type"); got == "application/zip" {
+		t.Errorf("Content-Type = %q", got)
+	}
+}
+
+func dropEntries(t *testing.T, handle *sql.DB) {
+	t.Helper()
+	if _, err := handle.Exec(`DROP TABLE journal_entries`); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A browser sends an empty-filename part when no file was chosen.
+func TestArchiveImportNoFileChosen(t *testing.T) {
+	s := newServer(t)
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	if err := mw.WriteField(web.CSRFFormField, s.CSRFToken(t, s.Bob)); err != nil {
+		t.Fatal(err)
+	}
+	part, err := mw.CreatePart(map[string][]string{
+		"Content-Disposition": {`form-data; name="archive"; filename=""`},
+		"Content-Type":        {"application/octet-stream"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = part
+	if err := mw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/journal/archive/import", &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	rec := s.Do(t, s.Bob, req)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", rec.Code)
+	}
+	doc := htmlassert.Parse(t, rec.Body.String())
+	if got := htmlassert.Text(doc.MustHave(".journal-field-error")); got != "Choose a Journal archive to import." {
+		t.Errorf("error = %q", got)
+	}
 }

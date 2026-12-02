@@ -70,10 +70,6 @@ func (a *App) archiveImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = file.Close() }()
-	if header.Size == 0 && header.Filename == "" {
-		refuse(importNoFile)
-		return
-	}
 
 	in, err := ReadArchive(file, header.Size)
 	var ie *ImportError
@@ -117,11 +113,22 @@ func (a *App) archiveExport(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// Read everything first, so a failure is an error page, not an empty ZIP.
+	payload, err := a.store.Export(r.Context(), userID)
+	if err != nil {
+		a.deps.Errors.Internal(w, r, err)
+		return
+	}
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", `attachment; filename="journal-export.zip"`)
 	w.Header().Set("Cache-Control", "no-store")
-	if err := a.store.WriteArchive(r.Context(), w, userID); err != nil {
-		// The status line is already sent; all that's left is to say so.
+	if err := a.store.WriteArchivePayload(r.Context(), w, userID, payload); err != nil {
+		// The status line is already sent; all that's left is to say so. A
+		// reader who went away is not worth an error.
+		if r.Context().Err() != nil {
+			a.log().Warn("journal: archive export interrupted", "err", err)
+			return
+		}
 		a.log().Error("journal: archive export failed", "err", err)
 	}
 }

@@ -80,6 +80,9 @@ func firstFieldMessage(err error, order []string) string {
 // returning the user-facing reason when it fails. entry_at is kept to the
 // second; the day and word count are worked out again here.
 func validateEntry(e ExportEntry) (EntryFields, string) {
+	if e.EntryAt.IsZero() {
+		return EntryFields{}, "Pick a valid date."
+	}
 	local := e.EntryAt.In(time.Local)
 	in := EntryInput{
 		Title: e.Title, Body: e.Body, Mood: e.Mood,
