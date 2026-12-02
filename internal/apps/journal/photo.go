@@ -99,19 +99,15 @@ func ProcessPhoto(data []byte, loc *time.Location) (ProcessedPhoto, error) {
 		return ProcessedPhoto{}, photoErr("That photo couldn't be made small enough.")
 	}
 
-	thumbImg := full
-	if longEdge(full) > thumbEdge {
-		thumbImg = scaleOnto(full, thumbEdge)
-	}
-	var tb bytes.Buffer
-	if err := jpeg.Encode(&tb, thumbImg, &jpeg.Options{Quality: 80}); err != nil {
+	thumb, err := makeThumb(full)
+	if err != nil {
 		return ProcessedPhoto{}, photoErr("That photo couldn't be read.")
 	}
 
 	sum := sha256.Sum256(out)
 	b := full.Bounds()
 	return ProcessedPhoto{
-		JPEG: out, Thumb: tb.Bytes(),
+		JPEG: out, Thumb: thumb,
 		Width: b.Dx(), Height: b.Dy(),
 		SHA256: hex.EncodeToString(sum[:]),
 		Exif:   ex,
@@ -138,20 +134,29 @@ func RebuildThumb(jpegData []byte) (ProcessedPhoto, error) {
 	if err != nil {
 		return ProcessedPhoto{}, photoErr(badArchivePhoto)
 	}
-	thumbImg := img
-	if longEdge(img) > thumbEdge {
-		thumbImg = scaleOnto(img, thumbEdge)
-	}
-	var tb bytes.Buffer
-	if err := jpeg.Encode(&tb, thumbImg, &jpeg.Options{Quality: 80}); err != nil {
+	thumb, err := makeThumb(img)
+	if err != nil {
 		return ProcessedPhoto{}, photoErr(badArchivePhoto)
 	}
 	sum := sha256.Sum256(jpegData)
 	return ProcessedPhoto{
-		JPEG: jpegData, Thumb: tb.Bytes(),
+		JPEG: jpegData, Thumb: thumb,
 		Width: cfg.Width, Height: cfg.Height,
 		SHA256: hex.EncodeToString(sum[:]),
 	}, nil
+}
+
+// makeThumb is img's thumbnail: at most thumbEdge on the long edge, as a
+// quality-80 JPEG.
+func makeThumb(img image.Image) ([]byte, error) {
+	if longEdge(img) > thumbEdge {
+		img = scaleOnto(img, thumbEdge)
+	}
+	var tb bytes.Buffer
+	if err := jpeg.Encode(&tb, img, &jpeg.Options{Quality: 80}); err != nil {
+		return nil, err
+	}
+	return tb.Bytes(), nil
 }
 
 func longEdge(img image.Image) int {

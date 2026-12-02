@@ -300,26 +300,37 @@ func TestImportRejects(t *testing.T) {
 		badPhoto   = "A photo in the archive is missing or isn't valid."
 	)
 	cases := []struct {
-		name string
-		data []byte
-		want string
+		name  string
+		data  []byte
+		want  string
+		limit int64 // total photo budget, when not 0
 	}{
-		{"not a zip", []byte("hello, not a zip"), notArchive},
-		{"no journal.json", with("journal.json", nil), notArchive},
-		{"broken json", with("journal.json", []byte("{")), notArchive},
-		{"newer version", edited(func(p *journal.ExportPayload) { p.Version = 2 }), "This archive was made by a newer version of ON Journal."},
-		{"empty body", edited(func(p *journal.ExportPayload) { p.Entries[1].Body = "  " }), "Entry 2 in the archive isn't valid: Write something first."},
-		{"bad mood", edited(func(p *journal.ExportPayload) { p.Entries[0].Mood = "meh" }), "Entry 1 in the archive isn't valid: Pick one of the moods."},
-		{"first bad field wins", edited(func(p *journal.ExportPayload) { p.Entries[2].Body = ""; p.Entries[2].Mood = "meh" }), "Entry 3 in the archive isn't valid: Write something first."},
-		{"template without a name", edited(func(p *journal.ExportPayload) { p.Templates[0].Name = "" }), "Template 1 in the archive isn't valid: Give the template a name."},
-		{"photo missing", with(photo, nil), badPhoto},
-		{"photo outside photos/", edited(func(p *journal.ExportPayload) { p.Entries[0].Photos[0].File = "journal.json" }), badPhoto},
-		{"png photo", with(photo, pngBuf.Bytes()), badPhoto},
-		{"3 MB photo", with(photo, append(quadrantJPEG(t, 8, 8), make([]byte, 3<<20)...)), badPhoto},
+		// The budget fits the first photo but not the second.
+		{name: "photos over the total budget", data: with("unused", nil), want: badPhoto, limit: int64(len(base[photo]))},
+		{"not a zip", []byte("hello, not a zip"), notArchive, 0},
+		{"no journal.json", with("journal.json", nil), notArchive, 0},
+		{"broken json", with("journal.json", []byte("{")), notArchive, 0},
+		{"newer version", edited(func(p *journal.ExportPayload) { p.Version = 2 }), "This archive was made by a newer version of ON Journal.", 0},
+		{"empty body", edited(func(p *journal.ExportPayload) { p.Entries[1].Body = "  " }), "Entry 2 in the archive isn't valid: Write something first.", 0},
+		{"bad mood", edited(func(p *journal.ExportPayload) { p.Entries[0].Mood = "meh" }), "Entry 1 in the archive isn't valid: Pick one of the moods.", 0},
+		{"first bad field wins", edited(func(p *journal.ExportPayload) { p.Entries[2].Body = ""; p.Entries[2].Mood = "meh" }), "Entry 3 in the archive isn't valid: Write something first.", 0},
+		{"template without a name", edited(func(p *journal.ExportPayload) { p.Templates[0].Name = "" }), "Template 1 in the archive isn't valid: Give the template a name.", 0},
+		{"photo missing", with(photo, nil), badPhoto, 0},
+		{"photo outside photos/", edited(func(p *journal.ExportPayload) { p.Entries[0].Photos[0].File = "journal.json" }), badPhoto, 0},
+		{"png photo", with(photo, pngBuf.Bytes()), badPhoto, 0},
+		{"3 MB photo", with(photo, append(quadrantJPEG(t, 8, 8), make([]byte, 3<<20)...)), badPhoto, 0},
+		{"photo listed twice", edited(func(p *journal.ExportPayload) {
+			p.Entries[0].Photos[1].File = p.Entries[0].Photos[0].File
+		}), badPhoto, 0},
 	}
 	rows := rowCounts(t, handle)
 	for _, c := range cases {
+		restore := func() {}
+		if c.limit != 0 {
+			restore = journal.SetArchivePhotoLimit(c.limit)
+		}
 		_, err := importInto(st, bob, c.data)
+		restore()
 		var ie *journal.ImportError
 		if !errors.As(err, &ie) {
 			t.Errorf("%s: err = %v, want *ImportError", c.name, err)

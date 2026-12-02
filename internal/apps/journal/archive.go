@@ -113,6 +113,14 @@ func (st *Store) WriteArchive(ctx context.Context, w io.Writer, userID int64) er
 // maxArchiveJSON bounds journal.json as read back from an archive.
 const maxArchiveJSON = 50 << 20
 
+// archiveBodyLimit is the largest archive upload the import route reads.
+const archiveBodyLimit = 200 << 20
+
+// maxArchivePhotoBytes bounds the photo bytes one import reads, all photos
+// together, so a small, well-compressed archive can't expand past what an
+// upload could carry. A variable only so tests can lower it.
+var maxArchivePhotoBytes int64 = archiveBodyLimit
+
 // ReadArchive opens an archive ZIP and checks all of it — journal.json, every
 // entry and template as their forms would, and every listed photo — before
 // anything is written. Only journal.json and photos/ are read. A problem is
@@ -149,6 +157,10 @@ func ReadArchive(r io.ReaderAt, size int64) (ArchiveImport, error) {
 		Entries:   make([]importEntry, 0, len(payload.Entries)),
 		Templates: make([]TemplateFields, 0, len(payload.Templates)),
 	}
+	// Each photo file may be listed once, and all of them together are read
+	// only up to maxArchivePhotoBytes.
+	usedPhotos := map[string]bool{}
+	photoBudget := maxArchivePhotoBytes
 	for i, e := range payload.Entries {
 		f, msg := validateEntry(e)
 		if msg != "" {
@@ -157,13 +169,15 @@ func ReadArchive(r io.ReaderAt, size int64) (ArchiveImport, error) {
 		ie := importEntry{Fields: f}
 		for _, p := range e.Photos {
 			pf := files[p.File]
-			if pf == nil || !strings.HasPrefix(p.File, "photos/") {
+			if pf == nil || !strings.HasPrefix(p.File, "photos/") || usedPhotos[p.File] {
 				return ArchiveImport{}, importErr(badArchivePhoto)
 			}
-			data, err := readZipFile(pf, maxStoredBytes)
+			usedPhotos[p.File] = true
+			data, err := readZipFile(pf, min(maxStoredBytes, photoBudget))
 			if err != nil {
 				return ArchiveImport{}, importErr(badArchivePhoto)
 			}
+			photoBudget -= int64(len(data))
 			pp, err := RebuildThumb(data)
 			if err != nil {
 				return ArchiveImport{}, importErr(badArchivePhoto)

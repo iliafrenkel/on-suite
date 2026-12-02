@@ -8,9 +8,6 @@ import (
 	"github.com/iliafrenkel/on-suite/internal/platform/render"
 )
 
-// archiveBodyLimit is the largest archive upload the import route reads.
-const archiveBodyLimit = 200 << 20
-
 const (
 	importNoFile = "Choose a Journal archive to import."
 	importTooBig = "Archives can be up to 200 MB."
