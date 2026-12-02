@@ -66,13 +66,23 @@ func (a *App) timeline(r *http.Request, userID int64, f ListFilter, prevDate str
 	if !validMood(mood) {
 		mood = ""
 	}
-	v := indexView{Q: f.Q, Tag: f.Tag, Tags: tags, Mood: mood, MoodLabel: MoodLabel(mood), Filtered: f.Q != "" || f.Tag != "" || mood != "",
-		Months: groupTimeline(entries, prevDate, a.today())}
+	date := ""
+	day, derr := time.ParseInLocation("2006-01-02", f.Date, time.Local)
+	if derr == nil {
+		date = f.Date
+	}
+	v := indexView{Q: f.Q, Tag: f.Tag, Tags: tags, Mood: mood, MoodLabel: MoodLabel(mood), Date: date,
+		Filtered: f.Q != "" || f.Tag != "" || mood != "" || date != "",
+		Months:   groupTimeline(entries, prevDate, a.today())}
 	if mood != "" {
-		v.MoodClearURL = timelineURL(f.Q, f.Tag)
+		v.MoodClearURL = timelineURL(f.Q, f.Tag, "", date)
+	}
+	if date != "" {
+		v.DateLabel = day.Format("2 Jan 2006")
+		v.DateClearURL = timelineURL(f.Q, f.Tag, mood, "")
 	}
 	if more {
-		v.OlderURL = olderURL(f.Q, f.Tag, mood, entries[len(entries)-1])
+		v.OlderURL = olderURL(f.Q, f.Tag, mood, date, entries[len(entries)-1])
 	}
 	return v, nil
 }
@@ -93,7 +103,7 @@ func (a *App) index(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	qs := r.URL.Query()
-	f := ListFilter{Q: strings.TrimSpace(qs.Get("q")), Tag: strings.TrimSpace(qs.Get("tag")), Mood: qs.Get("mood")}
+	f := ListFilter{Q: strings.TrimSpace(qs.Get("q")), Tag: strings.TrimSpace(qs.Get("tag")), Mood: qs.Get("mood"), Date: qs.Get("date")}
 	f.Before, _ = strconv.ParseInt(qs.Get("before"), 10, 64)
 	prev := ""
 	if f.Before > 0 {
@@ -103,6 +113,16 @@ func (a *App) index(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		a.fail(w, r, err)
 		return
+	}
+	if !v.Filtered && f.Before == 0 {
+		e, found, err := a.store.OnThisDay(r.Context(), userID, a.today())
+		if err != nil {
+			a.fail(w, r, err)
+			return
+		}
+		if found {
+			v.OnThisDay = newOTD(e, a.today())
+		}
 	}
 	if id, err := strconv.ParseInt(qs.Get("trashed"), 10, 64); err == nil && id > 0 {
 		if _, err := a.store.TrashedEntry(r.Context(), userID, id); err == nil {

@@ -99,8 +99,13 @@ type indexView struct {
 	// Mood is the mood filter, "" for none; MoodLabel is its label and
 	// MoodClearURL the timeline without it.
 	Mood, MoodLabel, MoodClearURL string
-	Tags                          []string // the tags of live entries, for the filter
-	Months                        []MonthGroup
+	// Date is the day filter (YYYY-MM-DD, "" for none), DateLabel its text
+	// and DateClearURL the timeline without it.
+	Date, DateLabel, DateClearURL string
+	// OnThisDay is the strip above the quick capture, nil for none.
+	OnThisDay *otdView
+	Tags      []string // the tags of live entries, for the filter
+	Months    []MonthGroup
 	// OlderURL is the next page's address, "" on the last page.
 	OlderURL string
 	Filtered bool
@@ -112,15 +117,41 @@ type indexView struct {
 	OOB bool
 }
 
-// timelineURL is the timeline's address with the search and tag filters,
-// the mood filter left off.
-func timelineURL(q, tag string) string {
+// otdView is the On This Day strip: an earlier year's entry.
+type otdView struct {
+	ID           int64
+	Kicker, Text string
+	Today        string // the local day, for the dismissal
+}
+
+// newOTD builds the strip for e.
+func newOTD(e Entry, today string) *otdView {
+	text := e.Title
+	if text == "" {
+		text = markdown.Excerpt(e.Body, 160)
+	}
+	kicker := "On this day"
+	if d, err := time.ParseInLocation("2006-01-02", e.Date, time.Local); err == nil {
+		kicker += " · " + d.Format("2 Jan 2006")
+	}
+	return &otdView{ID: e.ID, Kicker: kicker, Text: text, Today: today}
+}
+
+// timelineURL is the timeline's address with the given filters; pass "" to
+// leave one off.
+func timelineURL(q, tag, mood, date string) string {
 	v := url.Values{}
 	if q != "" {
 		v.Set("q", q)
 	}
 	if tag != "" {
 		v.Set("tag", tag)
+	}
+	if mood != "" {
+		v.Set("mood", mood)
+	}
+	if date != "" {
+		v.Set("date", date)
 	}
 	if len(v) == 0 {
 		return "/journal/"
@@ -129,7 +160,7 @@ func timelineURL(q, tag string) string {
 }
 
 // olderURL is the address of the page after the one ending at last.
-func olderURL(q, tag, mood string, last Entry) string {
+func olderURL(q, tag, mood, date string, last Entry) string {
 	v := url.Values{"before": {itoa(last.ID)}, "day": {last.Date}}
 	if q != "" {
 		v.Set("q", q)
@@ -139,6 +170,9 @@ func olderURL(q, tag, mood string, last Entry) string {
 	}
 	if mood != "" {
 		v.Set("mood", mood)
+	}
+	if date != "" {
+		v.Set("date", date)
 	}
 	return "/journal/?" + v.Encode()
 }

@@ -404,6 +404,24 @@
 		});
 	}
 
+	// ---- On This Day ----------------------------------------------------------
+	// The strip's dismiss button needs script, so it starts hidden. Dismissing
+	// lasts for the browser session and only for the day it was dismissed on.
+	var OTD_KEY = "journal:otd-hidden";
+
+	function onThisDay() {
+		var strip = $("#journal-otd");
+		var btn = strip && $("button", strip);
+		if (!btn) return;
+		var day = strip.getAttribute("data-otd-day");
+		if (store(function () { return sessionStorage.getItem(OTD_KEY); }) === day) { strip.hidden = true; return; }
+		btn.hidden = false;
+		btn.addEventListener("click", function () {
+			store(function () { sessionStorage.setItem(OTD_KEY, day); });
+			strip.hidden = true;
+		});
+	}
+
 	// templatePicker fills the body (and tags) from the chosen template. It asks
 	// first when the body already has text, and puts the picker back on Cancel.
 	function templatePicker() {
@@ -814,6 +832,7 @@
 		drafts();
 		moodChips();
 		promptLine();
+		onThisDay();
 		templatePicker();
 		savedDraft();
 		metaLine();

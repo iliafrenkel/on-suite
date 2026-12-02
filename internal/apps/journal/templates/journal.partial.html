@@ -82,6 +82,8 @@
 	</select>
 	{{if .Mood}}<input type="hidden" name="mood" value="{{.Mood}}">
 	<span class="journal-mood-filter">Mood: {{.MoodLabel}} <a href="{{.MoodClearURL}}" aria-label="Clear mood filter" title="Clear mood filter">{{ticon "close"}}</a></span>{{end}}
+	{{if .Date}}<input type="hidden" name="date" value="{{.Date}}">
+	<span class="journal-date-filter">Day: {{.DateLabel}} <a href="{{.DateClearURL}}" aria-label="Clear day filter" title="Clear day filter">{{ticon "close"}}</a></span>{{end}}
 	<noscript><button type="submit">Search</button></noscript>
 </form>
 {{end}}

@@ -13,6 +13,15 @@
 		</form>
 	</div>
 	{{end}}
+	{{with .OnThisDay}}
+	<aside class="journal-otd" id="journal-otd" data-otd-day="{{.Today}}">
+		<div class="journal-otd-body">
+			<div class="journal-otd-kicker">{{.Kicker}}</div>
+			<a class="journal-otd-text" href="/journal/e/{{.ID}}" dir="auto">{{.Text}}</a>
+		</div>
+		<button type="button" class="journal-icon-btn" aria-label="Hide On This Day" title="Hide On This Day" hidden>{{ticon "close"}}</button>
+	</aside>
+	{{end}}
 	{{template "journal-quick" .}}
 	{{template "journal-stream" .}}
 	{{end}}
