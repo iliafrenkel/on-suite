@@ -1,0 +1,39 @@
+{{define "content"}}
+<div class="journal-page stack {{appColor "journal"}}">
+	{{template "journal-head" (dict "Tab" "stats" "Plain" true)}}
+	{{with .Data}}
+	<div class="journal-stats stack">
+		<h1 class="journal-cal-title">Stats</h1>
+		<div class="journal-stat-cards">
+			<div class="journal-stat"><div class="n w">{{.Streak}}</div><div class="l">Day streak</div></div>
+			<div class="journal-stat"><div class="n">{{.Longest}}</div><div class="l">Longest streak</div></div>
+			<div class="journal-stat"><div class="n">{{.MonthDays}}</div><div class="l">Days written in {{.MonthName}}</div></div>
+			<div class="journal-stat"><div class="n">{{.Entries}}</div><div class="l">Entries</div></div>
+			<div class="journal-stat"><div class="n">{{.Words}}</div><div class="l">Words</div></div>
+		</div>
+		<section>
+			<h2 class="journal-sh"><span class="journal-hm-long">The last 12 months</span><span class="journal-hm-short">The last 26 weeks</span></h2>
+			<div class="journal-heatmap" role="img" aria-label="{{.HeatLabel}}">
+				{{range .Columns}}{{range .}}<i class="{{if .Level}}l{{.Level}}{{end}}{{if .Future}} future{{end}}{{if .Old}} old{{end}}" aria-hidden="true"{{if not .Future}} title="{{.Title}}"{{end}}></i>{{end}}{{end}}
+			</div>
+			<div class="journal-hml"><span class="journal-hm-long">{{.FirstLong}}</span><span class="journal-hm-short">{{.FirstShort}}</span><span>{{.Last}}</span></div>
+		</section>
+		<section id="journal-mood-30" aria-labelledby="journal-mood-30-h">
+			<h2 class="journal-sh" id="journal-mood-30-h">Mood · last 30 days</h2>
+			{{template "journal-mood-bars" (dict "Shares" .Mood30 "Has" .Has30)}}
+		</section>
+		<section id="journal-mood-all" aria-labelledby="journal-mood-all-h">
+			<h2 class="journal-sh" id="journal-mood-all-h">Mood · all time</h2>
+			{{template "journal-mood-bars" (dict "Shares" .MoodAll "Has" .HasAll)}}
+		</section>
+		<p class="journal-enc">{{.Encourage}}</p>
+	</div>
+	{{end}}
+</div>
+{{end}}
+
+{{define "journal-mood-bars"}}
+{{if .Has}}{{range .Shares}}
+<div class="journal-mb"><span>{{.Label}}</span><svg class="journal-mb-bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="{{.Percent}}" height="8"/></svg><span class="v">{{.Count}}</span></div>
+{{end}}{{else}}<p class="journal-empty">No moods yet. Pick one when you write and it shows up here.</p>{{end}}
+{{end}}

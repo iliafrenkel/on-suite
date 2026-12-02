@@ -122,3 +122,113 @@ func (a *App) calendar(w http.ResponseWriter, r *http.Request) {
 		a.deps.Errors.Internal(w, r, err)
 	}
 }
+
+// StatsView is the stats page's data.
+type StatsView struct {
+	Streak, Longest, MonthDays, Entries, Words string
+	MonthName                                  string
+	Columns                                    [][]HeatCell
+	HeatLabel                                  string // aria-label
+	FirstLong, FirstShort, Last                string // month labels
+	Mood30, MoodAll                            []MoodShare
+	Has30, HasAll                              bool
+	Encourage                                  string
+}
+
+// heatTitle is a cell's hover text, "Tue 1 Dec 2026 · 120 words".
+func heatTitle(c HeatCell) string {
+	t, _ := parseDay(c.Date)
+	w := strconv.Itoa(c.Words) + " words"
+	if c.Words == 1 {
+		w = "1 word"
+	}
+	return t.Format("Mon 2 Jan 2006") + " · " + w
+}
+
+// Title is the cell's hover text, for the template.
+func (c HeatCell) Title() string { return heatTitle(c) }
+
+func hasMoods(m []MoodShare) bool {
+	for _, s := range m {
+		if s.Count > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// stats is the streaks, totals, heatmap and mood page (J4).
+func (a *App) stats(w http.ResponseWriter, r *http.Request) {
+	userID, ok := a.userID(w, r)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	today := a.today()
+	now, _ := parseDay(today)
+	dw, err := a.store.DailyWords(ctx, userID)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	totals, err := a.store.EntryTotals(ctx, userID)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	from30 := addDays(now, -29).Format(dayLayout)
+	m30, err := a.store.MoodCounts(ctx, userID, from30, today)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	mAll, err := a.store.MoodCounts(ctx, userID, "", today)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+
+	var days []string
+	words := make(map[string]int, len(dw))
+	for _, d := range dw {
+		if d.Date > today {
+			continue
+		}
+		days = append(days, d.Date)
+		words[d.Date] = d.Words
+	}
+	cols := Heatmap(words, today, 52)
+	first, _ := parseDay(cols[0][0].Date)
+	first26, _ := parseDay(cols[26][0].Date)
+	monthStart := now.Format(monthLayout) + "-01"
+	written := DaysWritten(days, monthStart, today)
+
+	v := StatsView{
+		Streak:     groupDigits(CurrentStreak(days, today)),
+		Longest:    groupDigits(LongestStreak(days)),
+		MonthDays:  groupDigits(written),
+		MonthName:  now.Format("January"),
+		Entries:    groupDigits(totals.Entries),
+		Words:      groupDigits(totals.Words),
+		Columns:    cols,
+		HeatLabel:  "Writing activity, last 12 months: " + strconv.Itoa(DaysWritten(days, cols[0][0].Date, today)) + " days written",
+		FirstLong:  strings.ToUpper(first.Format("Jan 2006")),
+		FirstShort: strings.ToUpper(first26.Format("Jan 2006")),
+		Last:       strings.ToUpper(now.Format("Jan 2006")),
+		Mood30:     MoodShares(m30),
+		MoodAll:    MoodShares(mAll),
+	}
+	v.Has30, v.HasAll = hasMoods(v.Mood30), hasMoods(v.MoodAll)
+	n30 := DaysWritten(days, from30, today)
+	switch {
+	case n30 == 0:
+		v.Encourage = "Nothing in the last 30 days — today is a good day to start."
+	default:
+		v.Encourage = "You wrote on " + strconv.Itoa(n30) + " of the last 30 days."
+	}
+	page := a.deps.Page(r, "Stats")
+	page.Data = v
+	if err := a.deps.Render.Page(w, http.StatusOK, "journal/stats", page); err != nil {
+		a.deps.Errors.Internal(w, r, err)
+	}
+}

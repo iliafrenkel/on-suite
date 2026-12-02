@@ -72,6 +72,7 @@ func (a *App) Mount(r *app.Router, deps app.Deps) {
 	r.HandleFunc("POST /preview", a.preview)
 	r.HandleFunc("GET /prompt", a.prompt)
 	r.HandleFunc("GET /calendar", a.calendar)
+	r.HandleFunc("GET /stats", a.stats)
 	r.HandleFunc("GET /templates", a.templatesPage)
 	r.HandleFunc("GET /templates/new", a.templateNew)
 	r.HandleFunc("POST /templates/new", a.templateCreate)

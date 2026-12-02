@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/iliafrenkel/on-suite/internal/apps/journal"
 	"github.com/iliafrenkel/on-suite/internal/htmlassert"
 	"golang.org/x/net/html"
 )
@@ -58,7 +59,7 @@ func TestCalendarDefaultsToThisMonth(t *testing.T) {
 		h, _ := htmlassert.Attr(n, "href")
 		hrefs = append(hrefs, h)
 	}
-	if len(hrefs) < 3 || hrefs[0] != "/journal/" || hrefs[1] != "/journal/calendar" || hrefs[2] != "/journal/templates" {
+	if len(hrefs) < 4 || hrefs[0] != "/journal/" || hrefs[1] != "/journal/calendar" || hrefs[3] != "/journal/templates" {
 		t.Errorf("sub-nav = %v, want Journal, Calendar, Templates", hrefs)
 	}
 	if !strings.Contains(doc.Text(), "Calendar") {
@@ -169,5 +170,164 @@ func TestCalendarRequiresSignIn(t *testing.T) {
 	rec := s.Do(t, nil, httptest.NewRequest("GET", "/journal/calendar", nil))
 	if rec.Code != http.StatusSeeOther {
 		t.Errorf("anonymous = %d, want 303", rec.Code)
+	}
+}
+
+// statCards maps each Stats card label to its value.
+func statCards(t *testing.T, doc *htmlassert.Doc) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	ls, ns := doc.QueryAll(".journal-stat-cards .l"), doc.QueryAll(".journal-stat-cards .n")
+	if len(ls) == len(ns) {
+		for i := range ls {
+			out[htmlassert.Text(ls[i])] = htmlassert.Text(ns[i])
+		}
+	}
+	if len(out) != 5 {
+		t.Fatalf("stat cards = %v, want 5", out)
+	}
+	return out
+}
+
+func TestStatsCards(t *testing.T) {
+	s := calendarServer(t)
+	alice, bob := s.Alice.User.ID, s.Bob.User.ID
+	for _, d := range []int{28, 29, 30} {
+		write(t, s, alice, localAt(2026, 11, d, 9, 0), "", "x")
+	}
+	write(t, s, alice, localAt(2026, 12, 1, 9, 0), "", "x")
+	for _, d := range []int{10, 11, 12} {
+		write(t, s, alice, localAt(2026, 10, d, 9, 0), "", "x")
+	}
+	long := strings.Repeat("word ", 52400) // a long entry; its stored count is what the card sums
+	if _, err := s.Store.Create(t.Context(), alice, journal.EntryFields{
+		Body: long, At: localAt(2026, 9, 1, 9, 0).UTC(), Date: "2026-09-01", Words: 52407 - 7,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	gone := write(t, s, alice, localAt(2026, 12, 2, 8, 0), "", "gone")
+	if err := s.Store.Trash(t.Context(), alice, gone.ID); err != nil {
+		t.Fatal(err)
+	}
+	write(t, s, bob, localAt(2026, 12, 2, 8, 0), "", "bob")
+	write(t, s, bob, localAt(2026, 12, 1, 8, 0), "", "bob")
+
+	doc := s.Get(t, s.Alice, "/journal/stats")
+	got := statCards(t, doc)
+	want := map[string]string{
+		"Day streak": "4", "Longest streak": "4", "Days written in December": "1",
+		"Entries": "8", "Words": "52,407",
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("card %q = %q, want %q", k, got[k], v)
+		}
+	}
+	if h := htmlassert.Text(doc.MustHave("h1")); h != "Stats" {
+		t.Errorf("h1 = %q", h)
+	}
+}
+
+func TestStatsEmpty(t *testing.T) {
+	s := calendarServer(t)
+	doc := s.Get(t, s.Alice, "/journal/stats")
+	for k, v := range statCards(t, doc) {
+		if v != "0" {
+			t.Errorf("card %q = %q, want 0", k, v)
+		}
+	}
+	txt := doc.Text()
+	if !strings.Contains(txt, "Nothing in the last 30 days — today is a good day to start.") {
+		t.Error("no empty encouragement")
+	}
+	if n := strings.Count(txt, "No moods yet. Pick one when you write and it shows up here."); n != 2 {
+		t.Errorf("no-moods lines = %d, want 2", n)
+	}
+}
+
+func TestStatsHeatmap(t *testing.T) {
+	s := calendarServer(t)
+	alice := s.Alice.User.ID
+	writeFields(t, s, alice, localAt(2026, 12, 1, 9, 0), "", 120)
+	writeFields(t, s, alice, localAt(2026, 11, 30, 9, 0), "", 5)
+	doc := s.Get(t, s.Alice, "/journal/stats")
+	hm := doc.MustHave(".journal-heatmap")
+	if v, _ := htmlassert.Attr(hm, "role"); v != "img" {
+		t.Errorf("role = %q", v)
+	}
+	if v, _ := htmlassert.Attr(hm, "aria-label"); v != "Writing activity, last 12 months: 2 days written" {
+		t.Errorf("aria-label = %q", v)
+	}
+	cells := doc.QueryAll(".journal-heatmap i")
+	if len(cells) != 364 {
+		t.Fatalf("cells = %d, want 364", len(cells))
+	}
+	var found bool
+	for _, c := range cells {
+		title, _ := htmlassert.Attr(c, "title")
+		if title == "Tue 1 Dec 2026 · 120 words" {
+			found = true
+			if !hasClass(c, "l2") {
+				t.Errorf("12-01 class = %v", c.Attr)
+			}
+		}
+	}
+	if !found {
+		t.Error("no cell for 1 Dec")
+	}
+	// The last column is 30 Nov-6 Dec: Thu 3 Dec onward is future and untitled.
+	last := cells[len(cells)-1]
+	if title, _ := htmlassert.Attr(last, "title"); title != "" || !hasClass(last, "future") {
+		t.Errorf("6 Dec cell = %v, want .future without a title", last.Attr)
+	}
+	if n := len(doc.QueryAll(".journal-heatmap i.future")); n != 4 {
+		t.Errorf("future cells = %d, want 4 (Wed-Sun)", n)
+	}
+}
+
+func TestStatsMoods(t *testing.T) {
+	s := calendarServer(t)
+	alice := s.Alice.User.ID
+	writeFields(t, s, alice, localAt(2026, 12, 1, 9, 0), "great", 1)
+	writeFields(t, s, alice, localAt(2026, 11, 20, 9, 0), "great", 1)
+	writeFields(t, s, alice, localAt(2026, 11, 10, 9, 0), "good", 1)
+	writeFields(t, s, alice, localAt(2026, 11, 3, 9, 0), "great", 1)
+	writeFields(t, s, alice, localAt(2026, 5, 3, 9, 0), "rough", 1)
+	writeFields(t, s, alice, localAt(2026, 5, 4, 9, 0), "rough", 1)
+
+	doc := s.Get(t, s.Alice, "/journal/stats")
+	widths := func(sel string) []string {
+		var out []string
+		for _, r := range doc.QueryAll(sel + " rect") {
+			w, _ := htmlassert.Attr(r, "width")
+			out = append(out, w)
+		}
+		return out
+	}
+	// 30 days: great 3, good 1 -> 75%, 25%, others 0.
+	if got := strings.Join(widths("#journal-mood-30"), ","); got != "75,25,0,0,0" {
+		t.Errorf("30-day widths = %s", got)
+	}
+	// all time: great 3, good 1, rough 2 of 6.
+	if got := strings.Join(widths("#journal-mood-all"), ","); got != "50,17,0,0,33" {
+		t.Errorf("all-time widths = %s", got)
+	}
+	if !strings.Contains(doc.Text(), "You wrote on 4 of the last 30 days.") {
+		t.Errorf("encouragement missing: %s", doc.Text())
+	}
+}
+
+func TestSubnavHasAllTabs(t *testing.T) {
+	s := calendarServer(t)
+	doc := s.Get(t, s.Alice, "/journal/stats")
+	var labels []string
+	for _, n := range doc.QueryAll("nav.journal-subnav a") {
+		labels = append(labels, htmlassert.Text(n))
+	}
+	if len(labels) < 4 || strings.Join(labels[:4], ",") != "Journal,Calendar,Stats,Templates" {
+		t.Errorf("sub-nav = %v", labels)
+	}
+	if h, _ := htmlassert.Attr(doc.MustHave(`nav.journal-subnav a[aria-current="page"]`), "href"); h != "/journal/stats" {
+		t.Errorf("current = %q", h)
 	}
 }
