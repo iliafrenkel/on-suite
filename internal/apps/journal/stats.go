@@ -135,11 +135,12 @@ func Heatmap(words map[string]int, today string, weeks int) [][]HeatCell {
 		cols[w] = make([]HeatCell, 7)
 		for d := range cols[w] {
 			date := addDays(start, w*7+d).Format(dayLayout)
-			n := words[date]
-			cols[w][d] = HeatCell{
-				Date: date, Words: n, Level: HeatLevel(n),
-				Future: date > today, Old: w < weeks-26,
+			cell := HeatCell{Date: date, Future: date > today, Old: w < weeks-26}
+			if !cell.Future {
+				cell.Words = words[date]
+				cell.Level = HeatLevel(cell.Words)
 			}
+			cols[w][d] = cell
 		}
 	}
 	return cols

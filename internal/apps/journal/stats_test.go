@@ -171,3 +171,14 @@ func TestGroupDigits(t *testing.T) {
 		}
 	}
 }
+
+func TestHeatmapFutureDaysStayBlank(t *testing.T) {
+	h := Heatmap(map[string]int{"2026-12-03": 500, "2026-12-02": 50}, "2026-12-02", 52)
+	c := h[51][3]
+	if c.Date != "2026-12-03" || !c.Future || c.Words != 0 || c.Level != 0 {
+		t.Errorf("future cell = %+v", c)
+	}
+	if h[51][2].Words != 50 || h[51][2].Level != 1 {
+		t.Errorf("today cell = %+v", h[51][2])
+	}
+}
