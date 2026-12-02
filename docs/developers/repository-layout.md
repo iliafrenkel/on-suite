@@ -20,7 +20,7 @@ on-suite/
 │   │   │   ├── migrations/
 │   │   │   ├── static/           home.js
 │   │   │   └── templates/
-│   │   ├── journal/              ON Journal: a private daily journal — entries, composer, photos and place, mood, prompts, templates, timeline, tags, search, trash, calendar, stats, On This Day
+│   │   ├── journal/              ON Journal: a private daily journal — entries, composer, photos and place, mood, prompts, templates, timeline, tags, search, trash, calendar, stats, On This Day, ZIP archive export and import
 │   │   │   ├── migrations/
 │   │   │   ├── static/           journal.js
 │   │   │   └── templates/

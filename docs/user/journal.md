@@ -219,6 +219,37 @@ entries, tags and place names. You can search within a tag, too.
 To see a single day, add `?date=YYYY-MM-DD` to the address of the timeline;
 a **Day: 28 Nov 2026** chip appears, and **Clear day filter** removes it.
 
+## Export and import
+
+Open **⋯** then **Export / Import** to take your journal with you or bring
+it back.
+
+**Download archive** gives you one ZIP file, `journal-export.zip`, with
+everything in your journal:
+
+- `journal.json` — every entry and template, in one file that other
+  programs can read.
+- `entries/` — one Markdown file for each entry, such as
+  `2026-11-28-123.md`. It starts with the date, time, title, mood, tags and
+  place, then the text and links to its photos. Markdown is plain text, so
+  it opens in any text editor and outlives any app.
+- `photos/` — your photos, as they are in your journal.
+
+Entries in the trash aren't included.
+
+To bring entries back, choose a Journal archive under **Journal archive**
+and click **Import**. Importing adds new entries; it never changes or
+replaces the ones you have. An entry with the same time, title and text as
+one already in your journal is skipped, and so is a template with the same
+name and text. An entry in your trash doesn't count, so it comes back as a
+new entry. When it's done, the page tells you how many were imported and
+how many were skipped. If anything in the archive is wrong, nothing is
+imported, and the page says what to fix. Archives can be up to 200 MB.
+
+ON Journal is also part of the [complete export](admin.md#exporting-someones-data)
+an admin can make of everything you keep in ON Suite. It has your entries,
+photo details and templates, but not the photo files themselves.
+
 ## The trash
 
 **Move to trash** removes an entry from your timeline but doesn't delete it
