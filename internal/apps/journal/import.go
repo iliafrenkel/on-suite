@@ -61,19 +61,26 @@ var templateFieldOrder = []string{"name", "body", "tags"}
 // firstFieldMessage is the message of the first bad field in order, or
 // err's own text if it isn't a *ValidationError.
 func firstFieldMessage(err error, order []string) string {
+	_, msg := firstField(err, order)
+	return msg
+}
+
+// firstField is the first bad field in order and its message; the field is
+// "" when err isn't a *ValidationError.
+func firstField(err error, order []string) (field, msg string) {
 	var ve *ValidationError
 	if !errors.As(err, &ve) {
-		return err.Error()
+		return "", err.Error()
 	}
 	for _, f := range order {
 		if msg, ok := ve.Fields[f]; ok {
-			return msg
+			return f, msg
 		}
 	}
-	for _, msg := range ve.Fields { // a field not in order; never expected
-		return msg
+	for f, msg := range ve.Fields { // a field not in order; never expected
+		return f, msg
 	}
-	return err.Error()
+	return "", err.Error()
 }
 
 // validateEntry checks one archive entry as the composer would check it,

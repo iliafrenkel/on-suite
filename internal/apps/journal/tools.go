@@ -22,7 +22,7 @@ const (
 )
 
 // Tools returns ON Journal's MCP tools (spec 2026-12-01-on-journal-design.md
-// §7, J5): the read-only ones here. Every call is scoped to the token's
+// §7, J5): five read-only ones and journal_create. Every call is scoped to the token's
 // user, never to an argument, and trashed entries are invisible to all of
 // them. There is deliberately no edit or delete tool.
 func (a *App) Tools(deps app.Deps) []app.Tool {
@@ -71,6 +71,16 @@ func (a *App) Tools(deps app.Deps) []app.Tool {
 			Scope: "journal:read", ReadOnly: true,
 			Input: statsToolArgs{},
 			Call:  a.statsTool,
+		},
+		{
+			Name:  "journal_create",
+			Title: "Add a journal entry",
+			Description: "Add a new entry to the user's journal. Give the body in the user's own words; title, mood (great, good, " +
+				"steady, low or rough), tags and location_name are optional. Without entry_date the entry is stamped now; a " +
+				"past entry_date (YYYY-MM-DD) puts it at midday that day. Future dates are refused. Entries can't be edited or deleted this way.",
+			Scope: "journal:write", ReadOnly: false, Idempotent: false,
+			Input: createToolArgs{},
+			Call:  a.createTool,
 		},
 	}
 }

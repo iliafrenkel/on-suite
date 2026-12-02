@@ -98,8 +98,15 @@ func TestToolsDeclared(t *testing.T) {
 			t.Errorf("%s = %+v, want read-only journal:read with title, description and input", name, tool)
 		}
 	}
-	if len(tf.tools) != 5 {
-		t.Errorf("%d tools, want 5", len(tf.tools))
+	create, ok := tf.tools["journal_create"]
+	if !ok {
+		t.Fatal("missing tool journal_create")
+	}
+	if create.Scope != "journal:write" || create.ReadOnly || create.Idempotent || create.Title == "" || create.Description == "" || create.Input == nil {
+		t.Errorf("journal_create = %+v, want journal:write, not read-only, not idempotent", create)
+	}
+	if len(tf.tools) != 6 {
+		t.Errorf("%d tools, want 6", len(tf.tools))
 	}
 	for name := range tf.tools {
 		for _, bad := range []string{"edit", "update", "delete"} {
