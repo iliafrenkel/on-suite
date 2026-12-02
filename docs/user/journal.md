@@ -171,9 +171,10 @@ to read the entry. If you wrote nothing on this date in earlier years, the
 strip doesn't appear. An entry written on 29 February shows on 28 February
 in years without a leap day.
 
-Click **Hide On This Day** to put it away for the rest of the browser
-session. It doesn't show on a filtered or searched timeline, or after
-**Older entries**.
+Click **Hide On This Day** to put it away for the rest of the day in this
+browser session; it comes back tomorrow. The strip only appears when you
+open the unfiltered timeline, so a timeline you opened with a search, tag,
+mood or day filter doesn't show it.
 
 ## Calendar
 
@@ -197,8 +198,8 @@ The **Stats** tab shows how your writing is going:
 Under the cards, **The last 12 months** is a grid with a square for every
 day, in weeks from Monday. A darker square means more words written that
 day: a little (under 100 words), a fair amount (100 to 399), or a lot (400
-or more). Days still to come stay empty. On a phone it shows **The last 26
-weeks**, so it fits the screen.
+or more). Days still to come stay empty. When there isn't room for a full year, such as on a phone, it shows **The
+last 26 weeks** instead.
 
 **Mood · last 30 days** and **Mood · all time** show a bar for each mood,
 as a share of the entries that have one. A line above them says how many
