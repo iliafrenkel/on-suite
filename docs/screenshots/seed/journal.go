@@ -90,7 +90,7 @@ func seedJournal(ctx context.Context, st *journal.Store, userID int64, now time.
 	}
 	_, err := st.CreateTemplate(ctx, userID, journal.TemplateFields{
 		Name: "Reading notes",
-		Body: "## Book\n\n\n## What stayed with me\n",
+		Body: "## Book\n\n\n## What stayed with me", // trimmed, as the template form saves it
 		Tags: journal.ParseTags("reading"),
 	})
 	return err
