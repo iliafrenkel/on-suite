@@ -6016,3 +6016,7 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 	.journal-hm-long { display: none; }
 	.journal-hm-short { display: inline; }
 }
+
+.journal-archive-title { margin: var(--s-3) 0; }
+.journal-archive { max-width: var(--measure); }
+.journal-archive input[type="file"] { max-width: 100%; }

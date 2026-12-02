@@ -1,0 +1,27 @@
+{{define "content"}}
+<div class="journal-page stack {{appColor "journal"}}">
+	{{template "journal-head" (dict "Plain" true)}}
+	{{with .Data}}
+	<h1 class="journal-archive-title">Export &amp; import</h1>
+	<div class="journal-archive stack">
+		<section class="stack" aria-labelledby="journal-export-h">
+			<h2 id="journal-export-h">Export</h2>
+			<p>Download everything in your journal — entries, photos and templates — as one ZIP file. Entries in the trash aren't included.</p>
+			<div><a class="button primary" href="/journal/archive/export">Download archive</a></div>
+		</section>
+		<section class="stack" aria-labelledby="journal-import-h">
+			<h2 id="journal-import-h">Import</h2>
+			<p>Bring entries back from a Journal archive. Entries and templates you already have are skipped.</p>
+			<form class="stack" method="post" action="/journal/archive/import" enctype="multipart/form-data">
+				<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
+				<div class="field">
+					<label for="journal-archive-file">Journal archive</label>
+					<input id="journal-archive-file" name="archive" type="file" accept=".zip,application/zip">
+				</div>
+				<div><button class="primary" type="submit">Import</button></div>
+			</form>
+		</section>
+	</div>
+	{{end}}
+</div>
+{{end}}
