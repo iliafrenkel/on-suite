@@ -16,14 +16,17 @@ import (
 // local time zone, at is the local time of day.
 type journalDemo struct {
 	daysAgo int
-	at      string // HH:MM
-	title   string
-	body    string
-	tags    string
-	place   string
-	mood    string
-	photos  []demoPhoto
-	trashed bool
+	// yearsAgo, when set, puts the entry on the same date that many years
+	// back, so On This Day has something to show.
+	yearsAgo int
+	at       string // HH:MM
+	title    string
+	body     string
+	tags     string
+	place    string
+	mood     string
+	photos   []demoPhoto
+	trashed  bool
 }
 
 // demoPhoto is one generated demo image: which picture and its caption.
@@ -32,7 +35,9 @@ type demoPhoto struct {
 	caption string
 }
 
-// seedJournal gives the demo account about six weeks of entries: mostly
+// seedJournal gives the demo account entries over the past year (a recent
+// streak, a thin spread over earlier months, and two from exactly a year ago
+// for On This Day), with the last six weeks the busiest: mostly
 // short moments, three titled essays (two with photos), a couple of
 // places, moods on about half of them, one custom template, and one entry
 // in the trash. The
@@ -56,7 +61,7 @@ func seedJournal(ctx context.Context, st *journal.Store, userID int64, now time.
 		in := journal.EntryInput{
 			Title: d.title,
 			Body:  d.body,
-			Date:  local.AddDate(0, 0, -d.daysAgo).Format("2006-01-02"),
+			Date:  local.AddDate(-d.yearsAgo, 0, -d.daysAgo).Format("2006-01-02"),
 			Time:  d.at,
 			Tags:  d.tags,
 			Place: d.place,
@@ -92,6 +97,19 @@ func seedJournal(ctx context.Context, st *journal.Store, userID int64, now time.
 }
 
 var journalDemos = []journalDemo{
+	{yearsAgo: 1, at: "20:05", mood: "steady", title: "A year ago, give or take", tags: "reading", body: "Started a new notebook today and promised myself I would fill it. The first page is mostly a list of things I want to notice more: the sky at the end of the day, the first coffee, the walk home."},
+	{yearsAgo: 1, at: "08:30", body: "Early train, empty carriage, a good book. A fine way to begin.", tags: "commute"},
+	{daysAgo: 350, at: "19:00", body: "A short note to mark the start of something. Nothing special, just a line."},
+	{daysAgo: 322, at: "21:10", mood: "good", tags: "family", body: "Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet."},
+	{daysAgo: 290, at: "18:20", body: "Rain all day. Soup, a blanket and a very long chapter.", tags: "reading"},
+	{daysAgo: 261, at: "07:40", mood: "great", tags: "walks", body: "Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet."},
+	{daysAgo: 233, at: "12:15", body: "Lunch outside for the first time this year.", tags: "walks"},
+	{daysAgo: 205, at: "20:45", mood: "steady", body: "A quiet week. Not much to report, and that is fine."},
+	{daysAgo: 176, at: "09:30", mood: "good", tags: "commute", body: "Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet."},
+	{daysAgo: 149, at: "17:50", body: "Tried a new route home and found a bakery I never knew about.", tags: "commute"},
+	{daysAgo: 121, at: "21:30", mood: "low", body: "Tired. Early night."},
+	{daysAgo: 94, at: "10:10", mood: "good", tags: "family, walks", body: "Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet. Slow morning with nothing booked. I made a proper breakfast, sat by the window and wrote down everything I wanted to remember about this season: the light on the fence at seven, the neighbour's radio, the way the kettle sounds when the house is otherwise quiet."},
+	{daysAgo: 66, at: "19:25", body: "Cooked something new and it worked. Leftovers tomorrow.", tags: "family"},
 	{daysAgo: 40, at: "08:15", mood: "low", body: "Cold start to the week. The train was packed, so I stood the whole way and listened to an album I had forgotten I loved.", tags: "commute"},
 	{daysAgo: 37, at: "19:40", body: "Pancakes for dinner, because it felt like a pancake kind of night. Flour on the ceiling again.", tags: "family"},
 	{daysAgo: 34, at: "21:05", mood: "great", title: "On finishing a long book", tags: "reading", place: "Home", photos: []demoPhoto{{1, "The book, back on the shelf."}}, body: `I finished the big novel tonight, a few weeks later than I planned.
@@ -148,6 +166,8 @@ I'll keep going for another month and see whether it lasts.`},
 	{daysAgo: 6, at: "13:00", mood: "steady", body: "Walked the creek trail on my break. Saw a heron, standing perfectly still, which was more focus than I had managed all morning.", tags: "walks"},
 	{daysAgo: 3, at: "18:30", body: "Someone left a stack of paperbacks on the train seat with a note: take one. I took a mystery.", tags: "commute, reading", place: "Train home"},
 	{daysAgo: 2, at: "20:30", body: "Half-written thought that I won't miss: something about lists. Deleting this one.", trashed: true},
+	{daysAgo: 4, at: "08:40", mood: "good", body: "Coffee on the step before the day started. Birds, mostly.", tags: "walks"},
+	{daysAgo: 2, at: "12:10", mood: "steady", body: "Lunch break by the water. Wrote two lines, read ten pages."},
 	{daysAgo: 1, at: "19:15", mood: "good", body: "Quiet evening. Tea, a chapter, an early night.", tags: "reading"},
 }
 
