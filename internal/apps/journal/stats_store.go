@@ -3,7 +3,6 @@ package journal
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"time"
 )
@@ -86,30 +85,50 @@ func (st *Store) EntryTotals(ctx context.Context, userID int64, today string) (E
 // that day. On 28 February of a non-leap year, 29 February entries match too.
 // Tags are filled; photos are not.
 func (st *Store) OnThisDay(ctx context.Context, userID int64, today string) (Entry, bool, error) {
-	day, err := time.Parse("2006-01-02", today)
-	if err != nil {
-		return Entry{}, false, fmt.Errorf("journal: on this day: %w", err)
+	all, err := st.OnThisDayAll(ctx, userID, today)
+	if err != nil || len(all) == 0 {
+		return Entry{}, false, err
 	}
-	md, md2 := today[5:], today[5:]
+	return all[0], true, nil
+}
+
+// OnThisDayAll returns every live entry from an earlier year on the same
+// month and day as date (YYYY-MM-DD, 29 February rule as OnThisDay), newest
+// year first, then latest time that day. Tags are filled; photos are not.
+func (st *Store) OnThisDayAll(ctx context.Context, userID int64, date string) ([]Entry, error) {
+	day, err := time.Parse("2006-01-02", date)
+	if err != nil {
+		return nil, fmt.Errorf("journal: on this day: %w", err)
+	}
+	md, md2 := date[5:], date[5:]
 	if md == "02-28" && day.AddDate(0, 0, 1).Month() == time.March {
 		md2 = "02-29"
 	}
-	e, err := scanEntry(st.db.QueryRowContext(ctx,
+	rows, err := st.db.QueryContext(ctx,
 		`SELECT `+entryColumns+` FROM journal_entries
 		 WHERE user_id = ? AND deleted_at IS NULL AND entry_date < ? AND substr(entry_date, 6, 5) IN (?, ?)
-		 ORDER BY entry_date DESC, entry_at DESC, id DESC LIMIT 1`,
-		userID, today, md, md2).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Entry{}, false, nil
-	}
+		 ORDER BY entry_date DESC, entry_at DESC, id DESC`,
+		userID, date, md, md2)
 	if err != nil {
-		return Entry{}, false, err
+		return nil, fmt.Errorf("journal: on this day: %w", err)
 	}
-	list := []Entry{e}
+	defer func() { _ = rows.Close() }()
+	var list []Entry
+	for rows.Next() {
+		e, err := scanEntry(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("journal: on this day: %w", err)
+	}
+	_ = rows.Close()
 	if err := st.loadTags(ctx, list); err != nil {
-		return Entry{}, false, err
+		return nil, err
 	}
-	return list[0], true, nil
+	return list, nil
 }
 
 // scanCounts reads (key, count) rows into a map and closes rows.
