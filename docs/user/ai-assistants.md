@@ -133,10 +133,10 @@ The screen is titled **An assistant wants to access your ON Suite**.
 
 An assistant you connected before can only make changes if you ticked
 **Update books** (for ON Books), **Add notes** (for ON Notes), **Mark
-read / star** (for ON Reader) or **Save / archive** (for ON Later) or **Add entries** (for ON Journal)
-when you connected it. Check **Connected assistants** on your Account
-page to see what each one can do; to change that, disconnect it and
-connect it again.
+read / star** (for ON Reader), **Save / archive** (for ON Later) or
+**Add entries** (for ON Journal) when you connected it. Check
+**Connected assistants** on your Account page to see what each one can
+do; to change that, disconnect it and connect it again.
 
 Only allow what you need. You can change your mind at any time by
 disconnecting and connecting again.
