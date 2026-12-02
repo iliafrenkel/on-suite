@@ -68,12 +68,13 @@ func (st *Store) MoodCounts(ctx context.Context, userID int64, from, to string) 
 	return scanCounts(rows, "mood counts")
 }
 
-// EntryTotals returns how many live entries userID has and their words.
-func (st *Store) EntryTotals(ctx context.Context, userID int64) (EntryTotals, error) {
+// EntryTotals returns how many live entries userID has dated on or before
+// today (YYYY-MM-DD) and their words; future-dated entries don't count.
+func (st *Store) EntryTotals(ctx context.Context, userID int64, today string) (EntryTotals, error) {
 	var t EntryTotals
 	err := st.db.QueryRowContext(ctx,
 		`SELECT count(*), coalesce(sum(word_count), 0) FROM journal_entries
-		 WHERE user_id = ? AND deleted_at IS NULL`, userID).Scan(&t.Entries, &t.Words)
+		 WHERE user_id = ? AND deleted_at IS NULL AND entry_date <= ?`, userID, today).Scan(&t.Entries, &t.Words)
 	if err != nil {
 		return EntryTotals{}, fmt.Errorf("journal: entry totals: %w", err)
 	}

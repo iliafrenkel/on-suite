@@ -99,7 +99,7 @@ func TestEntryTotals(t *testing.T) {
 	s := newServer(t)
 	ctx := context.Background()
 	alice := s.Alice.User.ID
-	if got, err := s.Store.EntryTotals(ctx, alice); err != nil || got != (journal.EntryTotals{}) {
+	if got, err := s.Store.EntryTotals(ctx, alice, "2026-11-30"); err != nil || got != (journal.EntryTotals{}) {
 		t.Fatalf("empty = %+v, %v", got, err)
 	}
 	writeFields(t, s, alice, localAt(2026, 11, 5, 12, 0), "", 40)
@@ -109,7 +109,8 @@ func TestEntryTotals(t *testing.T) {
 	if err := s.Store.Trash(ctx, alice, gone.ID); err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.Store.EntryTotals(ctx, alice)
+	writeFields(t, s, alice, localAt(2026, 12, 2, 12, 0), "", 900) // future
+	got, err := s.Store.EntryTotals(ctx, alice, "2026-11-30")
 	if err != nil || got != (journal.EntryTotals{Entries: 2, Words: 100}) {
 		t.Errorf("EntryTotals = %+v, %v", got, err)
 	}

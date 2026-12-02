@@ -171,7 +171,7 @@ func (a *App) stats(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
-	totals, err := a.store.EntryTotals(ctx, userID)
+	totals, err := a.store.EntryTotals(ctx, userID, today)
 	if err != nil {
 		a.fail(w, r, err)
 		return

@@ -349,6 +349,9 @@ func TestStatsIgnoreFutureEntries(t *testing.T) {
 	if cards["Day streak"] != "0" || cards["Longest streak"] != "0" || cards["Days written in December"] != "0" {
 		t.Errorf("cards = %v, want no streaks or December days", cards)
 	}
+	if cards["Entries"] != "0" || cards["Words"] != "0" {
+		t.Errorf("cards = %v, want future entries left out of Entries and Words", cards)
+	}
 	if !strings.Contains(doc.Text(), "Nothing in the last 30 days") {
 		t.Error("future entry counted in the last 30 days")
 	}
