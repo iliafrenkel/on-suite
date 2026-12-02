@@ -281,7 +281,14 @@ func TestStatsHeatmap(t *testing.T) {
 		t.Errorf("6 Dec cell = %v, want .future without a title", last.Attr)
 	}
 	if n := len(doc.QueryAll(".journal-heatmap i.future")); n != 4 {
-		t.Errorf("future cells = %d, want 4 (Wed-Sun)", n)
+		t.Errorf("future cells = %d, want 4 (Thu 3 - Sun 6 Dec)", n)
+	}
+	// Column-major, 7 cells a week: the first 26 weeks are the ones the
+	// narrow (26-week) view hides, the last 26 stay.
+	for i, c := range cells {
+		if old := i < 26*7; hasClass(c, "old") != old {
+			t.Fatalf("cell %d .old = %v, want %v", i, !old, old)
+		}
 	}
 }
 
