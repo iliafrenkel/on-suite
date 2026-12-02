@@ -292,6 +292,15 @@ func TestStatsHeatmap(t *testing.T) {
 	}
 }
 
+func TestStatsHeatmapLabelSingular(t *testing.T) {
+	s := calendarServer(t)
+	writeFields(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 9, 0), "", 120)
+	doc := s.Get(t, s.Alice, "/journal/stats")
+	if v, _ := htmlassert.Attr(doc.MustHave(".journal-heatmap"), "aria-label"); v != "Writing activity, last 12 months: 1 day written" {
+		t.Errorf("aria-label = %q", v)
+	}
+}
+
 func TestStatsMoods(t *testing.T) {
 	s := calendarServer(t)
 	alice := s.Alice.User.ID

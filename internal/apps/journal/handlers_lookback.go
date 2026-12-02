@@ -148,6 +148,15 @@ func heatTitle(c HeatCell) string {
 // Title is the cell's hover text, for the template.
 func (c HeatCell) Title() string { return heatTitle(c) }
 
+// heatLabel is the heatmap's accessible summary.
+func heatLabel(n int) string {
+	unit := " days written"
+	if n == 1 {
+		unit = " day written"
+	}
+	return "Writing activity, last 12 months: " + strconv.Itoa(n) + unit
+}
+
 func hasMoods(m []MoodShare) bool {
 	for _, s := range m {
 		if s.Count > 0 {
@@ -211,7 +220,7 @@ func (a *App) stats(w http.ResponseWriter, r *http.Request) {
 		Entries:    groupDigits(totals.Entries),
 		Words:      groupDigits(totals.Words),
 		Columns:    cols,
-		HeatLabel:  "Writing activity, last 12 months: " + strconv.Itoa(DaysWritten(days, cols[0][0].Date, today)) + " days written",
+		HeatLabel:  heatLabel(DaysWritten(days, cols[0][0].Date, today)),
 		FirstLong:  strings.ToUpper(first.Format("Jan 2006")),
 		FirstShort: strings.ToUpper(first26.Format("Jan 2006")),
 		Last:       strings.ToUpper(now.Format("Jan 2006")),
