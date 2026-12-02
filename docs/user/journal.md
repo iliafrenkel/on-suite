@@ -233,7 +233,7 @@ everything in your journal:
   `2026-11-28-123.md`. It starts with the date, time, title, mood, tags and
   place, then the text and links to its photos. Markdown is plain text, so
   it opens in any text editor and outlives any app.
-- `photos/` — your photos, as they are in your journal.
+- `photos/` — the photos from your entries, as stored in your journal.
 
 Entries in the trash aren't included.
 
