@@ -97,7 +97,8 @@ type indexView struct {
 	Shell  render.Shell
 	Q, Tag string
 	// Mood is the mood filter, "" for none; MoodLabel is its label and
-	// MoodClearURL the timeline without it.
+	// MoodClearURL the timeline without it (the initial href; journal.js
+	// keeps the clear link in step with the search box and tag select).
 	Mood, MoodLabel, MoodClearURL string
 	// Date is the day filter (YYYY-MM-DD, "" for none), DateLabel its text
 	// and DateClearURL the timeline without it.
@@ -109,8 +110,9 @@ type indexView struct {
 	// OlderURL is the next page's address, "" on the last page.
 	OlderURL string
 	Filtered bool
-	// Error and Draft are a refused quick capture and what was typed.
-	Error, Draft string
+	// Error, Draft and DraftMood are a refused quick capture, what was
+	// typed and which mood chip was chosen ("" for none).
+	Error, Draft, DraftMood string
 	// Trashed is the entry the Undo notice offers to restore, 0 for none.
 	Trashed int64
 	// OOB makes the quick-capture form an out-of-band swap.

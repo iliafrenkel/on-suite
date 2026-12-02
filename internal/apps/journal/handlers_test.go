@@ -432,6 +432,24 @@ func TestQuickWithMood(t *testing.T) {
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Errorf("bad mood status = %d, want 422", rec.Code)
 	}
+
+	// A plain (no-JS) refusal keeps the chosen mood chip (Draft text is
+	// already covered by TestQuickCaptureRejectsEmpty's re-render).
+	rec = s.Post(t, s.Alice, "/journal/quick", url.Values{"body": {"   "}, "mood": {"low"}})
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("plain reject status = %d, want 422", rec.Code)
+	}
+	doc = parse(t, rec)
+	if _, ok := htmlassert.Attr(doc.MustHave("#journal-quick-mood-low"), "checked"); !ok {
+		t.Error("plain reject dropped the low mood chip")
+	}
+	for _, r := range doc.QueryAll(`form.journal-quick input[name="mood"]`) {
+		id, _ := htmlassert.Attr(r, "id")
+		_, checked := htmlassert.Attr(r, "checked")
+		if id != "journal-quick-mood-low" && checked {
+			t.Errorf("%s is checked, want only low", id)
+		}
+	}
 }
 
 func TestMoodPills(t *testing.T) {

@@ -358,6 +358,39 @@
 		});
 	}
 
+	// ---- filter clear links -------------------------------------------------
+	// The mood and day clear links' hrefs are baked at page load from the
+	// then-current filters. Search and the tag select swap only #journal-stream,
+	// so without this the links keep the values from load. Rebuild each from the
+	// whole form (its hidden mood and date inputs come along), then drop the
+	// filter that link clears and any empty values.
+	function filterClearLinks() {
+		var form = $(".journal-filters");
+		if (!form) return;
+		var links = [
+			{ a: $(".journal-mood-filter a[aria-label]", form), name: "mood" },
+			{ a: $(".journal-date-filter a[aria-label]", form), name: "date" }
+		].filter(function (l) { return l.a; });
+		if (!links.length) return;
+		function sync() {
+			var all = new URLSearchParams();
+			new FormData(form).forEach(function (val, key) {
+				if (typeof val !== "string") return;
+				val = key === "q" ? val.trim() : val;
+				if (val) all.set(key, val);
+			});
+			links.forEach(function (l) {
+				var v = new URLSearchParams(all);
+				v.delete(l.name);
+				var qs = v.toString();
+				l.a.setAttribute("href", qs ? "/journal/?" + qs : "/journal/");
+			});
+		}
+		form.addEventListener("input", sync);
+		form.addEventListener("change", sync);
+		sync();
+	}
+
 	// ---- prompt -------------------------------------------------------------
 	// The quiet line above the title. Its buttons need script, so they start
 	// hidden. Dismiss is remembered for the rest of the day (local date); Use
@@ -831,6 +864,7 @@
 		fullScreen();
 		drafts();
 		moodChips();
+		filterClearLinks();
 		promptLine();
 		onThisDay();
 		templatePicker();

@@ -21,7 +21,7 @@ func TestJournalScriptIsServed(t *testing.T) {
 		t.Errorf("Content-Type = %q", ct)
 	}
 	body := rec.Body.String()
-	for _, fn := range []string{"autoGrow", "formattingBar", "fullScreen", "drafts", "savedDraft", "metaLine", "detailsSummary", "preview", "notices", "photos", "quickPhoto", "exifChip", "place", "lightbox", "moodChips", "promptLine", "templatePicker", "onThisDay"} {
+	for _, fn := range []string{"autoGrow", "formattingBar", "fullScreen", "drafts", "savedDraft", "metaLine", "detailsSummary", "preview", "notices", "photos", "quickPhoto", "exifChip", "place", "lightbox", "moodChips", "filterClearLinks", "promptLine", "templatePicker", "onThisDay"} {
 		if !strings.Contains(body, "function "+fn) {
 			t.Errorf("journal.js lacks function %s", fn)
 		}
@@ -91,6 +91,40 @@ func TestJournalScriptHasNoDuplicateFunctions(t *testing.T) {
 	for name, n := range seen {
 		if n > 1 {
 			t.Errorf("journal.js declares function %s %d times", name, n)
+		}
+	}
+}
+
+// filterClearLinks rebuilds the mood and day clear links from the whole
+// filter form, so each keeps the other filter. That needs both hidden inputs
+// inside the form and both links where the script looks for them.
+func TestFilterClearLinksHaveTheirHooks(t *testing.T) {
+	s := newServer(t)
+	s.Clock.Set(localAt(2026, 12, 1, 12, 0))
+	writeMood(t, s, localAt(2026, 11, 11, 10, 0), "Good eleventh.", "good", "x")
+
+	doc := s.Get(t, s.Alice, "/journal/?mood=good&date=2026-11-11&tag=x")
+	if v, _ := htmlassert.Attr(doc.MustHave(`.journal-filters input[name="mood"]`), "value"); v != "good" {
+		t.Errorf("hidden mood = %q", v)
+	}
+	if v, _ := htmlassert.Attr(doc.MustHave(`.journal-filters input[name="date"]`), "value"); v != "2026-11-11" {
+		t.Errorf("hidden date = %q", v)
+	}
+	doc.MustHave(`.journal-filters .journal-mood-filter a[aria-label]`)
+	doc.MustHave(`.journal-filters .journal-date-filter a[aria-label]`)
+	// The links the server bakes in each keep the other filter.
+	if h, _ := htmlassert.Attr(doc.MustHave(".journal-mood-filter a"), "href"); h != "/journal/?date=2026-11-11&tag=x" {
+		t.Errorf("mood clear = %q", h)
+	}
+	if h, _ := htmlassert.Attr(doc.MustHave(".journal-date-filter a"), "href"); h != "/journal/?mood=good&tag=x" {
+		t.Errorf("date clear = %q", h)
+	}
+
+	rec := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/journal.js", nil))
+	body := rec.Body.String()
+	for _, want := range []string{"new FormData(form)", `name: "mood"`, `name: "date"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("journal.js lacks %s", want)
 		}
 	}
 }

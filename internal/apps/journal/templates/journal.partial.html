@@ -40,7 +40,7 @@
 	<textarea id="journal-quick-body" name="body" rows="3" placeholder="Write a moment…" required>{{.Draft}}</textarea>
 	{{if .Error}}<p class="journal-error" role="alert">{{.Error}}</p>{{end}}
 	<div class="journal-quick-foot">
-		{{template "journal-mood-chips" (dict "Name" "mood" "Current" "" "IDPrefix" "journal-quick-mood")}}
+		{{template "journal-mood-chips" (dict "Name" "mood" "Current" .DraftMood "IDPrefix" "journal-quick-mood")}}
 		<a href="/journal/new">Open full editor →</a>
 		<span class="journal-quick-actions">
 			<span class="journal-quick-file" hidden><span class="journal-quick-file-name"></span><button type="button" class="journal-icon-btn" aria-label="Remove photo" title="Remove photo">{{ticon "close"}}</button></span>

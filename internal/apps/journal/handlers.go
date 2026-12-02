@@ -189,7 +189,7 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 			a.fail(w, r, terr)
 			return
 		}
-		v.Error, v.Draft = firstMessage(verr.Fields), body
+		v.Error, v.Draft, v.DraftMood = firstMessage(verr.Fields), body, r.PostFormValue("mood")
 		a.renderIndex(w, r, http.StatusUnprocessableEntity, v)
 		return
 	}
