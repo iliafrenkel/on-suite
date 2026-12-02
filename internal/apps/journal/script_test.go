@@ -79,6 +79,32 @@ func TestNoInlineScriptOrStyle(t *testing.T) {
 	}
 }
 
+// Esc in a date or time field closes its native picker; full screen must
+// skip that Esc (#648). The fields keep their picker types, and the Escape
+// handler checks for a picker before it leaves full screen.
+func TestFullScreenEscSkipsPickers(t *testing.T) {
+	s := newServer(t)
+	doc := s.Get(t, s.Alice, "/journal/new")
+	for sel, want := range map[string]string{"#journal-date": "date", "#journal-time": "time"} {
+		if v, _ := htmlassert.Attr(doc.MustHave(sel), "type"); v != want {
+			t.Errorf("%s type = %q, want %q", sel, v, want)
+		}
+	}
+	body := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/journal.js", nil)).Body.String()
+	esc := strings.Index(body, `e.key !== "Escape" || !fs.checked`)
+	if esc < 0 {
+		t.Fatal("journal.js lacks the full-screen Escape handler")
+	}
+	picker := strings.Index(body[esc:], "hasPicker(e.target)")
+	leave := strings.Index(body[esc:], "fs.checked = false")
+	if picker < 0 || leave < 0 || picker > leave {
+		t.Error("full-screen Escape handler must skip picker fields before leaving full screen")
+	}
+	if !strings.Contains(body, `"date", "time", "datetime-local"`) {
+		t.Error("PICKER_TYPES lacks the date and time types")
+	}
+}
+
 // A second declaration of a function hoists over the first and silently
 // replaces it, so every function declared in the script's own scope (one tab in) in journal.js needs its own name.
 func TestJournalScriptHasNoDuplicateFunctions(t *testing.T) {
