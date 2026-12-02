@@ -120,6 +120,11 @@ func TestNewTokenFormDefaults(t *testing.T) {
 	if !strings.Contains(doc.Text(), idleWarning) {
 		t.Errorf("form lacks the 90-day warning:\n%s", doc.Text())
 	}
+	for _, want := range []string{"journal:read", "journal:write", "Read your journal", "Add entries"} {
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("form lacks %q", want)
+		}
+	}
 }
 
 func TestNewTokenCreatesAndShowsOnce(t *testing.T) {

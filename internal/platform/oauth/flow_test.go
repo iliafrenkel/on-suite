@@ -466,6 +466,29 @@ func TestAuthorizeWithoutResourceGetsOurs(t *testing.T) {
 	})
 }
 
+func TestConsentShowsJournalScopes(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		e := newFlowEnv(t)
+		page := e.getAuthorize(t, e.authorizeQuery("journal:read journal:write", e.srv.ResourceURL()), e.cookies)
+		if page.Code != http.StatusOK {
+			t.Fatalf("authorize = %d, want 200 consent", page.Code)
+		}
+		doc := htmlassert.Parse(t, page.Body.String())
+		if shown, checked := checkbox(t, doc, "journal:read"); !shown || !checked {
+			t.Errorf("journal:read shown %v checked %v, want a ticked box", shown, checked)
+		}
+		if shown, checked := checkbox(t, doc, "journal:write"); !shown || checked {
+			t.Errorf("journal:write shown %v checked %v, want an unticked box", shown, checked)
+		}
+		text := doc.Text()
+		for _, want := range []string{"Journal", "Read your journal", "Add entries"} {
+			if !strings.Contains(text, want) {
+				t.Errorf("consent page does not say %q", want)
+			}
+		}
+	})
+}
+
 func TestConsentRefusesScopeNotRequested(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		e := newFlowEnv(t)
