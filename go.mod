@@ -3,7 +3,7 @@ module github.com/iliafrenkel/on-suite
 go 1.27.0
 
 require (
-	authelia.com/provider/oauth2 v0.4.5
+	authelia.com/provider/oauth2 v0.4.6
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/go-shiori/go-readability v0.0.0-20251205110129-5db1dc9836f0
 	github.com/google/jsonschema-go v0.4.3
