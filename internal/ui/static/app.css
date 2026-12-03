@@ -5493,10 +5493,6 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .journal-template-field textarea { width: 100%; }
 .journal-template-body { font-family: var(--font-body); line-height: 1.6; resize: vertical; }
 .journal-template-actions { display: flex; align-items: center; gap: var(--s-3); }
-@media (max-width: 40rem) {
-	.journal-template-row { grid-template-columns: minmax(0, 1fr); }
-	.journal-template-row .journal-trash-actions { justify-content: flex-start; }
-}
 
 /* The composer: a paper canvas on the subtle surface, borderless title and
  * body. The formatting bar is [hidden] until journal.js removes it, then
@@ -5872,7 +5868,9 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 	.journal-trash-date,
 	.journal-trash-left { grid-column: 1; }
 	.journal-trash-actions { grid-column: 1 / -1; }
+	/* Template rows are trash rows too, so this must follow the rule above. */
 	.journal-template-row { grid-template-columns: minmax(0, 1fr); }
+	.journal-template-row .journal-trash-actions { justify-content: flex-start; }
 	.journal-read-title { font-size: 1.75rem; }
 	.journal-lead.has-thumb { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
 	.journal-lead-thumb { order: -1; max-width: 16rem; }

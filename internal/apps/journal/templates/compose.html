@@ -40,7 +40,7 @@
 					</div>
 					<span class="journal-details-label">Mood</span>
 					<div>
-						{{template "journal-mood-chips" (dict "Name" "mood" "Current" .In.Mood "IDPrefix" "journal-mood")}}
+						{{template "journal-mood-chips" (dict "Name" "mood" "Current" .In.Mood "IDPrefix" "journal-mood" "Moods" .MoodOptions)}}
 						{{with .Errors.mood}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
 					</div>
 					<label for="journal-tags">Tags</label>
@@ -63,8 +63,9 @@
 					<div>
 						<select id="journal-template" hidden>
 							<option value="">None</option>
-							<optgroup label="Built-in">{{range .Starters}}<option value="{{.Value}}" data-body="{{.Body}}" data-tags="{{.Tags}}">{{.Name}}</option>{{end}}</optgroup>
-							{{if .Custom}}<optgroup label="Yours">{{range .Custom}}<option value="{{.Value}}" data-body="{{.Body}}" data-tags="{{.Tags}}">{{.Name}}</option>{{end}}</optgroup>{{end}}
+							{{$picked := .TemplateKey}}
+							<optgroup label="Built-in">{{range .Starters}}<option value="{{.Value}}" data-body="{{.Body}}" data-tags="{{.Tags}}"{{if eq .Value $picked}} selected{{end}}>{{.Name}}</option>{{end}}</optgroup>
+							{{if .Custom}}<optgroup label="Yours">{{range .Custom}}<option value="{{.Value}}" data-body="{{.Body}}" data-tags="{{.Tags}}"{{if eq .Value $picked}} selected{{end}}>{{.Name}}</option>{{end}}</optgroup>{{end}}
 						</select>
 					</div>
 					<span class="journal-details-label">Photos</span>

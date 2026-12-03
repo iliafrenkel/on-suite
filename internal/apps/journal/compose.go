@@ -35,6 +35,9 @@ type composeView struct {
 	// Starters and Custom fill the template picker: the built-ins and the
 	// user's own.
 	Starters, Custom []pickerOption
+	// TemplateKey is the picker option to preselect: the ?template= the
+	// form was filled from, "" for None.
+	TemplateKey string
 	// Prefilled marks a form filled from ?template=, so script offers a
 	// leftover draft instead of restoring it over the template.
 	Prefilled bool
@@ -73,7 +76,9 @@ func (a *App) prompt(w http.ResponseWriter, r *http.Request) {
 		if len(exclude) == len(prompts) {
 			break
 		}
-		if n, err := strconv.Atoi(f); err == nil {
+		// Junk and out-of-range values would take some of newPrompt's 59
+		// slots of history without excluding anything (#663).
+		if n, err := strconv.Atoi(f); err == nil && n >= 0 && n < len(prompts) {
 			exclude = append(exclude, n)
 		}
 	}
@@ -190,7 +195,7 @@ func (a *App) composeNew(w http.ResponseWriter, r *http.Request) {
 	if key == "" {
 		v.Prompt = a.newPrompt(nil)
 	} else {
-		v.Prefilled = true
+		v.Prefilled, v.TemplateKey = true, key
 	}
 	a.renderCompose(w, r, http.StatusOK, v)
 }

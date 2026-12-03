@@ -148,7 +148,7 @@ func TestMoodShares(t *testing.T) {
 		t.Fatalf("empty len = %d", len(empty))
 	}
 	for i, s := range empty {
-		if s.Mood != Moods[i] || s.Count != 0 || s.Percent != 0 {
+		if s.Mood != moods[i].Value || s.Count != 0 || s.Percent != 0 {
 			t.Errorf("empty[%d] = %+v", i, s)
 		}
 	}

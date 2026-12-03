@@ -510,6 +510,24 @@ func TestComposerHasMoodChips(t *testing.T) {
 	}
 }
 
+// A save refused with 422 keeps the chosen mood chip checked (#665).
+func TestComposerRefusalKeepsMood(t *testing.T) {
+	s := newServer(t)
+	rec := s.Post(t, s.Alice, "/journal/new", composeForm("   ", nil, url.Values{"mood": {"steady"}}))
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", rec.Code)
+	}
+	doc := parse(t, rec)
+	for _, r := range doc.QueryAll(`form.journal-compose input[name="mood"]`) {
+		id, _ := htmlassert.Attr(r, "id")
+		_, checked := htmlassert.Attr(r, "checked")
+		if checked != (id == "journal-mood-steady") {
+			t.Errorf("%s checked = %v", id, checked)
+		}
+	}
+	doc.MustHave(`#journal-mood-steady`)
+}
+
 func TestCreateWithMood(t *testing.T) {
 	s := newServer(t)
 	rec := s.Post(t, s.Alice, "/journal/new", composeForm("Bright.", nil, url.Values{"mood": {"great"}}))
@@ -595,6 +613,79 @@ func TestAnotherPrompt(t *testing.T) {
 	rec := s.Do(t, nil, httptest.NewRequest("GET", "/journal/prompt?exclude=", nil))
 	if rec.Code != http.StatusSeeOther {
 		t.Errorf("anonymous = %d, want 303", rec.Code)
+	}
+}
+
+// shuffleExclude is the shown prompt's index in Prompts() and the exclude
+// list the Another prompt button sends next.
+func shuffleExclude(t *testing.T, doc *htmlassert.Doc) (int, []string) {
+	t.Helper()
+	text := strings.TrimSpace(htmlassert.Text(doc.MustHave(`.journal-prompt-text`)))
+	shown := -1
+	for i, p := range journal.Prompts() {
+		if p == text {
+			shown = i
+		}
+	}
+	if shown < 0 {
+		t.Fatalf("prompt %q is not one of Prompts()", text)
+	}
+	var hx string
+	for _, b := range doc.QueryAll(`#journal-prompt button`) {
+		if l, _ := htmlassert.Attr(b, "aria-label"); l == "Another prompt" {
+			hx, _ = htmlassert.Attr(b, "hx-get")
+		}
+	}
+	u, err := url.Parse(hx)
+	if err != nil || u.Path != "/journal/prompt" {
+		t.Fatalf("hx-get = %q", hx)
+	}
+	return shown, strings.Split(u.Query().Get("exclude"), ",")
+}
+
+// The exclude list keeps only real prompt indexes, appends the one shown and
+// holds at most 59 (#663).
+func TestPromptExcludeList(t *testing.T) {
+	s := newServer(t)
+	shown, ex := shuffleExclude(t, s.Get(t, s.Alice, "/journal/prompt?exclude=a,,-1,999,3"))
+	if want := []string{"3", strconv.Itoa(shown)}; strings.Join(ex, ",") != strings.Join(want, ",") {
+		t.Errorf("exclude = %q, want %q", ex, want)
+	}
+
+	// Everything but 12 excluded: 12 is shown, and the oldest index drops
+	// off so the list stays at 59.
+	var all []string
+	for i := 0; i < len(journal.Prompts()); i++ {
+		if i != 12 {
+			all = append(all, strconv.Itoa(i))
+		}
+	}
+	shown, ex = shuffleExclude(t, s.Get(t, s.Alice, "/journal/prompt?exclude="+strings.Join(all, ",")))
+	if shown != 12 {
+		t.Fatalf("shown = %d, want 12", shown)
+	}
+	if len(ex) != 59 || ex[0] != "1" || ex[len(ex)-1] != "12" {
+		t.Errorf("exclude = %d entries from %s to %s, want 59 from 1 to 12", len(ex), ex[0], ex[len(ex)-1])
+	}
+}
+
+// With every prompt excluded the shuffle still changes the line: it never
+// repeats the last one shown (#663).
+func TestPromptAllExcludedChangesLine(t *testing.T) {
+	s := newServer(t)
+	n := len(journal.Prompts())
+	for last := 0; last < n; last += 7 {
+		var all []string
+		for i := 0; i < n; i++ {
+			if i != last {
+				all = append(all, strconv.Itoa(i))
+			}
+		}
+		all = append(all, strconv.Itoa(last))
+		shown, _ := shuffleExclude(t, s.Get(t, s.Alice, "/journal/prompt?exclude="+strings.Join(all, ",")))
+		if shown == last {
+			t.Errorf("last = %d: the shuffle showed it again", last)
+		}
 	}
 }
 

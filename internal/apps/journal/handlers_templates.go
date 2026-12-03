@@ -134,13 +134,15 @@ func (a *App) templateCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f, err := in.Parse()
-	if err == nil {
-		if _, err = a.store.CreateTemplate(r.Context(), userID, f); err == nil {
-			http.Redirect(w, r, "/journal/templates", http.StatusSeeOther)
-			return
-		}
+	if err != nil {
+		a.templateFailed(w, r, userID, 0, in, err)
+		return
 	}
-	a.templateFailed(w, r, userID, 0, in, err)
+	if _, err := a.store.CreateTemplate(r.Context(), userID, f); err != nil {
+		a.templateFailed(w, r, userID, 0, in, err)
+		return
+	}
+	http.Redirect(w, r, "/journal/templates", http.StatusSeeOther)
 }
 
 // templateEdit is the form prefilled from one of the user's templates.
@@ -182,13 +184,15 @@ func (a *App) templateUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f, err := in.Parse()
-	if err == nil {
-		if _, err = a.store.UpdateTemplate(r.Context(), userID, id, f); err == nil {
-			http.Redirect(w, r, "/journal/templates", http.StatusSeeOther)
-			return
-		}
+	if err != nil {
+		a.templateFailed(w, r, userID, id, in, err)
+		return
 	}
-	a.templateFailed(w, r, userID, id, in, err)
+	if _, err := a.store.UpdateTemplate(r.Context(), userID, id, f); err != nil {
+		a.templateFailed(w, r, userID, id, in, err)
+		return
+	}
+	http.Redirect(w, r, "/journal/templates", http.StatusSeeOther)
 }
 
 func (a *App) templateFailed(w http.ResponseWriter, r *http.Request, userID, id int64, in TemplateInput, err error) {
@@ -220,11 +224,21 @@ func (a *App) templateDelete(w http.ResponseWriter, r *http.Request) {
 // pickerOption is one choice in the composer's template picker.
 type pickerOption struct{ Value, Name, Body, Tags string }
 
+// starterOption is the picker's choice for a built-in template.
+func starterOption(s Starter) pickerOption {
+	return pickerOption{Value: s.Key, Name: s.Name, Body: s.Body}
+}
+
+// customOption is the picker's choice for one of the user's templates.
+func customOption(t Template) pickerOption {
+	return pickerOption{Value: itoa(t.ID), Name: t.Name, Body: t.Body, Tags: strings.Join(t.Tags, ", ")}
+}
+
 // templateOption resolves ?template=: a built-in's key, or the id of one of
 // the user's templates. Anything else is ErrNotFound.
 func (a *App) templateOption(r *http.Request, userID int64, key string) (pickerOption, error) {
 	if s, ok := StarterByKey(key); ok {
-		return pickerOption{Value: s.Key, Name: s.Name, Body: s.Body}, nil
+		return starterOption(s), nil
 	}
 	id, err := strconv.ParseInt(key, 10, 64)
 	if err != nil || id <= 0 {
@@ -234,7 +248,7 @@ func (a *App) templateOption(r *http.Request, userID int64, key string) (pickerO
 	if err != nil {
 		return pickerOption{}, err
 	}
-	return pickerOption{Value: itoa(t.ID), Name: t.Name, Body: t.Body, Tags: strings.Join(t.Tags, ", ")}, nil
+	return customOption(t), nil
 }
 
 // fillPicker adds the template picker's options to the composer.
@@ -244,10 +258,10 @@ func (a *App) fillPicker(r *http.Request, userID int64, v *composeView) error {
 		return err
 	}
 	for _, s := range Starters() {
-		v.Starters = append(v.Starters, pickerOption{Value: s.Key, Name: s.Name, Body: s.Body})
+		v.Starters = append(v.Starters, starterOption(s))
 	}
 	for _, t := range mine {
-		v.Custom = append(v.Custom, pickerOption{Value: itoa(t.ID), Name: t.Name, Body: t.Body, Tags: strings.Join(t.Tags, ", ")})
+		v.Custom = append(v.Custom, customOption(t))
 	}
 	return nil
 }

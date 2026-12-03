@@ -40,7 +40,7 @@
 	<textarea id="journal-quick-body" name="body" rows="3" placeholder="Write a moment…" required>{{.Draft}}</textarea>
 	{{if .Error}}<p class="journal-error" role="alert">{{.Error}}</p>{{end}}
 	<div class="journal-quick-foot">
-		{{template "journal-mood-chips" (dict "Name" "mood" "Current" .DraftMood "IDPrefix" "journal-quick-mood")}}
+		{{template "journal-mood-chips" (dict "Name" "mood" "Current" .DraftMood "IDPrefix" "journal-quick-mood" "Moods" .MoodOptions)}}
 		<a href="/journal/new">Open full editor →</a>
 		<span class="journal-quick-actions">
 			<span class="journal-quick-file" hidden><span class="journal-quick-file-name"></span><button type="button" class="journal-icon-btn" aria-label="Remove photo" title="Remove photo">{{ticon "close"}}</button></span>
@@ -52,14 +52,13 @@
 {{end}}
 
 {{/* journal-mood-chips is the mood picker: one radio per mood, shown as
-     chips. Name is the field, Current the chosen mood ("" for none) and
-     IDPrefix keeps the ids apart when two pickers share a page. */}}
+     chips. Name is the field, Current the chosen mood ("" for none),
+     IDPrefix keeps the ids apart when two pickers share a page, and Moods
+     is the view's MoodOptions, the one list of moods. */}}
 {{define "journal-mood-chips"}}<div class="journal-chips" role="radiogroup" aria-label="Mood">
-	{{template "journal-mood-chip" (dict "D" . "Value" "great" "Label" "Great")}}
-	{{template "journal-mood-chip" (dict "D" . "Value" "good" "Label" "Good")}}
-	{{template "journal-mood-chip" (dict "D" . "Value" "steady" "Label" "Steady")}}
-	{{template "journal-mood-chip" (dict "D" . "Value" "low" "Label" "Low")}}
-	{{template "journal-mood-chip" (dict "D" . "Value" "rough" "Label" "Rough")}}
+	{{- $d := .}}{{range .Moods}}
+	{{template "journal-mood-chip" (dict "D" $d "Value" .Value "Label" .Label)}}
+	{{- end}}
 </div>{{end}}
 {{define "journal-mood-chip"}}<input type="radio" class="visually-hidden" name="{{.D.Name}}" value="{{.Value}}" id="{{.D.IDPrefix}}-{{.Value}}"{{if eq .Value .D.Current}} checked{{end}}><label for="{{.D.IDPrefix}}-{{.Value}}" class="journal-chip">{{.Label}}</label>{{end}}
 
