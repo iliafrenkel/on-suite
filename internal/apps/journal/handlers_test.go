@@ -537,3 +537,21 @@ func TestOlderEntriesKeepMood(t *testing.T) {
 		t.Errorf("older link = %q, lacks mood=good", href)
 	}
 }
+
+// A day with more than a page of entries pages within that day (#670).
+func TestOlderEntriesKeepDate(t *testing.T) {
+	s := newServer(t)
+	s.Clock.Set(localAt(2026, 12, 1, 12, 0))
+	base := localAt(2026, 11, 11, 0, 0)
+	for i := 0; i < 35; i++ {
+		write(t, s, s.Alice.User.ID, base.Add(time.Duration(i)*time.Minute), "", fmt.Sprintf("entry %d", i))
+	}
+	doc := s.Get(t, s.Alice, "/journal/?date=2026-11-11")
+	href, _ := htmlassert.Attr(doc.MustHave("a.journal-older"), "href")
+	if !strings.Contains(href, "date=2026-11-11") {
+		t.Errorf("older link = %q, lacks date=2026-11-11", href)
+	}
+	if got := cards(s.Get(t, s.Alice, href)); got != 5 {
+		t.Errorf("older page cards = %d, want 5", got)
+	}
+}

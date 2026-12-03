@@ -32,7 +32,7 @@ func TestCrumbsDoNotRepeatTheAppName(t *testing.T) {
 	titled := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "A quiet morning", "x")
 	plain := write(t, s, s.Alice.User.ID, localAt(2026, 11, 30, 7, 42), "", "y")
 	for path, want := range map[string]string{
-		"/journal/":                         "/ ON Journal",
+		"/journal/":                         "/ ON Journal /Timeline",
 		"/journal/new":                      "/ ON Journal /New entry",
 		"/journal/edit/" + idStr(titled.ID): "/ ON Journal /Edit entry",
 		"/journal/trash":                    "/ ON Journal /Trash",
@@ -42,6 +42,20 @@ func TestCrumbsDoNotRepeatTheAppName(t *testing.T) {
 		if got := crumb(s.Get(t, s.Alice, path)); got != want {
 			t.Errorf("%s crumb = %q, want %q", path, got, want)
 		}
+	}
+}
+
+// The timeline names itself in the browser tab, like every other Journal
+// page (#651), and keeps that title after a refused plain quick capture.
+func TestTimelineTabTitle(t *testing.T) {
+	s := newServer(t)
+	const want = "Timeline · ON Suite"
+	if got := htmlassert.Text(s.Get(t, s.Alice, "/journal/").MustHave("title")); got != want {
+		t.Errorf("timeline title = %q, want %q", got, want)
+	}
+	rec := s.Post(t, s.Alice, "/journal/quick", url.Values{"body": {"   "}})
+	if got := htmlassert.Text(parse(t, rec).MustHave("title")); got != want {
+		t.Errorf("refused quick capture title = %q, want %q", got, want)
 	}
 }
 
