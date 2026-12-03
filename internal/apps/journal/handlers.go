@@ -49,6 +49,26 @@ func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 // today is the local day by the store clock.
 func (a *App) today() string { return a.store.Now().In(time.Local).Format("2006-01-02") }
 
+// otdHiddenCookie holds the day the On This Day strip was hidden on.
+// journal.js sets it from the strip's Hide button; it lasts for the browser
+// session, and the server leaves the strip out while it names today, so a
+// hidden strip never shows for a moment before the script runs (#669).
+const otdHiddenCookie = "journal_otd_hidden"
+
+// onThisDay is the timeline's On This Day strip for userID, or nil when
+// there is no earlier entry for today's date or the strip is hidden today.
+func (a *App) onThisDay(r *http.Request, userID int64) (*otdView, error) {
+	today := a.today()
+	if c, err := r.Cookie(otdHiddenCookie); err == nil && c.Value == today {
+		return nil, nil
+	}
+	e, found, err := a.store.OnThisDay(r.Context(), userID, today)
+	if err != nil || !found {
+		return nil, err
+	}
+	return newOTD(e, today), nil
+}
+
 // timeline builds the timeline's data for the signed-in user: one page of
 // entries under the filters, the tags to filter by and, when the redirect
 // from Move to trash names one, the entry to offer Undo for.
@@ -115,13 +135,9 @@ func (a *App) index(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !v.Filtered && f.Before == 0 {
-		e, found, err := a.store.OnThisDay(r.Context(), userID, a.today())
-		if err != nil {
+		if v.OnThisDay, err = a.onThisDay(r, userID); err != nil {
 			a.fail(w, r, err)
 			return
-		}
-		if found {
-			v.OnThisDay = newOTD(e, a.today())
 		}
 	}
 	if id, err := strconv.ParseInt(qs.Get("trashed"), 10, 64); err == nil && id > 0 {
@@ -185,6 +201,9 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		v, terr := a.timeline(r, userID, ListFilter{}, "")
+		if terr == nil {
+			v.OnThisDay, terr = a.onThisDay(r, userID)
+		}
 		if terr != nil {
 			a.fail(w, r, terr)
 			return

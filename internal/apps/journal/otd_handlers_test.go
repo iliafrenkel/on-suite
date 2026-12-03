@@ -2,6 +2,9 @@ package journal_test
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -91,6 +94,42 @@ func TestOnThisDayNotOnOlderPages(t *testing.T) {
 	if n := len(s.Get(t, s.Alice, href).QueryAll("#journal-otd")); n != 0 {
 		t.Error("strip shown on an Older entries page")
 	}
+}
+
+// Hiding the strip sets a session cookie naming the day; while it names
+// today the server leaves the strip out, so it can't flash before the
+// script runs (#669). A cookie from another day doesn't hide it.
+func TestOnThisDayHiddenByCookie(t *testing.T) {
+	s := newServer(t)
+	s.Clock.Set(localAt(2026, 12, 1, 12, 0))
+	write(t, s, s.Alice.User.ID, localAt(2025, 12, 1, 9, 0), "First swim", "The water was cold.")
+	get := func(day string) *htmlassert.Doc {
+		req := httptest.NewRequest("GET", "/journal/", nil)
+		req.AddCookie(&http.Cookie{Name: "journal_otd_hidden", Value: day})
+		return parse(t, s.Do(t, s.Alice, req))
+	}
+	if n := len(get("2026-12-01").QueryAll("#journal-otd")); n != 0 {
+		t.Error("strip shown although hidden today")
+	}
+	get("2026-11-30").MustHave("#journal-otd")
+
+	body := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/journal.js", nil)).Body.String()
+	if !strings.Contains(body, `"journal_otd_hidden"`) {
+		t.Error("journal.js doesn't set the journal_otd_hidden cookie")
+	}
+}
+
+// A plain (no-JS) refused quick capture re-renders the timeline with the
+// strip, like the timeline itself (#669).
+func TestOnThisDayAfterRefusedQuickCapture(t *testing.T) {
+	s := newServer(t)
+	s.Clock.Set(localAt(2026, 12, 1, 12, 0))
+	write(t, s, s.Alice.User.ID, localAt(2025, 12, 1, 9, 0), "First swim", "The water was cold.")
+	rec := s.Post(t, s.Alice, "/journal/quick", url.Values{"body": {"   "}})
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", rec.Code)
+	}
+	parse(t, rec).MustHave("#journal-otd")
 }
 
 func TestTimelineDateFilter(t *testing.T) {

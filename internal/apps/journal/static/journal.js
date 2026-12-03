@@ -453,17 +453,19 @@
 	// ---- On This Day ----------------------------------------------------------
 	// The strip's dismiss button needs script, so it starts hidden. Dismissing
 	// lasts for the browser session and only for the day it was dismissed on.
-	var OTD_KEY = "journal:otd-hidden";
+	// It is a session cookie, not storage, so the server can leave a hidden
+	// strip out of the page instead of the script hiding it after a flash.
+	var OTD_COOKIE = "journal_otd_hidden";
 
 	function onThisDay() {
 		var strip = $("#journal-otd");
 		var btn = strip && $("button", strip);
 		if (!btn) return;
 		var day = strip.getAttribute("data-otd-day");
-		if (store(function () { return sessionStorage.getItem(OTD_KEY); }) === day) { strip.hidden = true; return; }
 		btn.hidden = false;
 		btn.addEventListener("click", function () {
-			store(function () { sessionStorage.setItem(OTD_KEY, day); });
+			var secure = location.protocol === "https:" ? "; Secure" : "";
+			document.cookie = OTD_COOKIE + "=" + encodeURIComponent(day) + "; path=/journal; SameSite=Lax" + secure;
 			strip.hidden = true;
 		});
 	}
