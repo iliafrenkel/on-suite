@@ -85,7 +85,7 @@ func newCard(e Entry) Card {
 	if c.Short = isShort(e.Title, e.Body, e.PhotoCount); c.Short {
 		c.Body = markdown.RenderSimple(e.Body)
 	} else {
-		c.Excerpt = markdown.Excerpt(e.Body, excerptRunes)
+		c.Excerpt = markdown.TitledExcerpt(e.Body, e.Title, excerptRunes)
 	}
 	return c
 }
