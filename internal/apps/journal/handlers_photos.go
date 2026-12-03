@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"strconv"
 	"time"
@@ -26,22 +27,32 @@ func (a *App) photoRejected(w http.ResponseWriter, msg string) {
 	_, _ = io.WriteString(w, msg)
 }
 
-// processPhoto runs ProcessPhoto holding one of photoSem's slots, so only
-// a couple of photos are decoded at once.
-func (a *App) processPhoto(ctx context.Context, data []byte) (ProcessedPhoto, error) {
+// processPhoto reads the upload and runs ProcessPhoto holding one of
+// photoSem's slots, so only a couple of photos are read into memory and
+// decoded at once. The upload waits on disk (or in the form's small memory
+// buffer) for its slot, not as a 20 MB slice (#655).
+func (a *App) processPhoto(ctx context.Context, file io.Reader) (ProcessedPhoto, error) {
 	select {
 	case a.photoSem <- struct{}{}:
 		defer func() { <-a.photoSem }()
 	case <-ctx.Done():
 		return ProcessedPhoto{}, ctx.Err()
 	}
+	data, err := io.ReadAll(io.LimitReader(file, maxPhotoBytes+1))
+	if err != nil {
+		return ProcessedPhoto{}, photoErr(photoNotRead)
+	}
+	if len(data) > maxPhotoBytes {
+		return ProcessedPhoto{}, photoErr(photoTooBig)
+	}
 	return ProcessPhoto(data, time.Local)
 }
 
-// readPhotoPart reads the optional multipart part "photo": its bytes, or nil
-// when the request has none (not multipart, no part, or an empty file picker).
-// A non-empty msg is the reason the part can't be used.
-func readPhotoPart(w http.ResponseWriter, r *http.Request) (data []byte, msg string) {
+// readPhotoPart finds the optional multipart part "photo" without reading
+// it: the open file, or nil when the request has none (not multipart, no
+// part, or an empty file picker). The caller closes it. A non-empty msg is
+// the reason the part can't be used.
+func readPhotoPart(r *http.Request) (file multipart.File, msg string) {
 	if err := r.ParseMultipartForm(1 << 20); err != nil {
 		var tooLarge *http.MaxBytesError
 		switch {
@@ -59,18 +70,15 @@ func readPhotoPart(w http.ResponseWriter, r *http.Request) (data []byte, msg str
 	if err != nil {
 		return nil, photoNotRead
 	}
-	defer func() { _ = file.Close() }()
 	if header.Size == 0 && header.Filename == "" {
+		_ = file.Close()
 		return nil, ""
 	}
 	if header.Size > maxPhotoBytes {
+		_ = file.Close()
 		return nil, photoTooBig
 	}
-	data, err = io.ReadAll(http.MaxBytesReader(w, file, maxPhotoBytes))
-	if err != nil {
-		return nil, photoTooBig
-	}
-	return data, ""
+	return file, ""
 }
 
 // uploadPhoto takes one photo in field "photo", processes it, stages it and
@@ -80,8 +88,10 @@ func (a *App) uploadPhoto(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	data, msg := readPhotoPart(w, r)
-	if msg == "" && data == nil {
+	file, msg := readPhotoPart(r)
+	if file != nil {
+		defer func() { _ = file.Close() }()
+	} else if msg == "" {
 		msg = photoNotRead
 	}
 	if msg != "" {
@@ -89,7 +99,7 @@ func (a *App) uploadPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p, err := a.processPhoto(r.Context(), data)
+	p, err := a.processPhoto(r.Context(), file)
 	var pe *PhotoError
 	switch {
 	case errors.As(err, &pe):
