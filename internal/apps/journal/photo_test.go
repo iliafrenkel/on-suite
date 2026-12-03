@@ -177,6 +177,34 @@ func TestProcessPhotoStaysUnderCap(t *testing.T) {
 	}
 }
 
+// A photo still over 1 MB at 2048 px and the lowest quality is retried at
+// 1600 px (#657). The top 60% is noise and the rest flat: too busy for 2048
+// px at q65, small enough at 1600 (40-80% noise all land here).
+func TestProcessPhotoFallsBackTo1600(t *testing.T) {
+	img := noiseRGBA(2048, 2048)
+	flat := 2048 * 60 / 100
+	for y := flat; y < 2048; y++ {
+		for x := 0; x < 2048; x++ {
+			i := img.PixOffset(x, y)
+			img.Pix[i], img.Pix[i+1], img.Pix[i+2] = 200, 190, 180
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	p, err := journal.ProcessPhoto(buf.Bytes(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Width != 1600 || p.Height != 1600 {
+		t.Errorf("size = %dx%d, want the 1600 px fallback", p.Width, p.Height)
+	}
+	if len(p.JPEG) > 1<<20 {
+		t.Errorf("JPEG is %d bytes, over the cap", len(p.JPEG))
+	}
+}
+
 func TestProcessPhotoRejects(t *testing.T) {
 	jpg := quadrantJPEG(t, 64, 64)
 	cases := []struct {

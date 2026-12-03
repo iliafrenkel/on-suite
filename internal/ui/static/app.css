@@ -5871,6 +5871,14 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 	/* Template rows are trash rows too, so this must follow the rule above. */
 	.journal-template-row { grid-template-columns: minmax(0, 1fr); }
 	.journal-template-row .journal-trash-actions { justify-content: flex-start; }
+	/* Photo tiles widen so their move and remove buttons are 44px touch
+	 * targets side by side (#656). */
+	.journal-photo,
+	.journal-photo img,
+	.journal-photo-add { width: 132px; }
+	/* 16px keeps iOS from zooming in when the caption takes focus. */
+	.journal-photo input[type="text"] { padding: 6px; font-size: 16px; }
+	.journal-photo-actions .journal-icon-btn { width: 44px; height: 44px; }
 	.journal-read-title { font-size: 1.75rem; }
 	.journal-lead.has-thumb { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
 	.journal-lead-thumb { order: -1; max-width: 16rem; }

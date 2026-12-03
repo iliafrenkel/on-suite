@@ -163,7 +163,10 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	data, msg := readPhotoPart(w, r)
+	file, msg := readPhotoPart(r)
+	if file != nil {
+		defer func() { _ = file.Close() }()
+	}
 	if err := r.ParseForm(); err != nil {
 		a.deps.Errors.Status(w, r, http.StatusBadRequest)
 		return
@@ -172,9 +175,9 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 	body := r.PostFormValue("body")
 	f, err := EntryInput{Body: body, Mood: r.PostFormValue("mood"), Date: now.Format("2006-01-02"), Time: now.Format("15:04")}.Parse(time.Local)
 	var photo ProcessedPhoto
-	if err == nil && msg == "" && data != nil {
+	if err == nil && msg == "" && file != nil {
 		var pe *PhotoError
-		photo, err = a.processPhoto(r.Context(), data)
+		photo, err = a.processPhoto(r.Context(), file)
 		if errors.As(err, &pe) {
 			msg, err = pe.Message, nil
 		}
@@ -182,7 +185,7 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 	if err == nil && msg == "" {
 		err = a.store.Do(r.Context(), func(o *Ops) error {
 			e, err := o.Create(r.Context(), userID, f)
-			if err != nil || data == nil {
+			if err != nil || file == nil {
 				return err
 			}
 			_, err = o.AddPhoto(r.Context(), userID, e.ID, photo)
