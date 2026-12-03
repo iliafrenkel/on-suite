@@ -154,7 +154,7 @@ func (a *App) trash(w http.ResponseWriter, r *http.Request) {
 		left := daysLeftLabel(e.DaysLeft)
 		v.Rows = append(v.Rows, trashRow{
 			ID: e.ID, Date: strings.ToUpper(e.At.In(time.Local).Format("2 Jan 2006")),
-			Title: e.Title, Excerpt: markdown.Excerpt(e.Body, 120), Left: left,
+			Title: e.Title, Excerpt: markdown.TitledExcerpt(e.Body, e.Title, 120), Left: left,
 		})
 	}
 	page := a.deps.Page(r, "Trash")

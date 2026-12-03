@@ -71,12 +71,28 @@ func RenderSimple(src string) template.HTML {
 
 // Excerpt returns the plain text of src with markup removed and whitespace
 // collapsed, cut to at most max runes at the last space, with … appended only
-// when it was cut.
-func Excerpt(src string, max int) string {
+// when it was cut. A heading ends in a full stop unless it already ends in
+// punctuation, so "# Saturday" and the paragraph after it read "Saturday.
+// Went to the market." rather than running together.
+func Excerpt(src string, max int) string { return TitledExcerpt(src, "", max) }
+
+// TitledExcerpt is Excerpt for a body shown under title: when the body
+// starts with a heading that repeats title (ignoring case and outer
+// spaces), that heading is left out. An empty title leaves everything in.
+func TitledExcerpt(src, title string, max int) string {
 	source := []byte(src)
 	doc := md.Parser().Parse(text.NewReader(source))
+	var skip ast.Node
+	if h, ok := doc.FirstChild().(*ast.Heading); ok && title != "" &&
+		strings.EqualFold(strings.TrimSpace(plainText(h, source)), strings.TrimSpace(title)) {
+		skip = h
+	}
 	var sb strings.Builder
+	headingAt := 0
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if n == skip {
+			return ast.WalkSkipChildren, nil
+		}
 		switch n := n.(type) {
 		case *ast.Text:
 			if entering {
@@ -89,8 +105,19 @@ func Excerpt(src string, max int) string {
 			if entering {
 				sb.Write(n.Value)
 			}
+		case *ast.Heading:
+			if entering {
+				headingAt = sb.Len()
+			} else {
+				// A heading has no full stop of its own; give it one so it
+				// doesn't run into the next sentence (#658).
+				if t := strings.TrimSpace(sb.String()[headingAt:]); t != "" && !endsInPunct(t) {
+					sb.WriteByte('.')
+				}
+				sb.WriteByte(' ')
+			}
 		default:
-			// Separate blocks so "# T" and the paragraph after it don't fuse.
+			// Separate blocks so a paragraph and the list after it don't fuse.
 			if !entering && n.Type() == ast.TypeBlock {
 				sb.WriteByte(' ')
 			}
@@ -109,6 +136,31 @@ func Excerpt(src string, max int) string {
 		}
 	}
 	return strings.TrimRight(string(cut), " ") + "…"
+}
+
+// plainText is the text inside n, markup removed.
+func plainText(n ast.Node, source []byte) string {
+	var sb strings.Builder
+	_ = ast.Walk(n, func(c ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch c := c.(type) {
+		case *ast.Text:
+			sb.Write(c.Segment.Value(source))
+		case *ast.String:
+			sb.Write(c.Value)
+		}
+		return ast.WalkContinue, nil
+	})
+	return sb.String()
+}
+
+// endsInPunct reports whether s ends in punctuation that already closes a
+// heading, so Excerpt adds no full stop after it.
+func endsInPunct(s string) bool {
+	r, _ := utf8.DecodeLastRuneInString(s)
+	return strings.ContainsRune(".!?:;…", r)
 }
 
 func lastSpace(r []rune) int {

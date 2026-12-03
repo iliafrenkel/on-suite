@@ -91,7 +91,42 @@ func TestExcerpt(t *testing.T) {
 	if got := Excerpt("short body", 100); got != "short body" {
 		t.Errorf("Excerpt = %q, want no ellipsis", got)
 	}
-	if got := Excerpt("# T\n\nfirst\nsecond", 100); got != "T first second" {
+	if got := Excerpt("# T\n\nfirst\nsecond", 100); got != "T. first second" {
 		t.Errorf("Excerpt = %q, want blocks and soft breaks separated by one space", got)
+	}
+}
+
+// A heading gets a full stop so it doesn't run into the next sentence,
+// unless it already ends in punctuation (#658).
+func TestExcerptHeadings(t *testing.T) {
+	for src, want := range map[string]string{
+		"# Saturday\n\nWent to the market.":           "Saturday. Went to the market.",
+		"## Highlights:\n\nA swim.":                   "Highlights: A swim.",
+		"### Really?\n\nYes.":                         "Really? Yes.",
+		"## Done.\n\nRest.":                           "Done. Rest.",
+		"Intro line.\n\n## *Lessons*\n\n- one\n- two": "Intro line. Lessons. one two",
+		"Saturday\n========\n\nWent out.":             "Saturday. Went out.",
+		"#\n\nEmpty heading.":                         "Empty heading.",
+	} {
+		if got := Excerpt(src, 100); got != want {
+			t.Errorf("Excerpt(%q) = %q, want %q", src, got, want)
+		}
+	}
+}
+
+// TitledExcerpt leaves out a leading heading that repeats the title, and
+// only that (#658).
+func TestTitledExcerpt(t *testing.T) {
+	for _, c := range []struct{ src, title, want string }{
+		{"# Saturday\n\nWent to the market.", "Saturday", "Went to the market."},
+		{"# saturday \n\nWent out.", " SATURDAY", "Went out."},
+		{"# Saturday\n\nWent out.", "Sunday", "Saturday. Went out."},
+		{"# Saturday\n\nWent out.", "", "Saturday. Went out."},
+		{"Went out.\n\n# Saturday", "Saturday", "Went out. Saturday."},
+		{"# **Saturday**\n\nWent out.", "Saturday", "Went out."},
+	} {
+		if got := TitledExcerpt(c.src, c.title, 100); got != c.want {
+			t.Errorf("TitledExcerpt(%q, %q) = %q, want %q", c.src, c.title, got, c.want)
+		}
 	}
 }

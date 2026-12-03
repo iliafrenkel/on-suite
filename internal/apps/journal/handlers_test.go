@@ -555,3 +555,20 @@ func TestOlderEntriesKeepDate(t *testing.T) {
 		t.Errorf("older page cards = %d, want 5", got)
 	}
 }
+
+// A card's excerpt gives a heading a full stop, and leaves out a leading
+// heading that only repeats the title (#658).
+func TestCardExcerptHeadings(t *testing.T) {
+	s := newServer(t)
+	s.Clock.Set(localAt(2026, 12, 1, 12, 0))
+	write(t, s, s.Alice.User.ID, localAt(2026, 11, 28, 9, 0), "Saturday", "# Saturday\n\nWent to the market.")
+	write(t, s, s.Alice.User.ID, localAt(2026, 11, 29, 9, 0), "Weekend", "# Sunday\n\nSlept in.")
+	var got []string
+	for _, p := range s.Get(t, s.Alice, "/journal/").QueryAll(".journal-excerpt") {
+		got = append(got, htmlassert.Text(p))
+	}
+	want := []string{"Sunday. Slept in.", "Went to the market."}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("excerpts = %q, want %q", got, want)
+	}
+}
