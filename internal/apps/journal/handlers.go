@@ -107,8 +107,12 @@ func (a *App) timeline(r *http.Request, userID int64, f ListFilter, prevDate str
 	return v, nil
 }
 
+// timelineTitle names the timeline in the browser tab and the breadcrumb.
+// Not "Journal": the crumb already starts with "ON Journal" (#651, #530).
+const timelineTitle = "Timeline"
+
 func (a *App) renderIndex(w http.ResponseWriter, r *http.Request, status int, v indexView) {
-	page := a.deps.Page(r, "")
+	page := a.deps.Page(r, timelineTitle)
 	v.Title, v.Shell = page.Title, page.Shell
 	page.Data = v
 	if err := a.deps.Render.Page(w, status, "journal/index", page); err != nil {
@@ -225,7 +229,7 @@ func (a *App) quick(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
-	page := a.deps.Page(r, "")
+	page := a.deps.Page(r, timelineTitle)
 	v.Title, v.Shell, v.OOB = page.Title, page.Shell, true
 	if err := a.deps.Render.Fragment(w, http.StatusOK, "journal/index", "journal-quick-swap", v); err != nil {
 		a.deps.Errors.Internal(w, r, err)
