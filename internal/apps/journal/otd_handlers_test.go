@@ -1,8 +1,10 @@
 package journal_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/iliafrenkel/on-suite/internal/htmlassert"
 )
@@ -66,6 +68,28 @@ func TestOnThisDayStrip(t *testing.T) {
 	write(t, s, bob, localAt(2025, 12, 1, 9, 0), "Bob's swim", "x")
 	if got := htmlassert.Text(s.Get(t, s.Bob, "/journal/").MustHave("#journal-otd a.journal-otd-text")); got != "Bob's swim" {
 		t.Errorf("Bob's strip = %q", got)
+	}
+}
+
+// The strip belongs to the top of the timeline, not to an Older entries
+// page (#670).
+func TestOnThisDayNotOnOlderPages(t *testing.T) {
+	s := newServer(t)
+	s.Clock.Set(localAt(2026, 12, 1, 12, 0))
+	alice := s.Alice.User.ID
+	write(t, s, alice, localAt(2025, 12, 1, 9, 0), "First swim", "The water was cold.")
+	base := localAt(2026, 10, 1, 9, 0)
+	for i := 0; i < 35; i++ {
+		write(t, s, alice, base.Add(time.Duration(i)*24*time.Hour), "", fmt.Sprintf("entry %d", i))
+	}
+	doc := s.Get(t, s.Alice, "/journal/")
+	doc.MustHave("#journal-otd")
+	href, _ := htmlassert.Attr(doc.MustHave("a.journal-older"), "href")
+	if !strings.Contains(href, "before=") {
+		t.Fatalf("older link = %q, lacks before=", href)
+	}
+	if n := len(s.Get(t, s.Alice, href).QueryAll("#journal-otd")); n != 0 {
+		t.Error("strip shown on an Older entries page")
 	}
 }
 

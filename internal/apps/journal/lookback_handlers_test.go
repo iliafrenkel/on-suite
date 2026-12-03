@@ -367,8 +367,17 @@ func TestStatsIgnoreFutureEntries(t *testing.T) {
 	if l, _ := htmlassert.Attr(doc.MustHave(".journal-heatmap"), "aria-label"); !strings.HasSuffix(l, "0 days written") {
 		t.Errorf("aria-label = %q", l)
 	}
-	if n := len(doc.QueryAll(".journal-heatmap i.l3")); n != 0 {
-		t.Errorf("shaded future cells = %d", n)
+	future := doc.QueryAll(".journal-heatmap i.future")
+	if len(future) == 0 {
+		t.Fatal("no future cells in the heatmap")
+	}
+	for _, c := range future {
+		class, _ := htmlassert.Attr(c, "class")
+		for _, l := range strings.Fields(class) {
+			if l == "l1" || l == "l2" || l == "l3" {
+				t.Errorf("future cell has class %q", class)
+			}
+		}
 	}
 	for _, r := range doc.QueryAll("#journal-mood-30 rect") {
 		if w, _ := htmlassert.Attr(r, "width"); w != "0" {
