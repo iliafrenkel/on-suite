@@ -76,7 +76,9 @@ func (a *App) prompt(w http.ResponseWriter, r *http.Request) {
 		if len(exclude) == len(prompts) {
 			break
 		}
-		if n, err := strconv.Atoi(f); err == nil {
+		// Junk and out-of-range values would take some of newPrompt's 59
+		// slots of history without excluding anything (#663).
+		if n, err := strconv.Atoi(f); err == nil && n >= 0 && n < len(prompts) {
 			exclude = append(exclude, n)
 		}
 	}
