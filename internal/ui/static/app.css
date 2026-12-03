@@ -5225,6 +5225,8 @@ main:has(.books-home) { max-width: none; padding: 0; }
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
+	justify-content: flex-end;
+	margin-left: auto;
 	gap: var(--s-2);
 }
 .journal-menu { position: relative; }

@@ -14,6 +14,9 @@ func TestJournalToolbarLayout(t *testing.T) {
 	css := loadAppCSS(t)
 	css.mustDeclare("", ".journal-toolbar", "display: flex", "flex-wrap: wrap", "justify-content: space-between", "align-items: center")
 	css.mustDeclare("", ".journal-toolbar-end", "display: flex", "flex-wrap: wrap", "align-items: center")
+	// When the group wraps under the views (tablets, a filtered timeline), it
+	// stays on the right rather than falling to the start of the new row.
+	css.mustDeclare("", ".journal-toolbar-end", "margin-left: auto", "justify-content: flex-end")
 	css.mustDeclare("", ".journal-menu-panel", "position: absolute", "right: 0")
 	css.mustDeclare("@media (max-width: 640px)", ".journal-toolbar-end", "flex: 1 0 100%")
 	// The four views fit one phone row as words alone.
