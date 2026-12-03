@@ -20,6 +20,8 @@ paragraphs, and headings, lists and quotes work too. The word count
 shows in full screen. Click **Save entry** when you are done, or **Cancel**
 to leave without saving.
 
+![The composer with a prompt above the title and Details open: when, mood, tags, place, template and photos, then the text](images/journal-composer.png)
+
 ### Details
 
 Click **Details** under the title to set when the entry is about, to tag
@@ -154,6 +156,8 @@ day. A short entry with no title is shown in full; a longer one shows its
 title and the first few lines, with a **Read entry →** link. Click
 **Older entries** to go further back.
 
+![The timeline: On This Day and the quick capture box above the latest entries, grouped by month and day](images/journal-timeline.png)
+
 An entry with photos appears as a card with a thumbnail.
 
 Click an entry's time to open it in the reading view. One photo shows
@@ -161,6 +165,8 @@ large, with its caption; several show as a grid. Click or tap any photo to
 see it full size, and press **Esc** or the close button to close it. In the
 reading view, the pencil icon (**Edit**) opens the composer, and the bin
 icon (**Move to trash**) removes the entry.
+
+![An entry in the reading view: its title, mood and tags above a grid of three photos and the text](images/journal-entry.png)
 
 ## On This Day
 
@@ -184,6 +190,8 @@ entries below the grid; a day with none says **Nothing written on this
 day.** Use **← Prev** and **Next →** to change month, and **Today** to come
 back to the current one.
 
+![The calendar for December, with a count on each day that has entries](images/journal-calendar.png)
+
 ## Stats
 
 The **Stats** tab shows how your writing is going:
@@ -194,6 +202,8 @@ The **Stats** tab shows how your writing is going:
 - **Longest streak** — your best run of days in a row.
 - **Days written in** this month, such as **Days written in December**.
 - **Entries** and **Words** — totals across your journal.
+
+![Stats: five cards across the top, the last 12 months as a full-width grid of days, and the mood bars below](images/journal-stats.png)
 
 Under the cards, **The last 12 months** is a grid with a square for every
 day, in weeks from Monday. A darker square means more words written that

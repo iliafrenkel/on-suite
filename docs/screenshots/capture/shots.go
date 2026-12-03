@@ -120,6 +120,16 @@ var shots = []shot{
 	{Name: "docs/user/images/focus-running.png", URL: "/focus/run/1", Height: 660, Setup: focusRunning},
 	{Name: "docs/user/images/focus-history.png", URL: "/focus/history", Height: 1000},
 
+	// docs/user/journal.md
+	{Name: "docs/user/images/journal-timeline.png", URL: "/journal/", Height: 900},
+	{Name: "docs/user/images/journal-composer.png", URL: "/journal/new", Height: 820, Setup: `
+		document.querySelector('details.journal-details').open = true;
+		document.getElementById('journal-title').value = 'A long walk home';
+		document.getElementById('journal-body').value = 'Took the river path instead of the bus. The light was low and gold the whole way.\n\nI should do this more often.';`},
+	{Name: "docs/user/images/journal-entry.png", URL: "/journal/e/20", Height: 1000},
+	{Name: "docs/user/images/journal-calendar.png", URL: "/journal/calendar", Height: 760},
+	{Name: "docs/user/images/journal-stats.png", URL: "/journal/stats", Height: 820},
+
 	// docs/user/books.md
 	// Book 1 is A Study in Scarlet, on the Reading shelf in the seed. Nothing
 	// here imports a file or presses Find cover, so no request reaches
@@ -159,4 +169,6 @@ var shots = []shot{
 	{Name: "docs/images/app-flash-dark.png", URL: "/flash/2/cards/", Theme: "dark"},
 	{Name: "docs/images/app-focus-light.png", URL: "/focus/run/1", Setup: focusRunning},
 	{Name: "docs/images/app-focus-dark.png", URL: "/focus/run/1", Theme: "dark", Setup: focusRunning},
+	{Name: "docs/images/app-journal-light.png", URL: "/journal/"},
+	{Name: "docs/images/app-journal-dark.png", URL: "/journal/", Theme: "dark"},
 }

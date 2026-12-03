@@ -262,19 +262,20 @@ func TestSeedFillsEveryApp(t *testing.T) {
 // makes that a test failure instead of a silently wrong screenshot. Change
 // it together with shots.go.
 var shotIDs = map[string]map[int64]string{
-	"paste":  {3: "Home server docker-compose", 7: "Japan trip packing list", 8: "Retry with backoff"},
-	"notes":  {25: "Before we go"},
-	"reader": {10: "The Orionids peak this month: how to watch"},
-	"flash":  {1: "Japanese travel phrases", 2: "F1 circuits"},
-	"later":  {1: "The case for reading slowly"},
-	"focus":  {1: "Deep work"},
-	"books":  {1: "A Study in Scarlet"},
+	"paste":   {3: "Home server docker-compose", 7: "Japan trip packing list", 8: "Retry with backoff"},
+	"notes":   {25: "Before we go"},
+	"reader":  {10: "The Orionids peak this month: how to watch"},
+	"flash":   {1: "Japanese travel phrases", 2: "F1 circuits"},
+	"later":   {1: "The case for reading slowly"},
+	"focus":   {1: "Deep work"},
+	"books":   {1: "A Study in Scarlet"},
+	"journal": {20: "A slower Sunday"},
 }
 
 // shotIDRe finds the seeded IDs in shots.go URLs: /paste/3, /notes/25,
 // /reader/item/10, /flash/2/cards/, /flash/review/2, /later/a/1, /focus/run/1,
-// /books/b/1.
-var shotIDRe = regexp.MustCompile(`URL: "/(paste|notes|reader/item|flash(?:/review)?|later/a|focus/run|books/b)/(\d+)`)
+// /books/b/1, /journal/e/20.
+var shotIDRe = regexp.MustCompile(`URL: "/(paste|notes|reader/item|flash(?:/review)?|later/a|focus/run|books/b|journal/e)/(\d+)`)
 
 func TestShotIDsPointAtTheIntendedItems(t *testing.T) {
 	src, err := os.ReadFile("../capture/shots.go")
@@ -332,6 +333,10 @@ func TestShotIDsPointAtTheIntendedItems(t *testing.T) {
 		"books": func(id int64) (string, error) {
 			b, err := books.NewStore(handle).Get(ctx, demo.ID, id)
 			return b.Title, err
+		},
+		"journal": func(id int64) (string, error) {
+			e, err := journal.NewStore(handle).Entry(ctx, demo.ID, id)
+			return e.Title, err
 		},
 		"flash": func(id int64) (string, error) {
 			d, err := flash.NewStore(handle).DeckByID(ctx, demo.ID, id)
