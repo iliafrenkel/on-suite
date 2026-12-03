@@ -764,13 +764,22 @@
 		var btn = $(".journal-preview-btn"), pane = $("#journal-preview"), ta = $("#journal-body");
 		if (!btn || !pane || !ta) return;
 		btn.hidden = false;
-		btn.setAttribute("aria-pressed", "false");
-		btn.addEventListener("click", function () {
-			var on = btn.getAttribute("aria-pressed") !== "true";
+		function show(on) {
 			btn.setAttribute("aria-pressed", on ? "true" : "false");
 			pane.hidden = !on;
 			ta.hidden = on;
+		}
+		show(false);
+		btn.addEventListener("click", function () {
+			var on = btn.getAttribute("aria-pressed") !== "true";
+			show(on);
 			if (on && window.htmx) window.htmx.trigger(btn, "journal-preview");
+		});
+		// A failed preview goes back to the editor, so the words are never
+		// hidden behind an empty pane; notices() still says what went wrong
+		// (#650).
+		["htmx:responseError", "htmx:sendError", "htmx:timeout"].forEach(function (name) {
+			btn.addEventListener(name, function () { show(false); });
 		});
 	}
 

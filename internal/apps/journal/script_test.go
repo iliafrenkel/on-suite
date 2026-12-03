@@ -121,6 +121,23 @@ func TestApplyDraftTellsTheMetaLine(t *testing.T) {
 	}
 }
 
+// A failed Preview request switches back to the editor (#650).
+func TestFailedPreviewShowsTheEditor(t *testing.T) {
+	s := newServer(t)
+	body := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/journal.js", nil)).Body.String()
+	start := strings.Index(body, "function preview()")
+	if start < 0 {
+		t.Fatal("journal.js lacks preview")
+	}
+	fn := body[start:]
+	fn = fn[:strings.Index(fn, "\n\t}\n")]
+	for _, want := range []string{`"htmx:responseError"`, `"htmx:sendError"`, `"htmx:timeout"`, "show(false)"} {
+		if !strings.Contains(fn, want) {
+			t.Errorf("preview lacks %s", want)
+		}
+	}
+}
+
 // A second declaration of a function hoists over the first and silently
 // replaces it, so every function declared in the script's own scope (one tab in) in journal.js needs its own name.
 func TestJournalScriptHasNoDuplicateFunctions(t *testing.T) {
