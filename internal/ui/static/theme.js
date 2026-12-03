@@ -69,6 +69,32 @@
 		});
 	}
 
+	// On a phone the sidebar is a drawer behind the #shell-menu checkbox
+	// (#683), so it opens and closes with JavaScript off. This adds what a
+	// checkbox can't: opening moves focus into the drawer (otherwise the
+	// next Tab would walk the header first), Escape closes it and hands
+	// focus back to the menu button, and a page restored from the
+	// back/forward cache comes back with it shut, not still open over the
+	// app you left through it.
+	function initShellMenu() {
+		var toggle = document.getElementById("shell-menu");
+		var sidebar = document.querySelector("[data-sidebar]");
+		if (!toggle || !sidebar) return;
+		toggle.addEventListener("change", function () {
+			if (!toggle.checked) return;
+			var link = sidebar.querySelector("a[aria-current]") || sidebar.querySelector("a");
+			if (link) link.focus({ preventScroll: true });
+		});
+		document.addEventListener("keydown", function (e) {
+			if (e.key !== "Escape" || !toggle.checked) return;
+			toggle.checked = false;
+			toggle.focus();
+		});
+		window.addEventListener("pageshow", function (e) {
+			if (e.persisted) toggle.checked = false;
+		});
+	}
+
 	// The server has no reliable notion of its own origin (it may sit behind
 	// a reverse proxy), so the absolute share URL is built here from
 	// location.origin instead of being rendered server-side.
@@ -283,6 +309,7 @@
 	initThemeSwitch();
 	initSidebarToggle();
 	initUserMenu();
+	initShellMenu();
 	initCopyLink();
 	initCopyRaw();
 	initCopyText();

@@ -234,6 +234,53 @@ func TestPageTurnsOffHTMXIndicatorStyles(t *testing.T) {
 
 // TestPageOmitsUserChromeWhenLoggedOut is the negative case that matters: the
 // login page must not offer a logout button.
+// TestShellHasAPhoneMenuDrawer pins #683's markup: a checkbox and its
+// label (the visible menu button, with a name) sit in the header, and a
+// backdrop label after the sidebar closes the drawer when tapped.
+func TestShellHasAPhoneMenuDrawer(t *testing.T) {
+	r := testRenderer(t)
+	rec := httptest.NewRecorder()
+	if err := r.Page(rec, http.StatusOK, "error", render.Page{
+		Shell: render.Shell{LoggedIn: true, Username: "ilia"},
+		Data:  map[string]any{"Status": 404, "Title": "Not found", "Message": "no such page"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	doc := htmlassert.Parse(t, rec.Body.String())
+	box := doc.MustHave(`header #shell-menu`)
+	if box.Data != "input" {
+		t.Fatalf("#shell-menu is <%s>, want <input>", box.Data)
+	}
+	for attr, want := range map[string]string{"type": "checkbox", "autocomplete": "off"} {
+		if v, _ := htmlassert.Attr(box, attr); v != want {
+			t.Errorf("#shell-menu %s = %q, want %q", attr, v, want)
+		}
+	}
+	btn := doc.MustHave(`header .shell-menu-btn`)
+	if v, _ := htmlassert.Attr(btn, "for"); btn.Data != "label" || v != "shell-menu" {
+		t.Errorf("menu button is <%s for=%q>, want <label for=\"shell-menu\">", btn.Data, v)
+	}
+	if got := strings.TrimSpace(htmlassert.Text(btn)); got != "Apps" {
+		t.Errorf("menu button text = %q, want Apps", got)
+	}
+	doc.MustHave(`.shell-menu-btn svg`)
+	// The backdrop comes right after the sidebar inside the app shell.
+	dim := doc.MustHave(`.app-shell .shell-menu-dim`)
+	if v, _ := htmlassert.Attr(dim, "for"); v != "shell-menu" {
+		t.Errorf("backdrop for = %q, want shell-menu", v)
+	}
+	prev := dim.PrevSibling
+	for prev != nil && prev.Type != html.ElementNode {
+		prev = prev.PrevSibling
+	}
+	if prev == nil || prev.Data != "aside" {
+		t.Error("the backdrop does not follow the sidebar")
+	}
+	if v, _ := htmlassert.Attr(dim, "aria-hidden"); v != "true" {
+		t.Errorf("backdrop aria-hidden = %q, want true", v)
+	}
+}
+
 func TestPageOmitsUserChromeWhenLoggedOut(t *testing.T) {
 	r := testRenderer(t)
 	rec := httptest.NewRecorder()
@@ -251,6 +298,7 @@ func TestPageOmitsUserChromeWhenLoggedOut(t *testing.T) {
 	// invariant connectivity.js's graceful-degradation-on-public-pages story
 	// depends on (see its init()'s comment).
 	doc.MustNotHave("[data-conn-indicator]")
+	doc.MustNotHave("#shell-menu")
 }
 
 // TestPageEscapesUntrustedValues guards the property html/template exists to

@@ -128,6 +128,11 @@ var toolbarIcons = map[string]template.HTML{
 		<rect x="3" y="4" width="18" height="16" rx="2"/>
 		<path d="M9 4v16"/>
 	</svg>`,
+	// Three lines: the phone menu button that opens the sidebar drawer
+	// (#683).
+	"menu": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+		<path d="M4 6h16M4 12h16M4 18h16"/>
+	</svg>`,
 	"edit": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
 		<path d="M12 20h9"/>
 		<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
