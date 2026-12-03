@@ -105,6 +105,22 @@ func TestFullScreenEscSkipsPickers(t *testing.T) {
 	}
 }
 
+// applyDraft tells the date and time fields as well as the body, so the
+// meta line follows a draft restored from the template page's offer (#661).
+func TestApplyDraftTellsTheMetaLine(t *testing.T) {
+	s := newServer(t)
+	body := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/journal.js", nil)).Body.String()
+	start := strings.Index(body, "function applyDraft(")
+	if start < 0 {
+		t.Fatal("journal.js lacks applyDraft")
+	}
+	fn := body[start:]
+	fn = fn[:strings.Index(fn, "\n\t\t}\n")]
+	if !strings.Contains(fn, `["body", "date", "time"]`) || !strings.Contains(fn, `new Event("input"`) {
+		t.Errorf("applyDraft doesn't dispatch input on body, date and time:\n%s", fn)
+	}
+}
+
 // A second declaration of a function hoists over the first and silently
 // replaces it, so every function declared in the script's own scope (one tab in) in journal.js needs its own name.
 func TestJournalScriptHasNoDuplicateFunctions(t *testing.T) {

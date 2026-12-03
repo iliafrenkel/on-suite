@@ -212,7 +212,11 @@
 			});
 			showCoords(form);
 			if (notice) notice.hidden = false;
-			if (f.body) f.body.dispatchEvent(new Event("input", { bubbles: true }));
+			// The meta line listens on When's fields: a draft restored after
+			// load (the Restore offer on a template page) must tell them (#661).
+			["body", "date", "time"].forEach(function (k) {
+				if (f[k]) f[k].dispatchEvent(new Event("input", { bubbles: true }));
+			});
 		}
 
 		// Back on the form means the last save did not land.
