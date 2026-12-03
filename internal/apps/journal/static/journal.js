@@ -87,6 +87,13 @@
 	}
 
 	// ---- full screen --------------------------------------------------------
+	var PICKER_TYPES = ["date", "time", "datetime-local", "month", "week"];
+
+	// hasPicker reports whether el is an input that opens a native picker.
+	function hasPicker(el) {
+		return !!el && el.tagName === "INPUT" && PICKER_TYPES.indexOf(el.type) !== -1;
+	}
+
 	function fullScreen() {
 		var fs = $("#journal-fs");
 		if (!fs) return;
@@ -98,6 +105,12 @@
 		document.addEventListener("keydown", function (e) {
 			if (e.key !== "Escape" || !fs.checked) return;
 			if ($("dialog[open]")) return;
+			// Esc in a date or time field closes its native picker. Let that
+			// Esc only leave the field, so the next one leaves full screen.
+			if (hasPicker(e.target)) {
+				e.target.blur();
+				return;
+			}
 			fs.checked = false;
 			fs.dispatchEvent(new Event("change", { bubbles: true }));
 		});
