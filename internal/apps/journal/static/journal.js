@@ -24,10 +24,26 @@
 	}
 
 	// ---- formatting bar -----------------------------------------------------
+	// replaceRange puts text in place of ta's characters from start to end.
+	// It goes through execCommand("insertText"), still the only way to keep
+	// the browser's undo history in a textarea: setting .value clears it, so
+	// Cmd/Ctrl+Z could not step back past a formatting change (#649). Where
+	// insertText is unsupported or refused it falls back to setRangeText.
+	function replaceRange(ta, start, end, text) {
+		ta.focus();
+		ta.setSelectionRange(start, end);
+		var v = ta.value, want = v.slice(0, start) + text + v.slice(end), ok = false;
+		try { ok = document.execCommand("insertText", false, text); } catch (e) { ok = false; }
+		if (!ok || ta.value !== want) {
+			ta.value = v;
+			ta.setRangeText(text, start, end, "end");
+		}
+	}
+
 	function wrap(ta, mark) {
-		var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
-		var sel = v.slice(a, b);
-		ta.value = v.slice(0, a) + mark + sel + mark + v.slice(b);
+		var a = ta.selectionStart, b = ta.selectionEnd;
+		var sel = ta.value.slice(a, b);
+		replaceRange(ta, a, b, mark + sel + mark);
 		ta.setSelectionRange(a + mark.length, b + mark.length);
 	}
 
@@ -42,15 +58,14 @@
 			lines[i] = (typeof how === "function" ? how(i) : how) + lines[i];
 		}
 		var out = lines.join("\n");
-		ta.value = v.slice(0, start) + out + v.slice(end);
+		replaceRange(ta, start, end, out);
 		ta.setSelectionRange(start, start + out.length);
 	}
 
 	function link(ta) {
-		var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
-		var text = v.slice(a, b) || "text";
-		var ins = "[" + text + "](https://)";
-		ta.value = v.slice(0, a) + ins + v.slice(b);
+		var a = ta.selectionStart, b = ta.selectionEnd;
+		var text = ta.value.slice(a, b) || "text";
+		replaceRange(ta, a, b, "[" + text + "](https://)");
 		var s = a + text.length + 3;
 		ta.setSelectionRange(s, s + 8);
 	}

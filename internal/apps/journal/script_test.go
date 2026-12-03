@@ -21,7 +21,7 @@ func TestJournalScriptIsServed(t *testing.T) {
 		t.Errorf("Content-Type = %q", ct)
 	}
 	body := rec.Body.String()
-	for _, fn := range []string{"autoGrow", "formattingBar", "fullScreen", "drafts", "savedDraft", "metaLine", "detailsSummary", "preview", "notices", "photos", "quickPhoto", "exifChip", "place", "lightbox", "moodChips", "filterClearLinks", "promptLine", "templatePicker", "onThisDay"} {
+	for _, fn := range []string{"autoGrow", "replaceRange", "formattingBar", "fullScreen", "drafts", "savedDraft", "metaLine", "detailsSummary", "preview", "notices", "photos", "quickPhoto", "exifChip", "place", "lightbox", "moodChips", "filterClearLinks", "promptLine", "templatePicker", "onThisDay"} {
 		if !strings.Contains(body, "function "+fn) {
 			t.Errorf("journal.js lacks function %s", fn)
 		}
@@ -134,6 +134,30 @@ func TestFailedPreviewShowsTheEditor(t *testing.T) {
 	for _, want := range []string{`"htmx:responseError"`, `"htmx:sendError"`, `"htmx:timeout"`, "show(false)"} {
 		if !strings.Contains(fn, want) {
 			t.Errorf("preview lacks %s", want)
+		}
+	}
+}
+
+// The formatting bar edits the body through replaceRange, which keeps the
+// browser's undo history; assigning ta.value directly would clear it (#649).
+func TestFormattingKeepsUndo(t *testing.T) {
+	s := newServer(t)
+	body := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/journal.js", nil)).Body.String()
+	if !strings.Contains(body, `document.execCommand("insertText", false, text)`) {
+		t.Error("replaceRange doesn't use insertText")
+	}
+	for _, fn := range []string{"wrap", "prefixLines", "link"} {
+		start := strings.Index(body, "function "+fn+"(ta")
+		if start < 0 {
+			t.Fatalf("journal.js lacks %s", fn)
+		}
+		code := body[start:]
+		code = code[:strings.Index(code, "\n\t}\n")]
+		if !strings.Contains(code, "replaceRange(ta,") {
+			t.Errorf("%s doesn't go through replaceRange", fn)
+		}
+		if strings.Contains(code, "ta.value =") {
+			t.Errorf("%s assigns ta.value, which clears undo", fn)
 		}
 	}
 }
