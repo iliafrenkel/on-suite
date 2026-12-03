@@ -5256,12 +5256,19 @@ main:has(.books-home) { max-width: none; padding: 0; }
 	.journal-toolbar-end .journal-filters { flex: 1 0 100%; }
 	.journal-toolbar-end .journal-filters input[type="search"] { flex: 1 1 8rem; width: auto; }
 }
+/* The timeline is a reading column (spec "Timeline width"): quick
+ * capture, On This Day and the entries share one centred 42rem measure,
+ * and the page heading lines up with it. The toolbar keeps the full width. */
 .journal-page-title {
 	display: flex;
 	align-items: center;
 	gap: var(--s-2);
-	margin: 0;
+	width: 100%;
+	max-width: 42rem;
+	margin-inline: auto;
+	margin-bottom: 0;
 }
+.journal-column { width: 100%; max-width: 42rem; margin-inline: auto; }
 .journal-badge {
 	display: inline-flex;
 	align-items: center;

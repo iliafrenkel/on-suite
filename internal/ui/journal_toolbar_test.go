@@ -36,3 +36,11 @@ func TestThemeScriptClosesDataMenus(t *testing.T) {
 		}
 	}
 }
+
+// TestJournalTimelineColumn: the timeline reads as one centred 42rem column,
+// and its heading lines up with it (spec "Timeline width").
+func TestJournalTimelineColumn(t *testing.T) {
+	css := loadAppCSS(t)
+	css.mustDeclare("", ".journal-column", "max-width: 42rem", "margin-inline: auto", "width: 100%")
+	css.mustDeclare("", ".journal-page-title", "max-width: 42rem", "margin-inline: auto")
+}

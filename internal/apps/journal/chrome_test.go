@@ -1,6 +1,7 @@
 package journal_test
 
 import (
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -180,4 +181,21 @@ func TestOnlyTheTimelineHasFiltersAndTheBadgeTitle(t *testing.T) {
 			t.Errorf("%s has %d h1, want 1", p, n)
 		}
 	}
+}
+
+// TestTimelineIsOneColumn: quick capture, On This Day and the stream sit in
+// .journal-column (spec "Timeline width"); a search swap (hx-select
+// #journal-stream) still answers with the stream, which htmx puts back in
+// place inside the column.
+func TestTimelineIsOneColumn(t *testing.T) {
+	s := newServer(t)
+	s.Clock.Set(localAt(2026, 12, 1, 12, 0))
+	write(t, s, s.Alice.User.ID, localAt(2025, 12, 1, 9, 0), "First swim", "The water was cold.")
+	doc := s.Get(t, s.Alice, "/journal/")
+	for _, sel := range []string{".journal-column #journal-quick", ".journal-column #journal-stream", ".journal-column #journal-otd"} {
+		doc.MustHave(sel)
+	}
+	req := httptest.NewRequest("GET", "/journal/?q=swim", nil)
+	req.Header.Set("HX-Request", "true")
+	htmlassert.Parse(t, s.Do(t, s.Alice, req).Body.String()).MustHave("#journal-stream")
 }
