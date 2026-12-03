@@ -44,3 +44,12 @@ func TestJournalTimelineColumn(t *testing.T) {
 	css.mustDeclare("", ".journal-column", "max-width: 42rem", "margin-inline: auto", "width: 100%")
 	css.mustDeclare("", ".journal-page-title", "max-width: 42rem", "margin-inline: auto")
 }
+
+// TestJournalHeatmapFillsTheWidth: the heatmap spans the Stats page like
+// the cards above it, with square cells (spec "Heatmap").
+func TestJournalHeatmapFillsTheWidth(t *testing.T) {
+	css := loadAppCSS(t)
+	css.mustDeclare("", ".journal-hm", "width: 100%")
+	css.mustDeclare("", ".journal-heatmap", "grid-auto-columns: minmax(0, 1fr)", "grid-template-rows: repeat(7, auto)")
+	css.mustDeclare("", ".journal-heatmap i", "aspect-ratio: 1", "width: 100%")
+}
