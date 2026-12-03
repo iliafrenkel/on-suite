@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -101,6 +102,70 @@ func TestUploadBeyondTheBodyLimitIsRefused(t *testing.T) {
 	}
 	if n := photoRows(t, handle); n != 0 {
 		t.Errorf("photo rows = %d, want 0", n)
+	}
+}
+
+// /journal/quick has the same body limit as /journal/photos: past it the
+// CSRF layer answers 413 and nothing is saved or staged (#657).
+func TestQuickBeyondTheBodyLimitIsRefused(t *testing.T) {
+	s, handle := newPhotoServer(t)
+	rec := postMultipart(t, s, s.Alice, "/journal/quick", url.Values{"body": {"Words."}}, make([]byte, 22<<20), false)
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("status = %d, want 413", rec.Code)
+	}
+	if n := photoRows(t, handle); n != 0 {
+		t.Errorf("photo rows = %d, want 0", n)
+	}
+	if list, _, _ := s.Store.List(t.Context(), s.Alice.User.ID, journal.ListFilter{}); len(list) != 0 {
+		t.Errorf("entries = %d, want 0", len(list))
+	}
+}
+
+// A quick capture refused for an empty note neither stages nor saves its
+// photo, with or without htmx (#657).
+func TestQuickEmptyNoteDropsThePhoto(t *testing.T) {
+	s, handle := newPhotoServer(t)
+	for _, hx := range []bool{false, true} {
+		rec := postMultipart(t, s, s.Alice, "/journal/quick", url.Values{"body": {"   "}}, quadrantJPEG(t, 64, 48), hx)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("htmx=%v: status = %d, want 422", hx, rec.Code)
+		}
+	}
+	if n := photoRows(t, handle); n != 0 {
+		t.Errorf("photo rows = %d, want 0", n)
+	}
+	if list, _, _ := s.Store.List(t.Context(), s.Alice.User.ID, journal.ListFilter{}); len(list) != 0 {
+		t.Errorf("entries = %d, want 0", len(list))
+	}
+}
+
+// Photo thumbnails are decoration: in the composer the caption field is
+// what a keyboard or screen reader reaches, and on a timeline card the
+// title link is, so the thumbnail's own link is out of the tab order and
+// hidden from assistive tech (#657).
+func TestPhotoThumbnailsAreDecorative(t *testing.T) {
+	s, _ := newPhotoServer(t)
+	rec := s.UploadHX(t, s.Alice, "/journal/photos", "photo", "p.jpg", quadrantJPEG(t, 64, 48))
+	tile := htmlassert.Parse(t, rec.Body.String())
+	if alt, ok := htmlassert.Attr(tile.MustHave(".journal-photo img"), "alt"); !ok || alt != "" {
+		t.Errorf("tile img alt = %q (present %v), want empty", alt, ok)
+	}
+	tile.MustNotHave(".journal-photo a")
+	id, _ := htmlassert.Attr(tile.MustHave(".journal-photo"), "data-photo")
+	if f, _ := htmlassert.Attr(tile.MustHave(`label[for="journal-caption-`+id+`"]`), "for"); f == "" {
+		t.Error("caption has no label")
+	}
+
+	rec = postMultipart(t, s, s.Alice, "/journal/quick", url.Values{"body": {"Pillow fort."}}, quadrantJPEG(t, 64, 48), false)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("quick status = %d", rec.Code)
+	}
+	link := s.Get(t, s.Alice, "/journal/").MustHave("a.journal-lead-thumb")
+	if v, _ := htmlassert.Attr(link, "tabindex"); v != "-1" {
+		t.Errorf("lead thumb tabindex = %q, want -1", v)
+	}
+	if v, _ := htmlassert.Attr(link, "aria-hidden"); v != "true" {
+		t.Errorf("lead thumb aria-hidden = %q, want true", v)
 	}
 }
 
