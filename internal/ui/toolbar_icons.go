@@ -133,6 +133,12 @@ var toolbarIcons = map[string]template.HTML{
 	"menu": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
 		<path d="M4 6h16M4 12h16M4 18h16"/>
 	</svg>`,
+	// A wall calendar: a page with a header bar and two binding rings
+	// (ON Journal's Calendar view).
+	"calendar": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+		<rect x="4" y="5.5" width="16" height="14.5" rx="1.5"/>
+		<path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>
+	</svg>`,
 	"edit": `<svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
 		<path d="M12 20h9"/>
 		<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>

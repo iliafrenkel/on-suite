@@ -148,6 +148,13 @@ screen awake and shows how much you've focused this week, month and year.
 
 ### ON Journal
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-journal-dark.png">
+    <img src="docs/images/app-journal-light.png" alt="ON Journal: the timeline, with quick capture above the latest entries">
+  </picture>
+</p>
+
 A private daily journal you'll enjoy reading back. Jot a moment down in a
 line, or open the distraction-free composer for something longer, with a
 formatting bar, preview and full screen. Tag your entries, search them,

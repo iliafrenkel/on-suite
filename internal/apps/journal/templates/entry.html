@@ -1,7 +1,7 @@
 {{define "head"}}<script src="/journal/journal.js" defer></script>{{end}}
 {{define "content"}}
 <div class="journal-page stack {{appColor "journal"}}">
-	{{template "journal-head" (dict "Plain" true)}}
+	{{template "journal-toolbar" (dict "Tab" "")}}
 	{{with .Data}}
 	<article class="journal-read-view">
 		<div class="journal-kicker journal-read-kicker"><span>{{.Day}}</span><span>{{.Time}}</span>{{if .Mood}}<a class="journal-mood" href="/journal/?mood={{.Mood}}">{{.MoodLabel}}</a>{{end}}{{if .Place}}<span dir="auto">{{.Place}}</span>{{end}}</div>

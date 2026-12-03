@@ -2,8 +2,10 @@
 
 {{define "content"}}
 <div class="journal-page stack {{appColor "journal"}}">
-	{{template "journal-head" (dict "Filters" .Data "Tab" "journal")}}
+	{{template "journal-toolbar" (dict "Filters" .Data "Tab" "journal")}}
+	<h1 class="journal-page-title"><span class="journal-badge {{appColor "journal"}}">{{icon "journal"}}</span>Journal</h1>
 	{{with .Data}}
+	<div class="journal-column stack">
 	{{if .Trashed}}
 	<div class="journal-notice" role="status">
 		<span>Entry moved to trash</span>
@@ -24,6 +26,7 @@
 	{{end}}
 	{{template "journal-quick" .}}
 	{{template "journal-stream" .}}
+	</div>
 	{{end}}
 </div>
 {{end}}

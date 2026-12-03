@@ -1,30 +1,35 @@
 {{/* ON Journal's shared blocks. */}}
-{{/* journal-head takes a dict: Filters, the timeline's view (nil on pages
-     without the search and tag filter), Tab, "journal" on the timeline or
-     "calendar" on the Calendar page, "stats" on the Stats page, "templates" on the Templates pages (that sub-nav tab is then the
-     current page), and Plain, true on a page whose own
-     h1 is the entry (the header then is not a heading). */}}
-{{define "journal-head"}}
-<div class="journal-head">
-	{{if .Plain}}<p class="journal-head-title"><span class="journal-badge {{appColor "journal"}}">{{icon "journal"}}</span>Journal</p>
-	{{else}}<h1><span class="journal-badge {{appColor "journal"}}">{{icon "journal"}}</span>Journal</h1>{{end}}
-	<a class="button primary" href="/journal/new">New entry</a>
+{{/* journal-toolbar is the Journal's toolbar on every page but the
+     composer (spec 2026-12-03-journal-toolbar-design.md). It takes a dict:
+     Tab names the current view ("journal" for the timeline, "calendar",
+     "stats", "templates", or empty), and Filters is the timeline's view,
+     whose search and tag filter only the timeline shows. The ⋯ menu is a
+     plain <details>, so it opens without JS; data-menu has theme.js close
+     it on an outside click or Escape. */}}
+{{define "journal-toolbar"}}
+<div class="journal-toolbar">
+	<nav class="journal-subnav" aria-label="Journal">
+		{{template "journal-view" (dict "Href" "/journal/" "On" (eq .Tab "journal") "Icon" "list" "Name" "Timeline")}}
+		{{template "journal-view" (dict "Href" "/journal/calendar" "On" (eq .Tab "calendar") "Icon" "calendar" "Name" "Calendar")}}
+		{{template "journal-view" (dict "Href" "/journal/stats" "On" (eq .Tab "stats") "Icon" "stats" "Name" "Stats")}}
+		{{template "journal-view" (dict "Href" "/journal/templates" "On" (eq .Tab "templates") "Icon" "doc" "Name" "Templates")}}
+	</nav>
+	<div class="journal-toolbar-end">
+		{{with .Filters}}{{template "journal-filters" .}}{{end}}
+		<details class="journal-menu" data-menu>
+			<summary class="toolbar-btn toolbar-btn-disclosure" aria-label="More" title="More">{{ticon "more"}}</summary>
+			<div class="journal-menu-panel">
+				<a class="shell-menu-item" href="/journal/trash">{{ticon "trash"}}<span>Trash</span></a>
+				<a class="shell-menu-item" href="/journal/archive">{{ticon "export"}}<span>Export / Import</span></a>
+			</div>
+		</details>
+		<a class="button primary" href="/journal/new">New entry</a>
+	</div>
 </div>
-<nav class="journal-subnav" aria-label="Journal">
-	<a href="/journal/"{{if eq .Tab "journal"}} aria-current="page"{{end}}>Journal</a>
-	<a href="/journal/calendar"{{if eq .Tab "calendar"}} aria-current="page"{{end}}>Calendar</a>
-	<a href="/journal/stats"{{if eq .Tab "stats"}} aria-current="page"{{end}}>Stats</a>
-	<a href="/journal/templates"{{if eq .Tab "templates"}} aria-current="page"{{end}}>Templates</a>
-	{{with .Filters}}{{template "journal-filters" .}}{{end}}
-	<details class="journal-menu">
-		<summary aria-label="More" title="More">⋯</summary>
-		<div class="journal-menu-panel stack">
-			<a href="/journal/trash">Trash</a>
-			<a href="/journal/archive">Export / Import</a>
-		</div>
-	</details>
-</nav>
 {{end}}
+
+{{/* journal-view is one view tab in the toolbar. */}}
+{{define "journal-view"}}<a href="{{.Href}}" class="toolbar-btn toolbar-btn-nav{{if .On}} toolbar-btn-active{{end}}"{{if .On}} aria-current="page"{{end}}>{{ticon .Icon}}{{.Name}}</a>{{end}}
 
 {{/* journal-quick-swap answers a quick capture over htmx: the new stream,
      and the form again out of band so its textarea is empty. */}}

@@ -5206,19 +5206,71 @@ main:has(.books-home) { max-width: none; padding: 0; }
 /* ---- ON Journal (spec docs/superpowers/specs/2026-12-01-on-journal-design.md) ----
  * The timeline's shell: header, sub-navigation, quick capture and the empty
  * state. The badge takes its colour from a swatch-c-* class. */
-.journal-head {
+/* The toolbar (spec 2026-12-03-journal-toolbar-design.md): the four views
+ * as toolbar buttons on the left; the timeline's filters, the ⋯ menu and
+ * New entry on the right. On a phone the right-hand group takes a row of
+ * its own. */
+.journal-toolbar {
 	display: flex;
-	align-items: center;
+	flex-wrap: wrap;
 	justify-content: space-between;
+	align-items: center;
 	gap: var(--s-3);
+	padding-bottom: var(--s-3);
+	border-bottom: 1px solid var(--c-border);
+	font-size: var(--fs-sm);
 }
-.journal-head h1,
-.journal-head-title {
+.journal-subnav { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.journal-toolbar-end {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	margin-left: auto;
+	gap: var(--s-2);
+}
+.journal-menu { position: relative; }
+.journal-menu summary { list-style: none; }
+.journal-menu summary::-webkit-details-marker { display: none; }
+.journal-menu[open] summary { color: var(--c-accent); background: var(--c-accent-bg); }
+/* The user menu's panel look (.shell-user-menu-panel). */
+.journal-menu-panel {
+	position: absolute;
+	right: 0;
+	top: calc(100% + var(--s-1));
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	min-width: 12rem;
+	padding: var(--s-1);
+	background: var(--c-bg);
+	border: var(--border);
+	border-radius: var(--radius);
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+/* Phone: the four views fit one row as words alone; the search and tag
+ * filter take the next row, with the ⋯ menu and New entry at the end of
+ * the row after it. */
+@media (max-width: 640px) {
+	.journal-subnav { flex-wrap: nowrap; gap: 0; }
+	.journal-subnav .toolbar-icon { display: none; }
+	.journal-toolbar-end { flex: 1 0 100%; justify-content: flex-end; }
+	.journal-toolbar-end .journal-filters { flex: 1 0 100%; }
+	.journal-toolbar-end .journal-filters input[type="search"] { flex: 1 1 8rem; width: auto; }
+}
+/* The timeline is a reading column (spec "Timeline width"): quick
+ * capture, On This Day and the entries share one centred 42rem measure,
+ * and the page heading lines up with it. The toolbar keeps the full width. */
+.journal-page-title {
 	display: flex;
 	align-items: center;
 	gap: var(--s-2);
-	margin: 0;
+	width: 100%;
+	max-width: 42rem;
+	margin-inline: auto;
+	margin-bottom: 0;
 }
+.journal-column { width: 100%; max-width: 42rem; margin-inline: auto; }
 .journal-badge {
 	display: inline-flex;
 	align-items: center;
@@ -5227,22 +5279,6 @@ main:has(.books-home) { max-width: none; padding: 0; }
 	height: 2rem;
 	background: var(--swatch-soft);
 	color: var(--swatch-line);
-}
-.journal-subnav {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--s-3);
-	border-bottom: 1px solid var(--c-border);
-}
-.journal-subnav [aria-current="page"] { font-weight: 600; }
-.journal-menu { margin-left: auto; position: relative; }
-.journal-menu summary { cursor: pointer; list-style: none; }
-.journal-menu-panel {
-	position: absolute;
-	background: var(--c-bg-subtle);
-	border: 1px solid var(--c-border);
-	padding: var(--s-2);
 }
 .journal-quick {
 	border: 1px solid var(--c-border-firm);
@@ -5303,10 +5339,10 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .journal-notice form { margin: 0; }
 .journal-filters {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--s-2);
-	margin: 0 0 0 auto;
-	padding-bottom: var(--s-2);
+	margin: 0;
 }
 /* One compact row, as the books toolbar: a small search box and a small
  * select on one ~30px height. The global field rule makes a select full
@@ -5333,14 +5369,6 @@ main:has(.books-home) { max-width: none; padding: 0; }
 	line-height: 1.4;
 }
 .journal-filters input[type="search"]:focus { border-color: var(--c-accent); }
-@media (max-width: 40rem) {
-	/* Under the tab, the full width; the menu stays beside the tab. */
-	.journal-filters { order: 3; flex: 1 0 100%; flex-wrap: wrap; margin: 0; }
-	.journal-mood-filter,
-	.journal-date-filter { flex: 0 0 auto; }
-	.journal-filters input[type="search"] { flex: 1 1 12rem; width: auto; min-width: 0; }
-}
-.journal-filters + .journal-menu { margin-left: 0; }
 .journal-empty { color: var(--c-text-faint); }
 .journal-kicker {
 	display: flex;
@@ -6020,17 +6048,19 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 	text-transform: uppercase;
 	color: var(--c-text-faint);
 }
-/* The label row shares the grid's width, so month labels sit under its ends. */
-.journal-hm { width: max-content; max-width: 100%; }
+/* The heatmap fills the page's width like the cards above it: every week
+ * column takes an equal share and each cell stays square. The label row
+ * shares the grid's width, so month labels sit under its ends. */
+.journal-hm { width: 100%; }
 .journal-heatmap {
 	display: grid;
 	grid-auto-flow: column;
-	grid-template-rows: repeat(7, 9px);
-	grid-auto-columns: 9px;
+	grid-template-rows: repeat(7, auto);
+	grid-auto-columns: minmax(0, 1fr);
 	gap: 2px;
 	overflow: hidden;
 }
-.journal-heatmap i { display: block; width: 9px; height: 9px; background: var(--c-bg-subtle); }
+.journal-heatmap i { display: block; width: 100%; aspect-ratio: 1; background: var(--c-bg-subtle); }
 .journal-heatmap i.l1 { background: color-mix(in srgb, var(--swatch-line) 30%, var(--c-bg-subtle)); }
 .journal-heatmap i.l2 { background: color-mix(in srgb, var(--swatch-line) 60%, var(--c-bg-subtle)); }
 .journal-heatmap i.l3 { background: var(--swatch-line); }

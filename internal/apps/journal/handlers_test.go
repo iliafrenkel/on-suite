@@ -185,7 +185,7 @@ func TestTimelineFilters(t *testing.T) {
 	if htmlassert.Text(doc.MustHave(`select[name="tag"] option[selected]`)) != "reading" {
 		t.Error("selected option is not reading")
 	}
-	doc.MustHave(".journal-subnav .journal-filters")
+	doc.MustHave(".journal-toolbar-end .journal-filters")
 	var opts []string
 	for _, o := range doc.QueryAll(`select[name="tag"] option`) {
 		v, _ := htmlassert.Attr(o, "value")
@@ -491,7 +491,7 @@ func TestTimelineMoodFilter(t *testing.T) {
 	if cards(doc) != 1 || !strings.Contains(doc.Text(), "Good one.") {
 		t.Errorf("mood=good: cards = %d", cards(doc))
 	}
-	chip := doc.MustHave(".journal-subnav .journal-mood-filter")
+	chip := doc.MustHave(".journal-toolbar-end .journal-mood-filter")
 	if got := htmlassert.Text(chip); !strings.Contains(got, "Mood: Good") {
 		t.Errorf("chip = %q", got)
 	}

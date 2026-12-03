@@ -69,6 +69,26 @@
 		});
 	}
 
+	// Any other dropdown that is a plain <details data-menu> (ON Journal's
+	// ⋯ menu, for one) gets the same closing as the user menu: a click
+	// outside it or Escape shuts it, and Escape hands focus back to its
+	// summary. Delegated on document, so a menu an htmx swap brings in is
+	// covered too.
+	function initMenus() {
+		document.addEventListener("click", function (e) {
+			document.querySelectorAll("details[data-menu][open]").forEach(function (menu) {
+				if (!menu.contains(e.target)) menu.open = false;
+			});
+		});
+		document.addEventListener("keydown", function (e) {
+			if (e.key !== "Escape") return;
+			document.querySelectorAll("details[data-menu][open]").forEach(function (menu) {
+				menu.open = false;
+				menu.querySelector("summary").focus();
+			});
+		});
+	}
+
 	// On a phone the sidebar is a drawer behind the #shell-menu checkbox
 	// (#683), so it opens and closes with JavaScript off. This adds what a
 	// checkbox can't: opening moves focus into the drawer (otherwise the
@@ -309,6 +329,7 @@
 	initThemeSwitch();
 	initSidebarToggle();
 	initUserMenu();
+	initMenus();
 	initShellMenu();
 	initCopyLink();
 	initCopyRaw();

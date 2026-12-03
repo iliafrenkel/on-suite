@@ -1,6 +1,6 @@
 {{define "content"}}
 <div class="journal-page stack {{appColor "journal"}}">
-	{{template "journal-head" (dict "Tab" "templates" "Plain" true)}}
+	{{template "journal-toolbar" (dict "Tab" "templates")}}
 	{{with .Data}}
 	<form class="journal-template-form stack" method="post" action="{{if .ID}}/journal/templates/edit/{{.ID}}{{else}}/journal/templates/new{{end}}" autocomplete="off">
 		<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
