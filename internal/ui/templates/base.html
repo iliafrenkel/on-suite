@@ -53,6 +53,16 @@
 
 {{define "shell"}}
 <header class="shell-bar">
+	{{if .Shell.LoggedIn}}
+	{{/* On a phone the sidebar is a drawer (#683): this checkbox opens it,
+	     so it works with JavaScript off, and app.css shows the drawer while
+	     it is checked. The label is the visible menu button; theme.js adds
+	     Escape to close. autocomplete=off stops a reload from bringing it
+	     back open. Hidden on wider screens, where the sidebar sits beside
+	     the page. */}}
+	<input type="checkbox" id="shell-menu" class="visually-hidden shell-menu-toggle" autocomplete="off">
+	<label class="quiet button shell-menu-btn" for="shell-menu">{{ticon "menu"}}<span class="visually-hidden">Apps</span></label>
+	{{end}}
 	<a class="shell-logo" href="/" aria-label="ON Suite home">
 		<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
 			<polygon points="2,2 17,2 22,7 22,22 2,22" fill="none" stroke="var(--c-text)" stroke-width="1.6"/>
@@ -126,6 +136,7 @@
 			{{end}}
 		</nav>
 	</aside>
+	<label class="shell-menu-dim" for="shell-menu" aria-hidden="true"></label>
 	{{end}}
 	<main>
 	{{block "content" .}}{{end}}

@@ -536,6 +536,14 @@ kbd {
 
 .app-sidebar[data-collapsed] .sidebar-label { display: none; }
 
+/* The phone menu button and the drawer's backdrop (#683). Both are for
+ * phones only; see "Narrow viewports" for the drawer itself. */
+.shell-menu-btn,
+.shell-menu-dim { display: none; }
+@media (min-width: 641px) {
+	.shell-menu-toggle { display: none; }
+}
+
 /* ---- Footer -------------------------------------------------------------- */
 
 .app-footer {
@@ -2222,15 +2230,49 @@ input.outline-note:focus { outline: none; }
 	.shell-user-toggle { max-width: 9rem; }
 
 	/* The sidebar has no room to sit beside content at phone width, so it
-	 * always renders in its existing icon-only collapsed state here,
-	 * regardless of the data-collapsed cookie/attribute set by theme.js. */
-	.app-sidebar {
-		width: 3.5rem;
+	 * is a drawer (#683): hidden until the shell bar's menu button checks
+	 * #shell-menu, then the full sidebar, labels and all, slides in over
+	 * the page. visibility keeps the closed drawer's links out of the tab
+	 * order; it flips after the slide-out ends, and at once on opening.
+	 * The collapsed cookie and its toggle don't apply here. */
+	.app-sidebar,
+	.app-sidebar[data-collapsed] {
+		position: fixed;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 41;
+		width: 12.5rem;
+		overflow-y: auto;
+		transform: translateX(-105%);
+		visibility: hidden;
+		transition: transform 0.2s ease, visibility 0s linear 0.2s;
+		box-shadow: 4px 0 16px rgba(0, 0, 0, 0.2);
 	}
+	body:has(#shell-menu:checked) .app-sidebar {
+		transform: none;
+		visibility: visible;
+		transition-delay: 0s;
+	}
+	body:has(#shell-menu:checked) .shell-menu-dim {
+		display: block;
+		position: fixed;
+		inset: 0;
+		z-index: 40;
+		background: rgba(0, 0, 0, 0.35);
+	}
+	.app-sidebar[data-collapsed] .sidebar-item {
+		justify-content: flex-start;
+		padding: var(--s-2) var(--s-4);
+	}
+	.app-sidebar[data-collapsed] .sidebar-label { display: inline; }
+	.sidebar-toggle { display: none; }
 
-	.sidebar-label {
-		display: none;
+	.shell-menu-btn {
+		display: inline-flex;
+		padding: var(--s-1);
 	}
+	body:has(#shell-menu:focus-visible) .shell-menu-btn { outline: var(--ring); }
 
 	main {
 		padding: var(--s-4) var(--s-3);
