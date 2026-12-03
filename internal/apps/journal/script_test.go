@@ -21,7 +21,7 @@ func TestJournalScriptIsServed(t *testing.T) {
 		t.Errorf("Content-Type = %q", ct)
 	}
 	body := rec.Body.String()
-	for _, fn := range []string{"autoGrow", "formattingBar", "fullScreen", "drafts", "savedDraft", "metaLine", "detailsSummary", "preview", "notices", "photos", "quickPhoto", "exifChip", "place", "lightbox", "moodChips", "filterClearLinks", "promptLine", "templatePicker", "onThisDay"} {
+	for _, fn := range []string{"autoGrow", "replaceRange", "formattingBar", "fullScreen", "drafts", "savedDraft", "metaLine", "detailsSummary", "preview", "notices", "photos", "quickPhoto", "exifChip", "place", "lightbox", "moodChips", "filterClearLinks", "promptLine", "templatePicker", "onThisDay"} {
 		if !strings.Contains(body, "function "+fn) {
 			t.Errorf("journal.js lacks function %s", fn)
 		}
@@ -102,6 +102,63 @@ func TestFullScreenEscSkipsPickers(t *testing.T) {
 	}
 	if !strings.Contains(body, `"date", "time", "datetime-local"`) {
 		t.Error("PICKER_TYPES lacks the date and time types")
+	}
+}
+
+// applyDraft tells the date and time fields as well as the body, so the
+// meta line follows a draft restored from the template page's offer (#661).
+func TestApplyDraftTellsTheMetaLine(t *testing.T) {
+	s := newServer(t)
+	body := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/journal.js", nil)).Body.String()
+	start := strings.Index(body, "function applyDraft(")
+	if start < 0 {
+		t.Fatal("journal.js lacks applyDraft")
+	}
+	fn := body[start:]
+	fn = fn[:strings.Index(fn, "\n\t\t}\n")]
+	if !strings.Contains(fn, `["body", "date", "time"]`) || !strings.Contains(fn, `new Event("input"`) {
+		t.Errorf("applyDraft doesn't dispatch input on body, date and time:\n%s", fn)
+	}
+}
+
+// A failed Preview request switches back to the editor (#650).
+func TestFailedPreviewShowsTheEditor(t *testing.T) {
+	s := newServer(t)
+	body := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/journal.js", nil)).Body.String()
+	start := strings.Index(body, "function preview()")
+	if start < 0 {
+		t.Fatal("journal.js lacks preview")
+	}
+	fn := body[start:]
+	fn = fn[:strings.Index(fn, "\n\t}\n")]
+	for _, want := range []string{`"htmx:responseError"`, `"htmx:sendError"`, `"htmx:timeout"`, "show(false)"} {
+		if !strings.Contains(fn, want) {
+			t.Errorf("preview lacks %s", want)
+		}
+	}
+}
+
+// The formatting bar edits the body through replaceRange, which keeps the
+// browser's undo history; assigning ta.value directly would clear it (#649).
+func TestFormattingKeepsUndo(t *testing.T) {
+	s := newServer(t)
+	body := s.Do(t, s.Alice, httptest.NewRequest("GET", "/journal/journal.js", nil)).Body.String()
+	if !strings.Contains(body, `document.execCommand("insertText", false, text)`) {
+		t.Error("replaceRange doesn't use insertText")
+	}
+	for _, fn := range []string{"wrap", "prefixLines", "link"} {
+		start := strings.Index(body, "function "+fn+"(ta")
+		if start < 0 {
+			t.Fatalf("journal.js lacks %s", fn)
+		}
+		code := body[start:]
+		code = code[:strings.Index(code, "\n\t}\n")]
+		if !strings.Contains(code, "replaceRange(ta,") {
+			t.Errorf("%s doesn't go through replaceRange", fn)
+		}
+		if strings.Contains(code, "ta.value =") {
+			t.Errorf("%s assigns ta.value, which clears undo", fn)
+		}
 	}
 }
 

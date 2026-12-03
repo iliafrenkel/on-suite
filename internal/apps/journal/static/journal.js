@@ -24,10 +24,26 @@
 	}
 
 	// ---- formatting bar -----------------------------------------------------
+	// replaceRange puts text in place of ta's characters from start to end.
+	// It goes through execCommand("insertText"), still the only way to keep
+	// the browser's undo history in a textarea: setting .value clears it, so
+	// Cmd/Ctrl+Z could not step back past a formatting change (#649). Where
+	// insertText is unsupported or refused it falls back to setRangeText.
+	function replaceRange(ta, start, end, text) {
+		ta.focus();
+		ta.setSelectionRange(start, end);
+		var v = ta.value, want = v.slice(0, start) + text + v.slice(end), ok = false;
+		try { ok = document.execCommand("insertText", false, text); } catch (e) { ok = false; }
+		if (!ok || ta.value !== want) {
+			ta.value = v;
+			ta.setRangeText(text, start, end, "end");
+		}
+	}
+
 	function wrap(ta, mark) {
-		var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
-		var sel = v.slice(a, b);
-		ta.value = v.slice(0, a) + mark + sel + mark + v.slice(b);
+		var a = ta.selectionStart, b = ta.selectionEnd;
+		var sel = ta.value.slice(a, b);
+		replaceRange(ta, a, b, mark + sel + mark);
 		ta.setSelectionRange(a + mark.length, b + mark.length);
 	}
 
@@ -42,15 +58,14 @@
 			lines[i] = (typeof how === "function" ? how(i) : how) + lines[i];
 		}
 		var out = lines.join("\n");
-		ta.value = v.slice(0, start) + out + v.slice(end);
+		replaceRange(ta, start, end, out);
 		ta.setSelectionRange(start, start + out.length);
 	}
 
 	function link(ta) {
-		var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
-		var text = v.slice(a, b) || "text";
-		var ins = "[" + text + "](https://)";
-		ta.value = v.slice(0, a) + ins + v.slice(b);
+		var a = ta.selectionStart, b = ta.selectionEnd;
+		var text = ta.value.slice(a, b) || "text";
+		replaceRange(ta, a, b, "[" + text + "](https://)");
 		var s = a + text.length + 3;
 		ta.setSelectionRange(s, s + 8);
 	}
@@ -212,7 +227,11 @@
 			});
 			showCoords(form);
 			if (notice) notice.hidden = false;
-			if (f.body) f.body.dispatchEvent(new Event("input", { bubbles: true }));
+			// The meta line listens on When's fields: a draft restored after
+			// load (the Restore offer on a template page) must tell them (#661).
+			["body", "date", "time"].forEach(function (k) {
+				if (f[k]) f[k].dispatchEvent(new Event("input", { bubbles: true }));
+			});
 		}
 
 		// Back on the form means the last save did not land.
@@ -760,13 +779,22 @@
 		var btn = $(".journal-preview-btn"), pane = $("#journal-preview"), ta = $("#journal-body");
 		if (!btn || !pane || !ta) return;
 		btn.hidden = false;
-		btn.setAttribute("aria-pressed", "false");
-		btn.addEventListener("click", function () {
-			var on = btn.getAttribute("aria-pressed") !== "true";
+		function show(on) {
 			btn.setAttribute("aria-pressed", on ? "true" : "false");
 			pane.hidden = !on;
 			ta.hidden = on;
+		}
+		show(false);
+		btn.addEventListener("click", function () {
+			var on = btn.getAttribute("aria-pressed") !== "true";
+			show(on);
 			if (on && window.htmx) window.htmx.trigger(btn, "journal-preview");
+		});
+		// A failed preview goes back to the editor, so the words are never
+		// hidden behind an empty pane; notices() still says what went wrong
+		// (#650).
+		["htmx:responseError", "htmx:sendError", "htmx:timeout"].forEach(function (name) {
+			btn.addEventListener(name, function () { show(false); });
 		});
 	}
 
