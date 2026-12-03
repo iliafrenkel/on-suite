@@ -52,8 +52,8 @@ A leaf package with no internal module imports (pinned in `internal/arch/arch_te
   - Sends `GET` with `Accept: application/vnd.github+json` and `User-Agent: on-suite/<currentVersion>`.
   - Reads at most 1 MiB of the response body. Non-200 responses (including 403/429 rate limits) return an error without touching the cache.
   - Decodes `{tag_name, html_url, draft, prerelease}`.
-  - Ignores releases where `draft` or `prerelease` is true.
-  - Validates that `html_url` parses as an `https` URL with a non-empty host.
+  - A release where `draft` or `prerelease` is true is treated like a failed check: it returns an error and leaves any previously cached release intact. (`/releases/latest` never returns these in practice; this pins one expected result for the tests.)
+  - Validates that `html_url` parses as an `https` URL whose host is exactly `github.com`; anything else is an error.
   - Parses `tag_name` as `X.Y.Z`. If `latest > current`, stores `Release{Version: "X.Y.Z", URL: html_url}` under a `sync.RWMutex`. If `latest <= current`, clears the cached release.
   - Any fetch, status, or parse error leaves any previously cached release intact and returns the error.
 - **Readers:**
@@ -62,7 +62,7 @@ A leaf package with no internal module imports (pinned in `internal/arch/arch_te
 
 ### Job registration (`cmd/onsuite`)
 
-- In `serve.go` / `registerMaintenance`: when `cfg.CheckUpdates && updatecheck.IsReleaseVersion(version)`, construct `checker := updatecheck.New(version)` and register a job in `jobs.Registry`:
+- In a new `registerUpdateCheck` function called from `serve.go` (not `registerMaintenance`, whose jobs all share `cfg.BackupInterval` and are all turned off by `--backup-interval 0`): when `cfg.CheckUpdates && updatecheck.IsReleaseVersion(version)`, construct `checker := updatecheck.New(version)` and register a job in `jobs.Registry`:
   - Name: `"check for updates"`
   - Description: `"Checks GitHub for a newer ON Suite release and caches the result in memory."`
   - Interval: `24 * time.Hour`
@@ -88,17 +88,17 @@ A leaf package with no internal module imports (pinned in `internal/arch/arch_te
 
 ### Documentation
 
-- **`docs/self-hosting/deploying.md`:** Add an **Update checks** section explaining that release builds contact `api.github.com` once a day, that only the standard HTTPS request with `User-Agent: on-suite/<version>` is sent, and how to turn it off with `--check-updates=false` or `ONSUITE_CHECK_UPDATES=false`.
+- **`docs/self-hosting/deploying.md`:** Add an **Update checks** section explaining that release builds contact `api.github.com` once a day, that only the standard HTTPS request with `User-Agent: on-suite/<version>` is sent, and how to turn it off with `--check-updates=false` or `ONSUITE_CHECK_UPDATES=false`. It also notes that only builds whose version is a plain `X.Y.Z` (optionally `v`-prefixed) check: dev builds, and self-built binaries whose `git describe` version is not exactly on a tag (such as `v7.2.0-3-gabcdef`), never contact GitHub.
 - **`docs/user/admin.md`:** Mention the sidebar badge and `/admin` update notice under **What the admin page shows**, and add **check for updates** to the background jobs list.
 
 ### Testing
 
 - **`internal/platform/updatecheck`:**
   - Semver parsing and ordering (`dev`, empty, `v`-prefixed, `git describe` suffixes, major/minor/patch comparisons).
-  - `httptest.Server` cases: newer release cached, same/older release clears cache, draft/prerelease ignored, non-`https` `html_url` rejected, non-200 / rate-limit / network / malformed JSON errors return an error and keep the prior cache intact, non-release running version makes zero requests.
+  - `httptest.Server` cases: newer release cached, same/older release clears cache, draft/prerelease returns an error and keeps the prior cache, non-`https` or non-`github.com` `html_url` rejected, non-200 / rate-limit / network / malformed JSON errors return an error and keep the prior cache intact, non-release running version makes zero requests.
   - Concurrent `Check` and `Latest`/`HasUpdate` calls under `-race`.
 - **`internal/platform/config`:** Default `true`, `-check-updates=false`, `ONSUITE_CHECK_UPDATES=false`, invalid env value rejected, entry present in `Settings()`.
 - **`internal/platform/render`:** Admin sidebar dot renders when `UpdateAvailable` is true (both direct field and `Options.UpdateAvailable` hook); never renders for non-admins or logged-out visitors.
 - **`internal/platform/admin`:** Notice and release-notes link render when `LatestRelease` returns a release; absent otherwise.
-- **`cmd/onsuite`:** Job registered only when `CheckUpdates` is true and `version` is a release version; absent when disabled or on `dev`.
+- **`cmd/onsuite`:** `registerUpdateCheck` registers the job only when `CheckUpdates` is true and `version` is a release version; absent when disabled or on `dev`; still registered with `--backup-interval 0`.
 - **`internal/arch`:** Pin `internal/platform/updatecheck` as a leaf package (no internal imports) and include it in `TestScanSeesTheRealTree`.
