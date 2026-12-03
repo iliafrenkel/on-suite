@@ -13,7 +13,7 @@ dated now, and the box clears, ready for the next one.
 
 ### The composer
 
-For something longer, click **New entry** (or **Open full editor →** under
+For something longer, click **New entry** (or **Full editor** under
 the quick box). Give the entry a title if you like, then write in the large
 box. Entries are written in a simple form of Markdown: blank lines make
 paragraphs, and headings, lists and quotes work too. The word count
