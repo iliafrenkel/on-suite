@@ -301,9 +301,9 @@ func (a *App) statsTool(ctx context.Context, userID int64, args json.RawMessage)
 	if err != nil {
 		return "", err
 	}
-	moods := make(map[string]int, len(Moods))
-	for _, m := range Moods {
-		moods[m] = f.M30[m]
+	byMood := make(map[string]int, len(moods))
+	for _, m := range moods {
+		byMood[m.Value] = f.M30[m.Value]
 	}
 	return app.MarshalTool(struct {
 		Today            string         `json:"today"`
@@ -318,6 +318,6 @@ func (a *App) statsTool(ctx context.Context, userID int64, args json.RawMessage)
 		Today: f.Today, CurrentStreak: CurrentStreak(f.Days, f.Today), LongestStreak: LongestStreak(f.Days),
 		DaysWrittenMonth: DaysWritten(f.Days, f.MonthStart, f.Today),
 		DaysWrittenYear:  DaysWritten(f.Days, f.YearStart, f.Today),
-		TotalEntries:     f.Totals.Entries, TotalWords: f.Totals.Words, MoodsLast30Days: moods,
+		TotalEntries:     f.Totals.Entries, TotalWords: f.Totals.Words, MoodsLast30Days: byMood,
 	})
 }

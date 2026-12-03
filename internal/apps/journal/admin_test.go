@@ -87,13 +87,15 @@ func TestAdminStatsCountsTemplates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i, s := range stats {
+	prev := ""
+	for _, s := range stats {
 		if s.Label == "Custom templates" {
-			if s.Value != "3" || i == 0 || stats[i-1].Label != "Photos" {
-				t.Errorf("Custom templates = %q after %q, want 3 after Photos", s.Value, stats[i-1].Label)
+			if s.Value != "3" || prev != "Photos" {
+				t.Errorf("Custom templates = %q after %q, want 3 after Photos", s.Value, prev)
 			}
 			return
 		}
+		prev = s.Label
 	}
 	t.Errorf("no Custom templates stat in %v", stats)
 }

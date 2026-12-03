@@ -510,6 +510,24 @@ func TestComposerHasMoodChips(t *testing.T) {
 	}
 }
 
+// A save refused with 422 keeps the chosen mood chip checked (#665).
+func TestComposerRefusalKeepsMood(t *testing.T) {
+	s := newServer(t)
+	rec := s.Post(t, s.Alice, "/journal/new", composeForm("   ", nil, url.Values{"mood": {"steady"}}))
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", rec.Code)
+	}
+	doc := parse(t, rec)
+	for _, r := range doc.QueryAll(`form.journal-compose input[name="mood"]`) {
+		id, _ := htmlassert.Attr(r, "id")
+		_, checked := htmlassert.Attr(r, "checked")
+		if checked != (id == "journal-mood-steady") {
+			t.Errorf("%s checked = %v", id, checked)
+		}
+	}
+	doc.MustHave(`#journal-mood-steady`)
+}
+
 func TestCreateWithMood(t *testing.T) {
 	s := newServer(t)
 	rec := s.Post(t, s.Alice, "/journal/new", composeForm("Bright.", nil, url.Values{"mood": {"great"}}))

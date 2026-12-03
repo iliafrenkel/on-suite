@@ -152,15 +152,15 @@ type MoodShare struct {
 	Count, Percent int
 }
 
-// MoodShares always returns the five moods in Moods order.
+// MoodShares always returns the five moods in moods order.
 func MoodShares(counts map[string]int) []MoodShare {
 	total := 0
-	for _, m := range Moods {
-		total += counts[m]
+	for _, m := range moods {
+		total += counts[m.Value]
 	}
-	out := make([]MoodShare, len(Moods))
-	for i, m := range Moods {
-		s := MoodShare{Mood: m, Label: MoodLabel(m), Count: counts[m]}
+	out := make([]MoodShare, len(moods))
+	for i, m := range moods {
+		s := MoodShare{Mood: m.Value, Label: m.Label, Count: counts[m.Value]}
 		if total > 0 {
 			s.Percent = int(math.Round(100 * float64(s.Count) / float64(total)))
 		}

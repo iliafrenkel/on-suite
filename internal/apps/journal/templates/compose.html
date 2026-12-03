@@ -40,7 +40,7 @@
 					</div>
 					<span class="journal-details-label">Mood</span>
 					<div>
-						{{template "journal-mood-chips" (dict "Name" "mood" "Current" .In.Mood "IDPrefix" "journal-mood")}}
+						{{template "journal-mood-chips" (dict "Name" "mood" "Current" .In.Mood "IDPrefix" "journal-mood" "Moods" .MoodOptions)}}
 						{{with .Errors.mood}}<p class="journal-field-error" role="alert">{{.}}</p>{{end}}
 					</div>
 					<label for="journal-tags">Tags</label>
