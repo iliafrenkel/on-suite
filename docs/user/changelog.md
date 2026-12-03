@@ -3,6 +3,18 @@
 Every ON Suite release, newest first. When your server is updated to a new
 version, a dot on your user menu points here until you've had a look.
 
+## 7.2.0: ON Journal - A tidier page
+
+*3 December 2026*
+
+ON Journal's top bar is tidied up to match the rest of the suite: the
+Timeline, Calendar, Stats and Templates views sit in one row of buttons,
+with search, tags and **New entry** on the right. Trash and Export /
+Import live in the **⋯** menu, which now closes when you click
+elsewhere or press Esc. The timeline reads as a narrower column, easier
+on the eyes, and the Stats heatmap now stretches across the whole page.
+The ON Journal guide has screenshots too.
+
 ## 7.1.0: ON Suite - More room on your phone
 
 *3 December 2026*
