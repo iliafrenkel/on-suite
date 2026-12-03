@@ -811,6 +811,11 @@ func TestCIMDFlowWithUncacheableDocument(t *testing.T) {
 				status, body = e.refresh(t, rotated)
 				wantTokenError(t, status, body, "invalid_grant")
 
+				// A no-store document is fetched on every request, and since
+				// oauth2 0.4.6 an unstored document gets only half the
+				// domain's burst (10 fetches), then 10 a second. The bubble's
+				// clock stands still, so let a second pass to refill it.
+				time.Sleep(time.Second)
 				_, refresh2 := e.exchangeOK(t, e.connect(t, "books:read", "books:read"))
 				e.revokeOK(t, refresh2)
 				if _, ok := e.grant(t); ok {

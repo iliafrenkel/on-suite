@@ -384,8 +384,11 @@ func TestCIMDGuardRefusesPrivateAddresses(t *testing.T) {
 
 	for _, id := range []string{host.clientID(), "https://10.0.0.1/client.json"} {
 		_, err := a.authorize(t, id)
-		if errorCode(err) != "invalid_client" {
-			t.Errorf("authorize(%s) err = %v (%s), want invalid_client", id, err, errorCode(err))
+		// Since oauth2 0.4.6 a client lookup that fails, a refused fetch
+		// included, is answered as the server's failure rather than as an
+		// unknown client. What matters is that the guard refused it.
+		if errorCode(err) != "temporarily_unavailable" {
+			t.Errorf("authorize(%s) err = %v (%s), want temporarily_unavailable", id, err, errorCode(err))
 		}
 		if !errors.Is(err, oauth2.ErrSpecialUseAddress) {
 			t.Errorf("authorize(%s) err = %v, want it refused by the special-use address guard", id, err)

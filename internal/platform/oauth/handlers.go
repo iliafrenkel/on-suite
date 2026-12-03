@@ -112,12 +112,12 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	req, err := s.provider.NewRFC7591ClientRegistrationRequest(ctx, r)
 	if err != nil {
-		s.provider.WriteRFC7591ClientRegistrationError(ctx, w, req, err)
+		s.provider.WriteRFC7591ClientRegistrationError(ctx, w, r, req, err)
 		return
 	}
 	resp, err := s.provider.NewRFC7591ClientRegistrationResponse(ctx, req)
 	if err != nil {
-		s.provider.WriteRFC7591ClientRegistrationError(ctx, w, req, err)
+		s.provider.WriteRFC7591ClientRegistrationError(ctx, w, r, req, err)
 		return
 	}
 	// RFC 7592 management isn't mounted, so the management token and URI the
