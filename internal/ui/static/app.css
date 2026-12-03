@@ -5294,7 +5294,8 @@ main:has(.books-home) { max-width: none; padding: 0; }
 @media (max-width: 40rem) {
 	/* Under the tab, the full width; the menu stays beside the tab. */
 	.journal-filters { order: 3; flex: 1 0 100%; flex-wrap: wrap; margin: 0; }
-	.journal-mood-filter { flex: 0 0 auto; }
+	.journal-mood-filter,
+	.journal-date-filter { flex: 0 0 auto; }
 	.journal-filters input[type="search"] { flex: 1 1 12rem; width: auto; min-width: 0; }
 }
 .journal-filters + .journal-menu { margin-left: 0; }
@@ -5650,19 +5651,8 @@ input:focus-visible + .journal-chip {
 .journal-meta .journal-mood:focus-visible,
 .journal-mood:hover,
 .journal-mood:focus-visible { color: var(--swatch-line); text-decoration: underline; }
-.journal-mood-filter {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--s-1);
-	border-radius: 999px;
-	padding: 1px 4px 1px 10px;
-	background: var(--swatch-soft);
-	color: var(--swatch-line);
-	font: 11px/1.5 var(--font-ui);
-	white-space: nowrap;
-}
-.journal-mood-filter a { display: inline-flex; color: inherit; }
-.journal-mood-filter svg { width: 14px; height: 14px; }
+/* The mood and day filter chips in the sub-nav, each with its clear link. */
+.journal-mood-filter,
 .journal-date-filter {
 	display: inline-flex;
 	align-items: center;
@@ -5674,7 +5664,9 @@ input:focus-visible + .journal-chip {
 	font: 11px/1.5 var(--font-ui);
 	white-space: nowrap;
 }
+.journal-mood-filter a,
 .journal-date-filter a { display: inline-flex; color: inherit; }
+.journal-mood-filter svg,
 .journal-date-filter svg { width: 14px; height: 14px; }
 .journal-otd {
 	display: flex;
@@ -5961,7 +5953,8 @@ main:has(#journal-fs:checked) .journal-compose { border-radius: 0; min-height: 1
 }
 
 /* ON Journal: the stats page (J4). Mono readouts, a CSS-grid heatmap and
- * SVG mood bars. Phones: two cards per row, 26 weeks of heatmap. */
+ * SVG mood bars. Narrow layouts follow the Stats area's own width (the
+ * container queries below), not the viewport. */
 .journal-stat-cards {
 	display: grid;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
