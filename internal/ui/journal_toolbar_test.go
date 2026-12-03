@@ -56,3 +56,14 @@ func TestJournalHeatmapFillsTheWidth(t *testing.T) {
 	css.mustDeclare("", ".journal-heatmap", "grid-auto-columns: minmax(0, 1fr)", "grid-template-rows: repeat(7, auto)")
 	css.mustDeclare("", ".journal-heatmap i", "aspect-ratio: 1", "width: 100%")
 }
+
+// The quick capture box's actions (#692) sit on the right, also when they
+// wrap under the mood chips, and Save is a compact bordered button.
+func TestJournalQuickActions(t *testing.T) {
+	css := loadAppCSS(t)
+	// A chosen photo's name widens the group: it wraps from the right
+	// instead of pushing Save out of the box on a phone.
+	css.mustDeclare("", ".journal-quick-actions", "margin-left: auto", "flex-wrap: wrap", "justify-content: flex-end")
+	css.mustDeclare("", ".journal-quick-full", "white-space: nowrap")
+	css.mustDeclare("", ".journal-quick-save", "padding: var(--s-1) var(--s-3)", "font-size: var(--fs-sm)")
+}
