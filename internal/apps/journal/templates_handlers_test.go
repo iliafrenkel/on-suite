@@ -201,3 +201,87 @@ func TestEditAndDeleteTemplate(t *testing.T) {
 		t.Error("template not deleted")
 	}
 }
+
+// The 422 messages for an over-long name and text reach the form (#664).
+func TestTemplateTooLong(t *testing.T) {
+	s := newServer(t)
+	for _, c := range []struct {
+		name, body, want string
+	}{
+		{strings.Repeat("n", 81), "Body", "Keep the name to 80 characters or fewer."},
+		{"Name", strings.Repeat("b", 10001), "Keep the template to 10000 characters or fewer."},
+	} {
+		rec := s.Post(t, s.Alice, "/journal/templates/new", url.Values{"name": {c.name}, "body": {c.body}})
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("%q: status = %d, want 422", c.want, rec.Code)
+		}
+		if got := htmlassert.Text(parse(t, rec).MustHave(".journal-field-error")); got != c.want {
+			t.Errorf("error = %q, want %q", got, c.want)
+		}
+	}
+}
+
+// An edit refused with 422 shows the form again with what was typed, not
+// the stored template (#664).
+func TestTemplateEditRefusalKeepsInput(t *testing.T) {
+	s := newServer(t)
+	mine := mkTemplate(t, s, s.Alice.User.ID, "Mine", "Stored body", "stored")
+	rec := s.Post(t, s.Alice, "/journal/templates/edit/"+idStr(mine.ID), url.Values{"name": {"  "}, "body": {"Typed body"}, "tags": {"typed"}})
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", rec.Code)
+	}
+	doc := parse(t, rec)
+	if got := htmlassert.Text(doc.MustHave(`textarea[name="body"]`)); got != "Typed body" {
+		t.Errorf("body = %q, want the typed text", got)
+	}
+	if v, _ := htmlassert.Attr(doc.MustHave(`input[name="tags"]`), "value"); v != "typed" {
+		t.Errorf("tags = %q, want the typed tags", v)
+	}
+	if got := htmlassert.Text(doc.MustHave("h1")); got != "Edit template" {
+		t.Errorf("h1 = %q", got)
+	}
+}
+
+// Quotes and markup in a template's text stay escaped in the composer
+// picker's data-body, and reach the script unchanged (#664).
+func TestTemplatePickerEscapesBody(t *testing.T) {
+	s := newServer(t)
+	const body = `He said "hi" <b>&amp;</b> left`
+	mine := mkTemplate(t, s, s.Alice.User.ID, "Quoted", body, "")
+	rec := s.Do(t, s.Alice, mustReq(t, "/journal/new"))
+	if strings.Contains(rec.Body.String(), "<b>&amp;</b>") {
+		t.Error("template text is not escaped in the page")
+	}
+	opt := parse(t, rec).MustHave(`#journal-template option[value="` + idStr(mine.ID) + `"]`)
+	if v, _ := htmlassert.Attr(opt, "data-body"); v != body {
+		t.Errorf("data-body = %q, want %q", v, body)
+	}
+}
+
+// /journal/new?template= preselects that template in the picker; a blank
+// form leaves it on None (#664).
+func TestTemplatePickerPreselects(t *testing.T) {
+	s := newServer(t)
+	mine := mkTemplate(t, s, s.Alice.User.ID, "Mine", "Body", "")
+	selected := func(path string) []string {
+		var got []string
+		for _, o := range s.Get(t, s.Alice, path).QueryAll(`#journal-template option`) {
+			if _, ok := htmlassert.Attr(o, "selected"); ok {
+				v, _ := htmlassert.Attr(o, "value")
+				got = append(got, v)
+			}
+		}
+		return got
+	}
+	for path, want := range map[string]string{
+		"/journal/new?template=weekly":            "weekly",
+		"/journal/new?template=" + idStr(mine.ID): idStr(mine.ID),
+	} {
+		if got := selected(path); len(got) != 1 || got[0] != want {
+			t.Errorf("%s: selected = %q, want [%s]", path, got, want)
+		}
+	}
+	if got := selected("/journal/new"); len(got) != 0 {
+		t.Errorf("blank form: selected = %q, want none", got)
+	}
+}
