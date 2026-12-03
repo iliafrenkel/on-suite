@@ -572,3 +572,31 @@ func TestCardExcerptHeadings(t *testing.T) {
 		t.Errorf("excerpts = %q, want %q", got, want)
 	}
 }
+
+// The quick capture box's actions use the suite's buttons (#692): Full
+// editor is a toolbar button, Save a plain bordered button.
+func TestQuickFormActions(t *testing.T) {
+	s := newServer(t)
+	doc := s.Get(t, s.Alice, "/journal/")
+	full := doc.MustHave("form#journal-quick .journal-quick-actions a.journal-quick-full")
+	if v, _ := htmlassert.Attr(full, "href"); v != "/journal/new" {
+		t.Errorf("Full editor href = %q", v)
+	}
+	if v, _ := htmlassert.Attr(full, "class"); !strings.Contains(v, "toolbar-btn") {
+		t.Errorf("Full editor class = %q, want toolbar-btn", v)
+	}
+	doc.MustHave("form#journal-quick a.journal-quick-full svg.toolbar-icon")
+	if got := strings.TrimSpace(htmlassert.Text(full)); got != "Full editor" {
+		t.Errorf("Full editor text = %q", got)
+	}
+	save := doc.MustHave("form#journal-quick button.journal-quick-save")
+	if v, _ := htmlassert.Attr(save, "class"); strings.Contains(v, "quiet") {
+		t.Errorf("Save class = %q, want no quiet", v)
+	}
+	if got := strings.TrimSpace(htmlassert.Text(save)); got != "Save" {
+		t.Errorf("Save text = %q", got)
+	}
+	if strings.Contains(htmlassert.Text(doc.MustHave("form#journal-quick")), "Open full editor") {
+		t.Error("the old Open full editor link is still in the form")
+	}
+}

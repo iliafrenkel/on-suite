@@ -5306,7 +5306,17 @@ main:has(.books-home) { max-width: none; padding: 0; }
 .journal-quick-actions {
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
+	justify-content: flex-end;
 	gap: var(--s-2);
+	/* Right-aligned, also when the group wraps under the mood chips. */
+	margin-left: auto;
+}
+.journal-quick-full { white-space: nowrap; }
+/* The base bordered button, sized to sit beside the chips (#692). */
+.journal-quick-save {
+	padding: var(--s-1) var(--s-3);
+	font-size: var(--fs-sm);
 }
 .journal-quick-file {
 	display: inline-flex;
