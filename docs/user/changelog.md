@@ -3,6 +3,21 @@
 Every ON Suite release, newest first. When your server is updated to a new
 version, a dot on your user menu points here until you've had a look.
 
+## 7.1.0: ON Suite - More room on your phone
+
+*3 December 2026*
+
+On a phone, the strip of app icons down the left side is gone, so every
+app gets the whole width of the screen. Tap the **☰** button at the top
+left to open the full list of apps, names and all, and tap outside it or
+pick an app to close it. ON Journal gets a round of fixes too: Esc in a
+date or time field no longer leaves full screen, the mood filter and
+quick capture keep your choices, On This Day stays hidden as you move
+between pages once you hide it, a restored draft shows the right date, and undo works after the
+formatting buttons. Headings no longer run into the next sentence in
+entry previews, photo buttons are easier to tap on a phone, and big
+photo uploads use less memory.
+
 ## 7.0.0: ON Suite 7.0 - ON Journal
 
 *2 December 2026*
