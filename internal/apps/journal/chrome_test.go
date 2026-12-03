@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/iliafrenkel/on-suite/internal/htmlassert"
+	"golang.org/x/net/html"
 )
 
 func crumb(doc *htmlassert.Doc) string {
@@ -91,5 +92,92 @@ func TestTrashCountdownOnTheLastDay(t *testing.T) {
 	left := htmlassert.Text(doc.MustHave(".journal-trash-left"))
 	if left != "Deleted forever today" {
 		t.Errorf("countdown = %q, want %q", left, "Deleted forever today")
+	}
+}
+
+func linkTexts(nodes []*html.Node) (texts, hrefs []string) {
+	for _, n := range nodes {
+		texts = append(texts, strings.TrimSpace(htmlassert.Text(n)))
+		h, _ := htmlassert.Attr(n, "href")
+		hrefs = append(hrefs, h)
+	}
+	return texts, hrefs
+}
+
+// TestToolbarOnEveryJournalPage pins the toolbar (spec "Toolbar"): the four
+// views as toolbar buttons, the ⋯ menu with Trash and Export / Import, and
+// New entry, on every page that had the old header.
+func TestToolbarOnEveryJournalPage(t *testing.T) {
+	s := newServer(t)
+	e := write(t, s, s.Alice.User.ID, localAt(2026, 12, 1, 7, 42), "T", "b")
+	for _, p := range []string{"/journal/", "/journal/calendar", "/journal/stats", "/journal/templates",
+		"/journal/templates/new", "/journal/trash", "/journal/archive", "/journal/e/" + idStr(e.ID)} {
+		doc := s.Get(t, s.Alice, p)
+		texts, hrefs := linkTexts(doc.QueryAll(".journal-toolbar nav.journal-subnav a.toolbar-btn"))
+		if strings.Join(texts, ",") != "Timeline,Calendar,Stats,Templates" ||
+			strings.Join(hrefs, ",") != "/journal/,/journal/calendar,/journal/stats,/journal/templates" {
+			t.Errorf("%s: views = %q %q", p, texts, hrefs)
+		}
+		menu := doc.MustHave(".journal-toolbar details.journal-menu")
+		if _, ok := htmlassert.Attr(menu, "data-menu"); !ok {
+			t.Errorf("%s: the ⋯ menu lacks data-menu", p)
+		}
+		doc.MustHave(".journal-menu summary.toolbar-btn")
+		if _, hrefs := linkTexts(doc.QueryAll(".journal-menu a")); strings.Join(hrefs, ",") != "/journal/trash,/journal/archive" {
+			t.Errorf("%s: menu links = %q", p, hrefs)
+		}
+		if cls, _ := htmlassert.Attr(doc.MustHave(`.journal-toolbar a[href="/journal/new"]`), "class"); !strings.Contains(cls, "primary") {
+			t.Errorf("%s: New entry class = %q", p, cls)
+		}
+		doc.MustNotHave(".journal-head")
+		doc.MustNotHave(".journal-head-title")
+	}
+}
+
+// TestToolbarMarksTheCurrentView: the current tab is both aria-current and
+// toolbar-btn-active; no other tab is either.
+func TestToolbarMarksTheCurrentView(t *testing.T) {
+	s := newServer(t)
+	for path, want := range map[string]string{"/journal/": "/journal/", "/journal/stats": "/journal/stats", "/journal/trash": ""} {
+		var got []string
+		for _, a := range s.Get(t, s.Alice, path).QueryAll(".journal-subnav a") {
+			_, cur := htmlassert.Attr(a, "aria-current")
+			cls, _ := htmlassert.Attr(a, "class")
+			active := strings.Contains(cls, "toolbar-btn-active")
+			if cur != active {
+				t.Errorf("%s: a tab has aria-current=%v but active=%v", path, cur, active)
+			}
+			if cur {
+				h, _ := htmlassert.Attr(a, "href")
+				got = append(got, h)
+			}
+		}
+		if strings.Join(got, ",") != want {
+			t.Errorf("%s: current tabs = %q, want %q", path, got, want)
+		}
+	}
+}
+
+// TestOnlyTheTimelineHasFiltersAndTheBadgeTitle (spec "Toolbar",
+// "Headings").
+func TestOnlyTheTimelineHasFiltersAndTheBadgeTitle(t *testing.T) {
+	s := newServer(t)
+	doc := s.Get(t, s.Alice, "/journal/")
+	doc.MustHave(".journal-toolbar-end .journal-filters")
+	h1s := doc.QueryAll("h1")
+	if len(h1s) != 1 {
+		t.Fatalf("timeline has %d h1, want 1", len(h1s))
+	}
+	if cls, _ := htmlassert.Attr(h1s[0], "class"); cls != "journal-page-title" || strings.TrimSpace(htmlassert.Text(h1s[0])) != "Journal" {
+		t.Errorf("timeline h1 = class %q text %q", cls, htmlassert.Text(h1s[0]))
+	}
+	doc.MustHave("h1.journal-page-title .journal-badge")
+	for _, p := range []string{"/journal/stats", "/journal/calendar"} {
+		d := s.Get(t, s.Alice, p)
+		d.MustNotHave(".journal-filters")
+		d.MustNotHave(".journal-page-title")
+		if n := len(d.QueryAll("h1")); n != 1 {
+			t.Errorf("%s has %d h1, want 1", p, n)
+		}
 	}
 }

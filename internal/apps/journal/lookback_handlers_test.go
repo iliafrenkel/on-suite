@@ -338,9 +338,9 @@ func TestSubnavHasAllTabs(t *testing.T) {
 	doc := s.Get(t, s.Alice, "/journal/stats")
 	var labels []string
 	for _, n := range doc.QueryAll("nav.journal-subnav a") {
-		labels = append(labels, htmlassert.Text(n))
+		labels = append(labels, strings.TrimSpace(htmlassert.Text(n)))
 	}
-	if len(labels) < 4 || strings.Join(labels[:4], ",") != "Journal,Calendar,Stats,Templates" {
+	if len(labels) < 4 || strings.Join(labels[:4], ",") != "Timeline,Calendar,Stats,Templates" {
 		t.Errorf("sub-nav = %v", labels)
 	}
 	if h, _ := htmlassert.Attr(doc.MustHave(`nav.journal-subnav a[aria-current="page"]`), "href"); h != "/journal/stats" {

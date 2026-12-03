@@ -1,6 +1,6 @@
 {{define "content"}}
 <div class="journal-page stack {{appColor "journal"}}">
-	{{template "journal-head" (dict "Tab" "templates" "Plain" true)}}
+	{{template "journal-toolbar" (dict "Tab" "templates")}}
 	{{with .Data}}
 	<div class="journal-templates">
 		<div class="journal-templates-head">
