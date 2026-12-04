@@ -578,14 +578,22 @@ func TestCardExcerptHeadings(t *testing.T) {
 func TestQuickFormActions(t *testing.T) {
 	s := newServer(t)
 	doc := s.Get(t, s.Alice, "/journal/")
-	full := doc.MustHave("form#journal-quick .journal-quick-actions a.journal-quick-full")
-	if v, _ := htmlassert.Attr(full, "href"); v != "/journal/new" {
-		t.Errorf("Full editor href = %q", v)
+	// Full editor posts the box to the composer rather than linking to an
+	// empty one (#694); formnovalidate lets an empty box through.
+	full := doc.MustHave("form#journal-quick .journal-quick-actions button.journal-quick-full")
+	if v, _ := htmlassert.Attr(full, "type"); v != "submit" {
+		t.Errorf("Full editor type = %q, want submit", v)
+	}
+	if v, _ := htmlassert.Attr(full, "formaction"); v != "/journal/continue" {
+		t.Errorf("Full editor formaction = %q", v)
+	}
+	if _, ok := htmlassert.Attr(full, "formnovalidate"); !ok {
+		t.Error("Full editor lacks formnovalidate")
 	}
 	if v, _ := htmlassert.Attr(full, "class"); !strings.Contains(v, "toolbar-btn") {
 		t.Errorf("Full editor class = %q, want toolbar-btn", v)
 	}
-	doc.MustHave("form#journal-quick a.journal-quick-full svg.toolbar-icon")
+	doc.MustHave("form#journal-quick .journal-quick-full svg.toolbar-icon")
 	if got := strings.TrimSpace(htmlassert.Text(full)); got != "Full editor" {
 		t.Errorf("Full editor text = %q", got)
 	}

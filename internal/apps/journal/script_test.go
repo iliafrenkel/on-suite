@@ -21,7 +21,7 @@ func TestJournalScriptIsServed(t *testing.T) {
 		t.Errorf("Content-Type = %q", ct)
 	}
 	body := rec.Body.String()
-	for _, fn := range []string{"autoGrow", "replaceRange", "formattingBar", "fullScreen", "drafts", "savedDraft", "metaLine", "detailsSummary", "preview", "notices", "photos", "quickPhoto", "exifChip", "place", "lightbox", "moodChips", "filterClearLinks", "promptLine", "templatePicker", "onThisDay"} {
+	for _, fn := range []string{"autoGrow", "replaceRange", "formattingBar", "fullScreen", "drafts", "savedDraft", "metaLine", "detailsSummary", "preview", "notices", "photos", "quickPhoto", "quickFullEditor", "exifChip", "place", "lightbox", "moodChips", "filterClearLinks", "promptLine", "templatePicker", "onThisDay"} {
 		if !strings.Contains(body, "function "+fn) {
 			t.Errorf("journal.js lacks function %s", fn)
 		}

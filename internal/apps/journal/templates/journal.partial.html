@@ -47,7 +47,7 @@
 	<div class="journal-quick-foot">
 		{{template "journal-mood-chips" (dict "Name" "mood" "Current" .DraftMood "IDPrefix" "journal-quick-mood" "Moods" .MoodOptions)}}
 		<span class="journal-quick-actions">
-			<a class="toolbar-btn journal-quick-full" href="/journal/new" title="Open the full editor">{{ticon "expand"}}Full editor</a>
+			<button type="submit" class="toolbar-btn journal-quick-full" formaction="/journal/continue" formnovalidate title="Open the full editor">{{ticon "expand"}}Full editor</button>
 			<span class="journal-quick-file" hidden><span class="journal-quick-file-name"></span><button type="button" class="journal-icon-btn" aria-label="Remove photo" title="Remove photo">{{ticon "close"}}</button></span>
 			<label class="journal-icon-btn journal-quick-photo" aria-label="Add photo" title="Add photo">{{ticon "image"}}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="visually-hidden"></label>
 			<button type="submit" class="journal-quick-save">Save</button>
