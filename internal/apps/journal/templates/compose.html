@@ -5,7 +5,7 @@
 <div class="journal-page journal-composer {{appColor "journal"}}">
 	<input type="checkbox" id="journal-fs" class="visually-hidden" aria-label="Full screen">
 	<h1 class="visually-hidden">{{if .ID}}Edit entry{{else}}New entry{{end}}</h1>
-	<form class="journal-compose" method="post" action="{{if .ID}}/journal/edit/{{.ID}}{{else}}/journal/new{{end}}" data-draft-key="{{.DraftKey}}"{{if .Prefilled}} data-prefilled="template"{{end}} autocomplete="off">
+	<form class="journal-compose" method="post" action="{{if .ID}}/journal/edit/{{.ID}}{{else}}/journal/new{{end}}" data-draft-key="{{.DraftKey}}"{{with .Prefilled}} data-prefilled="{{.}}"{{end}} autocomplete="off">
 		<input type="hidden" name="{{csrfField}}" value="{{.Shell.CSRFToken}}">
 		<div class="journal-compose-top">
 			<a class="journal-back" href="{{.CancelURL}}">← {{if .ID}}Entry{{else}}Journal{{end}}</a>

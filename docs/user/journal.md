@@ -9,7 +9,9 @@ like, then come back and read it. Only you can see your entries.
 
 On the ON Journal home page, type into the box that says **Write a moment…**
 and click **Save**. That is the quickest way to get a thought down; it is
-dated now, and the box clears, ready for the next one.
+dated now, and the box clears, ready for the next one. If it turns out
+longer than you thought, click **Full editor**: what you typed, the mood
+and the photo come with you into the composer.
 
 ### The composer
 

@@ -245,7 +245,7 @@
 				if (typeof d[k] === "string" && d[k] !== cur[k]) differs = true;
 			});
 			if (differs && form.dataset.prefilled && offer) {
-				// Written from a template: the draft waits for a click.
+				// Filled from a template or the quick box: the draft waits for a click.
 				offer.hidden = false;
 				var restore = $("[data-draft-restore]", offer);
 				if (restore) {
@@ -858,6 +858,19 @@
 		});
 	}
 
+	// ---- quick capture's Full editor -----------------------------------------
+	// Full editor is a submit button whose formaction posts the box to the
+	// composer (#694). htmx listens for the form's submit and would send it to
+	// hx-post instead, so a capture-phase listener stops the event before it
+	// reaches the form and the browser carries out the plain POST, photo and
+	// all. Without JS the button just works.
+	function quickFullEditor() {
+		document.addEventListener("submit", function (evt) {
+			var by = evt.submitter;
+			if (by && by.closest && by.closest("#journal-quick .journal-quick-full")) evt.stopPropagation();
+		}, true);
+	}
+
 	// ---- notices ------------------------------------------------------------
 	var ERR_ID = "journal-error";
 
@@ -916,6 +929,7 @@
 		detailsSummary();
 		photos();
 		quickPhoto();
+		quickFullEditor();
 		place();
 		preview();
 		lightbox();

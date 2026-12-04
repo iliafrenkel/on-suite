@@ -38,9 +38,10 @@ type composeView struct {
 	// TemplateKey is the picker option to preselect: the ?template= the
 	// form was filled from, "" for None.
 	TemplateKey string
-	// Prefilled marks a form filled from ?template=, so script offers a
-	// leftover draft instead of restoring it over the template.
-	Prefilled bool
+	// Prefilled marks a form already filled, "template" from ?template= or
+	// "quick" from the quick capture box's Full editor, so script offers a
+	// leftover draft instead of restoring it over what is there.
+	Prefilled string
 }
 
 // promptView is the rotating prompt. Exclude is the comma-separated indexes
@@ -195,8 +196,63 @@ func (a *App) composeNew(w http.ResponseWriter, r *http.Request) {
 	if key == "" {
 		v.Prompt = a.newPrompt(nil)
 	} else {
-		v.Prefilled, v.TemplateKey = true, key
+		v.Prefilled, v.TemplateKey = "template", key
 	}
+	a.renderCompose(w, r, http.StatusOK, v)
+}
+
+// composeContinue is the quick capture box's Full editor (#694): the new-entry
+// form filled with what was in the box, its text as the body and its mood,
+// and its photo staged as a tile, so nothing typed is lost on the way. It
+// saves no entry. An empty box goes to the empty form, as a link would.
+func (a *App) composeContinue(w http.ResponseWriter, r *http.Request) {
+	userID, ok := a.userID(w, r)
+	if !ok {
+		return
+	}
+	file, msg := readPhotoPart(r)
+	if file != nil {
+		defer func() { _ = file.Close() }()
+	}
+	if err := r.ParseForm(); err != nil {
+		a.deps.Errors.Status(w, r, http.StatusBadRequest)
+		return
+	}
+	body, mood := r.PostFormValue("body"), r.PostFormValue("mood")
+	if strings.TrimSpace(body) == "" && mood == "" && file == nil && msg == "" {
+		http.Redirect(w, r, "/journal/new", http.StatusSeeOther)
+		return
+	}
+	now := a.store.Now().In(time.Local)
+	in := EntryInput{Body: body, Mood: mood, Date: now.Format("2006-01-02"), Time: now.Format("15:04")}
+	if file != nil && msg == "" {
+		p, err := a.processPhoto(r.Context(), file)
+		var pe *PhotoError
+		switch {
+		case errors.As(err, &pe):
+			msg = pe.Message
+		case err != nil:
+			a.fail(w, r, err)
+			return
+		default:
+			ph, err := a.store.AddPhoto(r.Context(), userID, p)
+			if err != nil {
+				a.fail(w, r, err)
+				return
+			}
+			in.Photos = []PhotoInput{{ID: ph.ID}}
+		}
+	}
+	var errs FieldErrors
+	if msg != "" {
+		errs = FieldErrors{"photos": msg}
+	}
+	v, err := a.composeView(r, userID, 0, in, errs)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	v.Prefilled = "quick"
 	a.renderCompose(w, r, http.StatusOK, v)
 }
 
