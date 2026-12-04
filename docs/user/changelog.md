@@ -3,6 +3,18 @@
 Every ON Suite release, newest first. When your server is updated to a new
 version, a dot on your user menu points here until you've had a look.
 
+## 7.3.0: ON Suite - Know when it's time to upgrade
+
+*4 December 2026*
+
+Admins now hear about new ON Suite releases. Once a day the server checks
+GitHub, and when a newer version is out, **Admin** in the sidebar shows a
+small dot and the admin page links to its release notes. If you'd rather
+your server didn't contact GitHub, start it with `--check-updates=false`.
+In ON Journal, the quick capture box gets proper buttons, and **Full
+editor** now brings along what you've typed, your mood and your photo
+instead of opening an empty page.
+
 ## 7.2.0: ON Journal - A tidier page
 
 *3 December 2026*
