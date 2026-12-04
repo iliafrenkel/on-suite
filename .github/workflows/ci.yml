@@ -71,7 +71,10 @@ jobs:
       - name: test docs
         run: go test ./docs/... -count=1
 
-  test:
+  # The static checks, in their own job so they run beside test instead of
+  # in front of it: vet and staticcheck took about 90s, all of it on test's
+  # critical path while they shared a job.
+  lint:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -110,6 +113,18 @@ jobs:
         run: |
           go mod tidy
           git diff --exit-code go.mod go.sum
+
+  test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
 
       - name: test
         # The architecture test that enforces import boundaries runs here too.
@@ -163,7 +178,7 @@ jobs:
   # this instead of each job also means adding or renaming a job never
   # needs a branch-protection change.
   ci-ok:
-    needs: [changes, docs, test, build, docker]
+    needs: [changes, docs, lint, test, build, docker]
     if: always()
     runs-on: ubuntu-latest
     steps:

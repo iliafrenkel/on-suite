@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -52,18 +51,11 @@ func newServerWithAI(t *testing.T, aiAccess bool) *server {
 	t.Helper()
 	ctx := context.Background()
 
-	handle, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = handle.Close() })
 	ms, err := db.Collect(auth.Namespace, auth.Migrations())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Apply(ctx, handle, ms); err != nil {
-		t.Fatal(err)
-	}
+	handle := apptest.MigratedDB(t, ms)
 	users := auth.NewStore(handle)
 
 	assets, err := web.NewAssets(ui.Static(), "/static")

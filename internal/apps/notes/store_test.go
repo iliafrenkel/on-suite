@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -32,12 +31,6 @@ func newFixture(t *testing.T) *fixture {
 
 	// A real file in a temp dir, not :memory: — the bugs that matter here
 	// live in SQL, recursive CTEs and transaction behaviour.
-	handle, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = handle.Close() })
-
 	platform, err := db.Collect(auth.Namespace, auth.Migrations())
 	if err != nil {
 		t.Fatal(err)
@@ -46,9 +39,7 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Apply(ctx, handle, append(platform, appSchema...)); err != nil {
-		t.Fatal(err)
-	}
+	handle := apptest.MigratedDB(t, append(platform, appSchema...))
 
 	users := auth.NewStore(handle)
 	alice, err := users.CreateUser(ctx, "alice", apptest.PasswordHash, true)

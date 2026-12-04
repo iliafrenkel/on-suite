@@ -23,6 +23,7 @@ import (
 )
 
 func TestSeedFillsEveryApp(t *testing.T) {
+	t.Parallel() // seconds of CPU under -race and shares nothing, so let it overlap
 	ctx := context.Background()
 	dir := t.TempDir()
 	now := time.Date(2026, 9, 28, 9, 30, 0, 0, time.UTC)
@@ -278,6 +279,7 @@ var shotIDs = map[string]map[int64]string{
 var shotIDRe = regexp.MustCompile(`URL: "/(paste|notes|reader/item|flash(?:/review)?|later/a|focus/run|books/b|journal/e)/(\d+)`)
 
 func TestShotIDsPointAtTheIntendedItems(t *testing.T) {
+	t.Parallel() // seconds of CPU under -race and shares nothing, so let it overlap
 	src, err := os.ReadFile("../capture/shots.go")
 	if err != nil {
 		t.Fatal(err)
@@ -353,6 +355,7 @@ func TestShotIDsPointAtTheIntendedItems(t *testing.T) {
 }
 
 func TestSeedRefusesANonEmptyDataDir(t *testing.T) {
+	t.Parallel() // seconds of CPU under -race and shares nothing, so let it overlap
 	dir := t.TempDir()
 	if _, err := Seed(context.Background(), dir, time.Now(), ""); err != nil {
 		t.Fatal(err)
@@ -384,6 +387,7 @@ func anyReadDay(days []reader.DayStat) bool {
 // must already have seen that version: otherwise every image would show the
 // "What's new" dot next to the username.
 func TestSeedStartsUsersSeenAtTheGivenVersion(t *testing.T) {
+	t.Parallel() // seconds of CPU under -race and shares nothing, so let it overlap
 	ctx := context.Background()
 	dir := t.TempDir()
 	if _, err := Seed(ctx, dir, time.Date(2026, 9, 28, 9, 30, 0, 0, time.UTC), "6.5.0"); err != nil {
