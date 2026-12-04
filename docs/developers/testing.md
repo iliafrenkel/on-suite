@@ -43,21 +43,21 @@ platform schema and the app's own, exactly as the server does — from
 [`internal/apps/paste/store_test.go`](../../internal/apps/paste/store_test.go):
 
 ```go
-handle, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
-if err != nil {
-	t.Fatal(err)
-}
-t.Cleanup(func() { _ = handle.Close() })
-
 // Apply the platform schema and this app's, exactly as the server does.
 migrations, err := db.Collect(auth.Namespace, auth.Migrations())
 // ...
 appMigrations, err := db.Collect(paste.ID, paste.Migrations())
 // ...
-if _, err := db.Apply(ctx, handle, append(migrations, appMigrations...)); err != nil {
-	t.Fatal(err)
-}
+handle := apptest.MigratedDB(t, append(migrations, appMigrations...))
 ```
+
+`apptest.MigratedDB` (which `apptest.NewServer` uses too) runs the
+migrations once per test binary and copies the result into each test's own
+file in `t.TempDir()`. Under `-race` the pure-Go SQLite driver makes
+migrating the most expensive part of a test (about 130ms each), so this
+roughly halved the app packages' test time. Every test still gets a private,
+real, WAL-mode database. A test of the migrations themselves calls
+`db.Open` and `db.Apply` directly instead.
 
 Fixtures here create two users, Alice and Bob, so every owner-scoping test
 has somebody else's data to accidentally return.

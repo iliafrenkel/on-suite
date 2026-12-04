@@ -82,6 +82,7 @@ func TestProcessPhotoTypes(t *testing.T) {
 }
 
 func TestProcessPhotoDownscales(t *testing.T) {
+	t.Parallel() // seconds of CPU under -race and shares nothing, so let it overlap
 	p := process(t, noisePNG(t, 4000, 3000))
 	if p.Width != 2048 || p.Height != 1536 {
 		t.Errorf("size = %dx%d, want 2048x1536", p.Width, p.Height)
@@ -160,6 +161,7 @@ func TestProcessPhotoFlattens(t *testing.T) {
 }
 
 func TestProcessPhotoStaysUnderCap(t *testing.T) {
+	t.Parallel() // seconds of CPU under -race and shares nothing, so let it overlap
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, noiseRGBA(2048, 2048)); err != nil {
 		t.Fatal(err)
@@ -181,6 +183,7 @@ func TestProcessPhotoStaysUnderCap(t *testing.T) {
 // 1600 px (#657). The top 60% is noise and the rest flat: too busy for 2048
 // px at q65, small enough at 1600 (40-80% noise all land here).
 func TestProcessPhotoFallsBackTo1600(t *testing.T) {
+	t.Parallel() // seconds of CPU under -race and shares nothing, so let it overlap
 	img := noiseRGBA(2048, 2048)
 	flat := 2048 * 60 / 100
 	for y := flat; y < 2048; y++ {
@@ -235,6 +238,7 @@ func TestProcessPhotoRejects(t *testing.T) {
 }
 
 func TestRebuildThumb(t *testing.T) {
+	t.Parallel() // seconds of CPU under -race and shares nothing, so let it overlap
 	stored := process(t, quadrantJPEG(t, 2048, 1536))
 	got, err := journal.RebuildThumb(stored.JPEG)
 	if err != nil {

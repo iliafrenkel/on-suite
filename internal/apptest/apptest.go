@@ -27,7 +27,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -140,16 +139,6 @@ func NewServer[S any](t *testing.T, a app.App, newStore func(*sql.DB) S, opts ..
 		opt(&cfg)
 	}
 
-	handle := cfg.db
-	if handle == nil {
-		var err error
-		handle, err = db.Open(filepath.Join(t.TempDir(), "test.db"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = handle.Close() })
-	}
-
 	registry, err := app.NewRegistry(a)
 	if err != nil {
 		t.Fatal(err)
@@ -163,7 +152,15 @@ func NewServer[S any](t *testing.T, a app.App, newStore func(*sql.DB) S, opts ..
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Apply(ctx, handle, append(migrations, appMigrations...)); err != nil {
+	all := append(migrations, appMigrations...)
+
+	handle := cfg.db
+	if handle == nil {
+		// Already migrated, from a template built once per test binary.
+		handle = MigratedDB(t, all)
+	}
+	// A no-op on a MigratedDB handle; does the real work on a WithDatabase one.
+	if _, err := db.Apply(ctx, handle, all); err != nil {
 		t.Fatal(err)
 	}
 

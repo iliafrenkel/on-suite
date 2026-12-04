@@ -66,7 +66,9 @@ canonical example's own comment, not here.
 
 - **Real-SQLite-file store tests, not `:memory:`** — reach for this for any
   store/SQL test: `:memory:` can hide bugs that only show up with real
-  file-backed transactions and WAL behavior. Canonical:
+  file-backed transactions and WAL behavior. Get the migrated file from
+  `apptest.MigratedDB` (migrates once per test binary, copies per test)
+  rather than `db.Open` + `db.Apply`. Canonical:
   `internal/apps/notes/store_test.go`'s test fixture setup.
 
 - **Stored timestamps through `db.FormatTime`** — reach for this whenever a

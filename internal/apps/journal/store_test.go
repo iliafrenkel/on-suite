@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -26,12 +25,6 @@ func newStoreDB(t *testing.T) (*journal.Store, *sql.DB, int64, int64) {
 	t.Helper()
 	ctx := context.Background()
 
-	handle, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = handle.Close() })
-
 	migrations, err := db.Collect(auth.Namespace, auth.Migrations())
 	if err != nil {
 		t.Fatal(err)
@@ -40,9 +33,7 @@ func newStoreDB(t *testing.T) (*journal.Store, *sql.DB, int64, int64) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Apply(ctx, handle, append(migrations, appMigrations...)); err != nil {
-		t.Fatal(err)
-	}
+	handle := apptest.MigratedDB(t, append(migrations, appMigrations...))
 
 	users := auth.NewStore(handle)
 	alice, err := users.CreateUser(ctx, "alice", apptest.PasswordHash, true)
