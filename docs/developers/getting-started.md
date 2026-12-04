@@ -90,6 +90,10 @@ descriptions.
 | `-secure-cookies` | `ONSUITE_SECURE_COOKIES` | `false` |
 | `-tls-domain` | `ONSUITE_TLS_DOMAIN` | *(none)* |
 | `-tls-http-addr` | `ONSUITE_TLS_HTTP_ADDR` | `:80` |
+| `-mcp` | `ONSUITE_MCP` | `off` |
+| `-public-url` | `ONSUITE_PUBLIC_URL` | *(none)* |
+| `-oauth-redirect-uris` | `ONSUITE_OAUTH_REDIRECT_URIS` | *(Claude and ChatGPT callbacks)* |
+| `-check-updates` | `ONSUITE_CHECK_UPDATES` | `true` |
 
 `user`, `export` and `backup` take their own `--data-dir` flag and read
 `ONSUITE_DATA_DIR` too. Leave `-secure-cookies` and `-tls-domain` off

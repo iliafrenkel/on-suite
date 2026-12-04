@@ -20,6 +20,7 @@ import (
 	"github.com/iliafrenkel/on-suite/internal/platform/mcp"
 	"github.com/iliafrenkel/on-suite/internal/platform/oauth"
 	"github.com/iliafrenkel/on-suite/internal/platform/render"
+	"github.com/iliafrenkel/on-suite/internal/platform/updatecheck"
 	"github.com/iliafrenkel/on-suite/internal/platform/usermgmt"
 	"github.com/iliafrenkel/on-suite/internal/platform/web"
 	"github.com/iliafrenkel/on-suite/internal/ui"
@@ -45,6 +46,9 @@ type stackDeps struct {
 	// when Config.MCP is on. serve builds it before the stack because the
 	// maintenance jobs, registered first, need its Sweep.
 	OAuth *oauth.Server
+	// UpdateChecker caches the latest upstream release when update checks
+	// are enabled on a release build; nil otherwise.
+	UpdateChecker *updatecheck.Checker
 }
 
 // newOAuthServer builds the authorization server when AI access is on, and
@@ -67,10 +71,15 @@ func buildStack(deps stackDeps) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	var updateAvailable func() bool
+	if deps.UpdateChecker != nil {
+		updateAvailable = deps.UpdateChecker.HasUpdate
+	}
 	rend, err := render.NewRenderer(render.Options{
-		Layouts:       ui.Templates(),
-		AssetURL:      assets.URL,
-		CSRFFieldName: web.CSRFFormField,
+		Layouts:         ui.Templates(),
+		AssetURL:        assets.URL,
+		CSRFFieldName:   web.CSRFFormField,
+		UpdateAvailable: updateAvailable,
 	})
 	if err != nil {
 		return nil, err
@@ -139,19 +148,27 @@ func buildStack(deps stackDeps) (http.Handler, error) {
 	// exact "/admin" and the "/admin/{$}" forms are registered explicitly,
 	// behind the same guard, and the subtree pattern is narrowed to "{$}" so
 	// it no longer matches "/admin/anything".
+	var latestRelease func() (string, string, bool)
+	if deps.UpdateChecker != nil {
+		latestRelease = func() (string, string, bool) {
+			rel, ok := deps.UpdateChecker.Latest()
+			return rel.Version, rel.URL, ok
+		}
+	}
 	adminHandler := authn.RequireAdmin(admin.Handler(admin.Deps{
-		Config:   deps.Config,
-		DB:       deps.DB,
-		Users:    deps.Users,
-		Apps:     deps.Registry,
-		Jobs:     deps.Jobs,
-		Routes:   routes,
-		Render:   rend,
-		Errors:   errs,
-		Nav:      deps.Registry.NavItems(),
-		Version:  deps.Version,
-		Started:  deps.Started,
-		AIAccess: deps.Config.MCP,
+		Config:        deps.Config,
+		DB:            deps.DB,
+		Users:         deps.Users,
+		Apps:          deps.Registry,
+		Jobs:          deps.Jobs,
+		Routes:        routes,
+		Render:        rend,
+		Errors:        errs,
+		Nav:           deps.Registry.NavItems(),
+		Version:       deps.Version,
+		Started:       deps.Started,
+		AIAccess:      deps.Config.MCP,
+		LatestRelease: latestRelease,
 	}))
 	routes.Handle(mux, "GET /admin", false, adminHandler)
 	routes.Handle(mux, "GET /admin/{$}", false, adminHandler)

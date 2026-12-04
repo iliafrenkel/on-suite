@@ -2,6 +2,9 @@
 <div class="stack">
 	<h1>Admin</h1>
 	<p class="faint">A read-only view of this server. Reload for current numbers.</p>
+	{{if .Data.Update.Version}}
+	<p class="notice">ON Suite {{.Data.Update.Version}} is available. <a href="{{.Data.Update.URL}}" target="_blank" rel="noopener noreferrer">Release notes →</a></p>
+	{{end}}
 
 	<nav class="admin-nav" aria-label="Sections">
 		<a href="#runtime">Build &amp; runtime</a>

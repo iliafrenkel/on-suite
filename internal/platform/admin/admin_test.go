@@ -751,3 +751,58 @@ func TestTheAdminPageLinksToAIAccessOnlyWhenItIsOn(t *testing.T) {
 		}
 	}
 }
+
+func TestTheAdminPageShowsAnUpdateNoticeWhenANewerReleaseIsAvailable(t *testing.T) {
+	s := newServer(t)
+
+	// When LatestRelease reports a newer release, the notice and link render.
+	rec := httptest.NewRecorder()
+	admin.Handler(admin.Deps{
+		Config:  s.cfg,
+		Render:  s.rend,
+		Errors:  s.errs,
+		Version: "7.2.0",
+		Started: time.Now(),
+		LatestRelease: func() (string, string, bool) {
+			return "7.3.0", "https://github.com/iliafrenkel/on-suite/releases/tag/v7.3.0", true
+		},
+	}).ServeHTTP(rec, httptest.NewRequest("GET", "/admin/", nil))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	doc := htmlassert.Parse(t, rec.Body.String())
+	if !strings.Contains(doc.Text(), "ON Suite 7.3.0 is available.") {
+		t.Errorf("page text missing update notice: %q", doc.Text())
+	}
+	link := doc.MustHave(`a[href="https://github.com/iliafrenkel/on-suite/releases/tag/v7.3.0"]`)
+	if got, _ := htmlassert.Attr(link, "target"); got != "_blank" {
+		t.Errorf("link target = %q, want _blank", got)
+	}
+	if got, _ := htmlassert.Attr(link, "rel"); got != "noopener noreferrer" {
+		t.Errorf("link rel = %q, want noopener noreferrer", got)
+	}
+
+	// When LatestRelease is nil or returns ok=false, no update notice renders.
+	for _, fn := range []func() (string, string, bool){
+		nil,
+		func() (string, string, bool) { return "", "", false },
+	} {
+		rec = httptest.NewRecorder()
+		admin.Handler(admin.Deps{
+			Config:        s.cfg,
+			Render:        s.rend,
+			Errors:        s.errs,
+			Version:       "7.2.0",
+			Started:       time.Now(),
+			LatestRelease: fn,
+		}).ServeHTTP(rec, httptest.NewRequest("GET", "/admin/", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		if strings.Contains(rec.Body.String(), "is available.") {
+			t.Error("update notice rendered when no newer release is available")
+		}
+	}
+}

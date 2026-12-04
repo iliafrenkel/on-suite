@@ -43,6 +43,9 @@ type Shell struct {
 	// SeenVersion is the version whose changelog the signed-in user last
 	// opened (auth.User.SeenVersion). Only WhatsNew reads it.
 	SeenVersion string
+	// UpdateAvailable is true for admins when a newer ON Suite release is
+	// cached by the update checker (spec 2026-12-04-update-check-design.md).
+	UpdateAvailable bool
 
 	// Theme is "light" or "dark", read from a cookie once per request so the
 	// first response already carries the right value.
@@ -86,13 +89,18 @@ type Options struct {
 	// template should use the "csrfField" template func this becomes,
 	// rather than hardcoding "csrf_token" independently in each one.
 	CSRFFieldName string
+	// UpdateAvailable, if set, reports whether a newer ON Suite release is
+	// available. Injected so render never imports updatecheck; Page calls it
+	// only when Shell.LoggedIn and Shell.IsAdmin are true.
+	UpdateAvailable func() bool
 }
 
 // Renderer holds one parsed template set per page.
 type Renderer struct {
-	base  *template.Template
-	pages map[string]*template.Template
-	funcs template.FuncMap
+	base            *template.Template
+	pages           map[string]*template.Template
+	funcs           template.FuncMap
+	updateAvailable func() bool
 }
 
 // NewRenderer parses the shared layout and every page in opts.Layouts.
@@ -111,7 +119,8 @@ func NewRenderer(opts Options) (*Renderer, error) {
 	}
 
 	r := &Renderer{
-		pages: make(map[string]*template.Template),
+		pages:           make(map[string]*template.Template),
+		updateAvailable: opts.UpdateAvailable,
 		funcs: template.FuncMap{
 			"asset":     opts.AssetURL,
 			"icon":      ui.IconFor,
@@ -223,6 +232,9 @@ func (r *Renderer) Page(w http.ResponseWriter, status int, name string, p Page) 
 	t, ok := r.pages[name]
 	if !ok {
 		return fmt.Errorf("render: no such template %q", name)
+	}
+	if p.Shell.LoggedIn && p.Shell.IsAdmin && !p.Shell.UpdateAvailable && r.updateAvailable != nil {
+		p.Shell.UpdateAvailable = r.updateAvailable()
 	}
 	return r.execute(w, status, t, "base", p)
 }

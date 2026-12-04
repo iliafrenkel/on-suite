@@ -132,7 +132,7 @@
 			     nav's leftover height, pinning Admin to the very bottom of the
 			     sidebar with the separator directly above it. */}}
 			<hr class="sidebar-separator">
-			<a class="sidebar-item {{appColor "admin"}}" href="/admin/"{{if eq "admin" $.Shell.ActiveApp}} aria-current="page"{{end}}>{{icon "admin"}}<span class="sidebar-label">Admin</span></a>
+			<a class="sidebar-item {{appColor "admin"}}" href="/admin/"{{if eq "admin" $.Shell.ActiveApp}} aria-current="page"{{end}}>{{icon "admin"}}<span class="sidebar-label">Admin</span>{{if .Shell.UpdateAvailable}}<span class="whats-new-dot"><span class="visually-hidden"> (update available)</span></span>{{end}}</a>
 			{{end}}
 		</nav>
 	</aside>

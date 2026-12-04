@@ -43,12 +43,22 @@ type Deps struct {
 	// links to /admin/ai: this package must not import the oauth package
 	// that serves that page.
 	AIAccess bool
+	// LatestRelease, if set, returns the cached newer upstream release
+	// (version without leading "v", GitHub release-notes URL, and ok=true).
+	LatestRelease func() (version, url string, ok bool)
+}
+
+// UpdateInfo describes a newer upstream release shown in the admin banner.
+type UpdateInfo struct {
+	Version string
+	URL     string
 }
 
 // Report is the page's view model. Each section carries its own error, so one
 // failed collector renders as a note in its own card instead of replacing the
 // whole page with a 500 — a broken PRAGMA must not hide the job status.
 type Report struct {
+	Update       UpdateInfo
 	Runtime      RuntimeInfo
 	Settings     []config.Setting
 	Jobs         []jobs.Status
@@ -69,6 +79,11 @@ type Report struct {
 // value on the section it belongs to.
 func (d Deps) collect(ctx context.Context, now time.Time) Report {
 	rep := Report{Runtime: d.runtimeInfo(now)}
+	if d.LatestRelease != nil {
+		if ver, url, ok := d.LatestRelease(); ok {
+			rep.Update = UpdateInfo{Version: ver, URL: url}
+		}
+	}
 	rep.Settings = d.Config.Settings()
 	if d.Jobs != nil {
 		rep.Jobs = d.Jobs.Snapshot()

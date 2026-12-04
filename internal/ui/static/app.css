@@ -342,6 +342,13 @@ kbd {
 	background: var(--c-accent-attention);
 }
 .shell-menu-item .whats-new-dot { margin-left: auto; }
+.sidebar-item .whats-new-dot { margin-left: auto; }
+.app-sidebar[data-collapsed] .sidebar-item .whats-new-dot {
+	position: absolute;
+	top: 0.45rem;
+	right: 0.7rem;
+	margin-left: 0;
+}
 .shell-user-menu[open] .shell-user-toggle .toolbar-icon:last-child { transform: rotate(180deg); }
 
 .shell-user-name {
@@ -497,6 +504,7 @@ kbd {
 }
 
 .sidebar-item {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: var(--s-2);
@@ -2266,6 +2274,10 @@ input.outline-note:focus { outline: none; }
 		padding: var(--s-2) var(--s-4);
 	}
 	.app-sidebar[data-collapsed] .sidebar-label { display: inline; }
+	.app-sidebar[data-collapsed] .sidebar-item .whats-new-dot {
+		position: static;
+		margin-left: auto;
+	}
 	.sidebar-toggle { display: none; }
 
 	.shell-menu-btn {
