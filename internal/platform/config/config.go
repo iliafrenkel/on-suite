@@ -30,6 +30,7 @@ const (
 	defaultDisableApps    = ""
 	defaultMCP            = "off"
 	defaultPublicURL      = ""
+	defaultCheckUpdates   = true
 
 	// defaultOAuthRedirectURIs is the exact-match allowlist of OAuth redirect
 	// URIs the authorization server accepts (spec 2026-11-24-ai-access-mcp-design.md):
@@ -108,6 +109,7 @@ var settingSpecs = []struct{ flag, env, def string }{
 	{"mcp", "ONSUITE_MCP", defaultMCP},
 	{"public-url", "ONSUITE_PUBLIC_URL", defaultPublicURL},
 	{"oauth-redirect-uris", "ONSUITE_OAUTH_REDIRECT_URIS", defaultOAuthRedirectURIs},
+	{"check-updates", "ONSUITE_CHECK_UPDATES", strconv.FormatBool(defaultCheckUpdates)},
 }
 
 // Config is the complete runtime configuration of the server.
@@ -153,6 +155,10 @@ type Config struct {
 	// patterns, https only.
 	OAuthRedirectURIs []string
 
+	// CheckUpdates controls whether release builds query GitHub once a day for
+	// a newer ON Suite release (spec 2026-12-04-update-check-design.md).
+	CheckUpdates bool
+
 	// settings records how each value above was resolved, for the admin page.
 	// It is unexported so a hand-built Config literal reports nothing rather
 	// than reporting defaults it never actually applied.
@@ -193,6 +199,10 @@ func Parse(args []string, getenv func(string) string, errOut io.Writer) (Config,
 	if err != nil {
 		return Config{}, err
 	}
+	checkUpdatesDefault, err := envBool(getenv, "ONSUITE_CHECK_UPDATES", defaultCheckUpdates)
+	if err != nil {
+		return Config{}, err
+	}
 
 	fs.DurationVar(&c.BackupInterval, "backup-interval", backupIntervalDefault,
 		"how often to snapshot the database; 0 disables the internal schedule")
@@ -211,6 +221,8 @@ func Parse(args []string, getenv func(string) string, errOut io.Writer) (Config,
 		"externally visible https origin of this server, e.g. https://on.example.com; required for -mcp on")
 	redirectURIsRaw := fs.String("oauth-redirect-uris", envOr(getenv, "ONSUITE_OAUTH_REDIRECT_URIS", defaultOAuthRedirectURIs),
 		"comma-separated exact https OAuth redirect URIs AI clients may use")
+	fs.BoolVar(&c.CheckUpdates, "check-updates", checkUpdatesDefault,
+		"check GitHub once a day for newer ON Suite releases")
 
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
@@ -298,6 +310,7 @@ func collectSettings(fs *flag.FlagSet, getenv func(string) string, explicit map[
 		"mcp":                 mcpLabel(c.MCP),
 		"public-url":          c.PublicURL,
 		"oauth-redirect-uris": strings.Join(c.OAuthRedirectURIs, ","),
+		"check-updates":       strconv.FormatBool(c.CheckUpdates),
 	}
 
 	described := make(map[string]bool, len(settingSpecs))

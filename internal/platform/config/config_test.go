@@ -316,6 +316,7 @@ func TestEverySettingIsDescribed(t *testing.T) {
 		"addr", "data-dir", "tls-domain", "log-level",
 		"backup-interval", "backup-keep", "tls-http-addr", "secure-cookies",
 		"disable-apps", "mcp", "public-url", "oauth-redirect-uris",
+		"check-updates",
 	}
 	got := c.Settings()
 	if len(got) != len(want) {
@@ -441,4 +442,64 @@ func TestParseRedirectURIsExactAndHTTPS(t *testing.T) {
 			t.Errorf("redirect URI %q must fail", bad)
 		}
 	}
+}
+
+func TestParseCheckUpdates(t *testing.T) {
+	t.Run("defaults to true", func(t *testing.T) {
+		c, err := Parse(nil, nil, io.Discard)
+		if err != nil {
+			t.Fatalf("Parse: %v", err)
+		}
+		if !c.CheckUpdates {
+			t.Error("CheckUpdates = false, want true by default")
+		}
+		s := settingFor(t, c, "check-updates")
+		if s.Value != "true" || s.Default != "true" || s.Source != SourceDefault {
+			t.Errorf("setting = %+v, want Value=true Default=true Source=default", s)
+		}
+	})
+
+	t.Run("flag disables it", func(t *testing.T) {
+		c, err := Parse([]string{"-check-updates=false"}, nil, io.Discard)
+		if err != nil {
+			t.Fatalf("Parse: %v", err)
+		}
+		if c.CheckUpdates {
+			t.Error("CheckUpdates = true, want false")
+		}
+		s := settingFor(t, c, "check-updates")
+		if s.Value != "false" || s.Source != SourceFlag {
+			t.Errorf("setting = %+v, want Value=false Source=flag", s)
+		}
+	})
+
+	t.Run("env disables it", func(t *testing.T) {
+		c, err := Parse(nil, mcpEnv(map[string]string{"ONSUITE_CHECK_UPDATES": "false"}), io.Discard)
+		if err != nil {
+			t.Fatalf("Parse: %v", err)
+		}
+		if c.CheckUpdates {
+			t.Error("CheckUpdates = true, want false")
+		}
+		s := settingFor(t, c, "check-updates")
+		if s.Value != "false" || s.Source != SourceEnv {
+			t.Errorf("setting = %+v, want Value=false Source=env", s)
+		}
+	})
+
+	t.Run("flag beats env", func(t *testing.T) {
+		c, err := Parse([]string{"-check-updates=true"}, mcpEnv(map[string]string{"ONSUITE_CHECK_UPDATES": "false"}), io.Discard)
+		if err != nil {
+			t.Fatalf("Parse: %v", err)
+		}
+		if !c.CheckUpdates {
+			t.Error("CheckUpdates = false, want true when flag overrides env")
+		}
+	})
+
+	t.Run("invalid env fails", func(t *testing.T) {
+		if _, err := Parse(nil, mcpEnv(map[string]string{"ONSUITE_CHECK_UPDATES": "nope"}), io.Discard); err == nil {
+			t.Fatal("invalid ONSUITE_CHECK_UPDATES must fail")
+		}
+	})
 }
