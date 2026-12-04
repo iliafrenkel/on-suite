@@ -219,6 +219,16 @@ func TestUIIsALeaf(t *testing.T) {
 	}
 }
 
+// TestUpdateCheckIsALeaf: updatecheck knows GitHub's release endpoint and
+// semver comparison, nothing about users, pages, storage or the rest of the
+// platform (spec 2026-12-04-update-check-design.md).
+func TestUpdateCheckIsALeaf(t *testing.T) {
+	imports := scan(t)
+	if deps := imports.prod["internal/platform/updatecheck"]; len(deps) != 0 {
+		t.Errorf("internal/platform/updatecheck imports %v; it must be a leaf", deps)
+	}
+}
+
 // TestWebContentPackagesAreLeaves: webfetch, article and favicon know HTTP and
 // HTML, nothing about users, pages, storage, other apps or UI. article and
 // favicon build on webfetch, so that is the one internal import they may have.
@@ -348,6 +358,7 @@ func TestScanSeesTheRealTree(t *testing.T) {
 		"internal/platform/webfetch",
 		"internal/platform/article",
 		"internal/platform/favicon",
+		"internal/platform/updatecheck",
 		"docs",
 		"docs/screenshots/seed",
 		"docs/screenshots/capture",
