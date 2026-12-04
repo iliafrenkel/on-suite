@@ -173,6 +173,21 @@ sudo systemctl start onsuite
 Snapshots are not encrypted and contain everything every user has written. Send
 them somewhere private.
 
+## Update checks
+
+Release builds contact GitHub (`api.github.com/repos/iliafrenkel/on-suite/releases/latest`)
+once a day to check whether a newer ON Suite release is available. When one is,
+administrators see a quiet dot on **Admin** in the sidebar and a note on
+`/admin/` linking to its release notes. Nothing about your server or its users
+is sent beyond the standard HTTPS request with `User-Agent: on-suite/<version>`.
+
+Only builds whose version is a plain `X.Y.Z` (optionally `v`-prefixed) check:
+`dev` builds, and self-built binaries whose `git describe` version is not
+exactly on a tag (such as `v7.2.0-3-gabcdef`), never contact GitHub.
+
+To turn update checks off completely, pass `--check-updates=false` or set
+`ONSUITE_CHECK_UPDATES=false` and restart.
+
 ## Upgrades
 
 **Take a snapshot first, with the binary currently installed** — before

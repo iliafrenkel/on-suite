@@ -40,6 +40,12 @@ delete your own account.
 
 ## What the admin page shows
 
+When a newer ON Suite release is available on GitHub, **Admin** in the
+sidebar shows a small dot and a notice appears at the top of the admin page
+with a link to the release notes. Only admins see it; it clears once the
+server is upgraded. To turn this off, start ON Suite with
+`--check-updates=false` (`ONSUITE_CHECK_UPDATES=false`).
+
 - **Build & runtime** — the **Version** of ON Suite, how long it has been
   running (**Uptime**) and when it **Started**, plus technical details
   about the computer it runs on. The **Version** is the same one shown in
@@ -194,6 +200,9 @@ The jobs are:
 - **database snapshot** — saves a copy of the whole database to the
   backups folder on the server, keeping the newest 7 unless the server is
   set up to keep a different number.
+- **check for updates** — once a day on release builds (unless turned off
+  with `--check-updates=false`), checks GitHub for a newer ON Suite release
+  and caches the result in memory.
 - **refresh feeds** — checks each ON Reader feed that's due for a check.
   Each feed is checked about every half hour; this job just looks for the
   ones whose turn has come.
