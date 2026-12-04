@@ -76,19 +76,21 @@ func serve(args []string, getenv func(string) string, errOut io.Writer) error {
 	// list them from the very first request.
 	maintenance := jobs.NewRegistry()
 	registerMaintenance(maintenance, handle, users, cfg, log, oauthSweep)
+	updateChecker := registerUpdateCheck(maintenance, cfg, version, log)
 
 	handler, err := buildStack(stackDeps{
-		DB:       handle,
-		Users:    users,
-		Registry: registry,
-		Log:      log,
-		Version:  version,
-		Secure:   cfg.SecureCookies,
-		HSTS:     cfg.TLSDomain != "" || strings.HasPrefix(cfg.PublicURL, "https://"),
-		Config:   cfg,
-		Jobs:     maintenance,
-		Started:  started,
-		OAuth:    oauthServer,
+		DB:            handle,
+		Users:         users,
+		Registry:      registry,
+		Log:           log,
+		Version:       version,
+		Secure:        cfg.SecureCookies,
+		HSTS:          cfg.TLSDomain != "" || strings.HasPrefix(cfg.PublicURL, "https://"),
+		Config:        cfg,
+		Jobs:          maintenance,
+		Started:       started,
+		OAuth:         oauthServer,
+		UpdateChecker: updateChecker,
 	})
 	if err != nil {
 		return err
