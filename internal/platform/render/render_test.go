@@ -703,3 +703,79 @@ func TestShellWhatsNew(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminSidebarUpdateBadge(t *testing.T) {
+	called := false
+	r, err := render.NewRenderer(render.Options{
+		Layouts:         ui.Templates(),
+		AssetURL:        func(name string) string { return "/static/" + name },
+		CSRFFieldName:   "csrf_token",
+		UpdateAvailable: func() bool { called = true; return true },
+	})
+	if err != nil {
+		t.Fatalf("NewRenderer: %v", err)
+	}
+
+	// Non-admin must never see the badge or even invoke UpdateAvailable.
+	rec := httptest.NewRecorder()
+	if err := r.Page(rec, http.StatusOK, "home", render.Page{
+		Shell: render.Shell{LoggedIn: true, Username: "sam", IsAdmin: false},
+		Data:  map[string]any{},
+	}); err != nil {
+		t.Fatalf("Page (non-admin): %v", err)
+	}
+	if called {
+		t.Error("UpdateAvailable was called for a non-admin")
+	}
+	if strings.Contains(rec.Body.String(), "update available") {
+		t.Error("non-admin page rendered update badge")
+	}
+
+	// Logged-out visitor must never see the badge.
+	rec = httptest.NewRecorder()
+	if err := r.Page(rec, http.StatusOK, "home", render.Page{
+		Shell: render.Shell{LoggedIn: false},
+		Data:  map[string]any{},
+	}); err != nil {
+		t.Fatalf("Page (logged out): %v", err)
+	}
+	if strings.Contains(rec.Body.String(), "update available") {
+		t.Error("logged-out page rendered update badge")
+	}
+
+	// Admin sees the badge via Options.UpdateAvailable.
+	rec = httptest.NewRecorder()
+	if err := r.Page(rec, http.StatusOK, "home", render.Page{
+		Shell: render.Shell{LoggedIn: true, Username: "ilia", IsAdmin: true},
+		Data:  map[string]any{},
+	}); err != nil {
+		t.Fatalf("Page (admin): %v", err)
+	}
+	if !called {
+		t.Error("UpdateAvailable was not called for admin")
+	}
+	if !strings.Contains(rec.Body.String(), "update available") {
+		t.Error("admin page missing update badge when UpdateAvailable is true")
+	}
+
+	// Admin does not see the badge when UpdateAvailable returns false.
+	rOff, err := render.NewRenderer(render.Options{
+		Layouts:         ui.Templates(),
+		AssetURL:        func(name string) string { return "/static/" + name },
+		CSRFFieldName:   "csrf_token",
+		UpdateAvailable: func() bool { return false },
+	})
+	if err != nil {
+		t.Fatalf("NewRenderer (off): %v", err)
+	}
+	rec = httptest.NewRecorder()
+	if err := rOff.Page(rec, http.StatusOK, "home", render.Page{
+		Shell: render.Shell{LoggedIn: true, Username: "ilia", IsAdmin: true},
+		Data:  map[string]any{},
+	}); err != nil {
+		t.Fatalf("Page (admin, no update): %v", err)
+	}
+	if strings.Contains(rec.Body.String(), "update available") {
+		t.Error("admin page rendered update badge when UpdateAvailable is false")
+	}
+}
