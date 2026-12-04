@@ -32,12 +32,18 @@ suggestion: when a release is a milestone, tag the next major instead.
 
 ## Cutting a release
 
-1. Make sure `main` is green and up to date:
+1. Make sure `main` is up to date and its CI is green on the commit you'll
+   tag. The release workflow doesn't run the tests again, so this is the
+   gate:
 
    ```bash
    git checkout main && git pull
-   go build ./... && go vet ./... && go test ./... -race
+   gh run list --branch main --workflow CI --limit 1
    ```
+
+   If that commit only changed docs (the changelog entry, say), its CI ran
+   just the docs check. That's fine: the code it carries is the code the
+   full suite already passed on the `main` commit before it.
 
 2. Pick the next version ([semver](https://semver.org)) and tag it. Cutting a
    release is ad hoc — whenever a batch of merged work feels release-worthy,
@@ -106,8 +112,10 @@ suggestion: when a release is a milestone, tag the next major instead.
    ['v*']` filter matches.
 
 3. Watch the run under the repo's Actions tab. Goreleaser will:
-   - re-run `go mod tidy` and `go test ./... -race` as a final gate
-     ([`.goreleaser.yaml`](../../.goreleaser.yaml) `before.hooks`),
+   - re-run `go mod tidy` ([`.goreleaser.yaml`](../../.goreleaser.yaml)
+     `before.hooks`). It doesn't re-run the tests: CI on `main` already
+     ran them on the commit you're tagging, which is why step 1 asks for
+     a green `main`,
    - cross-compile `onsuite` for `linux/amd64`, `linux/arm64`, `darwin/arm64`,
      `windows/amd64` with `CGO_ENABLED=0`, stamping the version (the tag
      without its leading `v`, so `2.0.0`) into `main.version`,

@@ -3,10 +3,12 @@
 # SQLite driver is pure Go.
 version: 2
 
+# No test run here: a tag only goes on a main commit whose CI is already
+# green (docs/developers/releasing.md), so re-running the race suite would
+# only repeat that check.
 before:
   hooks:
     - go mod tidy
-    - go test ./... -race
 
 builds:
   - id: onsuite
