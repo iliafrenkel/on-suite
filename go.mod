@@ -9,7 +9,7 @@ require (
 	github.com/google/jsonschema-go v0.4.4
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/mmcdole/gofeed v1.7.0
-	github.com/modelcontextprotocol/go-sdk v1.9.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/open-spaced-repetition/go-fsrs/v4 v4.1.0
 	github.com/yuin/goldmark v1.8.7
 	golang.org/x/crypto v0.61.0
