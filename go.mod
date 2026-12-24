@@ -3,7 +3,7 @@ module github.com/iliafrenkel/on-suite
 go 1.27.0
 
 require (
-	authelia.com/provider/oauth2 v0.4.7
+	authelia.com/provider/oauth2 v0.4.8
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/go-shiori/go-readability v0.0.0-20251205110129-5db1dc9836f0
 	github.com/google/jsonschema-go v0.4.4
@@ -12,7 +12,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/open-spaced-repetition/go-fsrs/v4 v4.1.0
 	github.com/yuin/goldmark v1.8.7
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
 	golang.org/x/net v0.65.0
 	golang.org/x/term v0.49.0
